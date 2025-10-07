@@ -1,0 +1,68 @@
+import { useState } from "react";
+import { Sparkles, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+
+export function AiAgentPrompt() {
+  const [prompt, setPrompt] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const handleSubmit = () => {
+    if (!prompt.trim()) return;
+    console.log("AI Agent prompt submitted:", prompt);
+    setIsProcessing(true);
+    setTimeout(() => {
+      setIsProcessing(false);
+      setPrompt("");
+    }, 2000);
+  };
+
+  const suggestions = [
+    "Onboard new AP in Santa Clara",
+    "Scan for Ruckus devices",
+    "Check device health status",
+  ];
+
+  return (
+    <Card className="p-6">
+      <div className="flex items-center gap-2 mb-4">
+        <Sparkles className="h-5 w-5 text-primary" />
+        <h3 className="text-lg font-semibold">AI Agent</h3>
+      </div>
+      <div className="space-y-4">
+        <div className="relative">
+          <Textarea
+            placeholder="Ask the AI agent to onboard devices, scan infrastructure, or check status..."
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            className="min-h-[100px] pr-12 resize-none"
+            data-testid="input-ai-prompt"
+          />
+          <Button
+            size="icon"
+            className="absolute bottom-2 right-2"
+            onClick={handleSubmit}
+            disabled={!prompt.trim() || isProcessing}
+            data-testid="button-submit-prompt"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map((suggestion, index) => (
+            <Button
+              key={index}
+              variant="outline"
+              size="sm"
+              onClick={() => setPrompt(suggestion)}
+              data-testid={`button-suggestion-${index}`}
+            >
+              {suggestion}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
+}
