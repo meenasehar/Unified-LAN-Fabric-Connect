@@ -75,7 +75,10 @@ export default function Dashboard() {
           title="Active Devices"
           value={42}
           icon={Network}
-          trend={{ value: "+12% from last month", isPositive: true }}
+          breakdown={[
+            { label: "Switches", value: 15 },
+            { label: "Access Points", value: 27 },
+          ]}
           testId="metric-devices"
         />
         <MetricCard

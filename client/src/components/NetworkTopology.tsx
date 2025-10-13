@@ -1,11 +1,40 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Network, Wifi, Router, Server } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const branches = [
+  { id: "santa-clara", name: "Santa Clara", devices: 3 },
+  { id: "new-york", name: "New York", devices: 2 },
+  { id: "austin", name: "Austin", devices: 4 },
+  { id: "seattle", name: "Seattle", devices: 3 },
+];
 
 export function NetworkTopology() {
+  const [selectedBranch, setSelectedBranch] = useState("santa-clara");
+
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
         <CardTitle className="text-base">Network Topology</CardTitle>
+        <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+          <SelectTrigger className="w-[180px]" data-testid="select-branch-filter">
+            <SelectValue placeholder="Select branch" />
+          </SelectTrigger>
+          <SelectContent>
+            {branches.map((branch) => (
+              <SelectItem key={branch.id} value={branch.id}>
+                {branch.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-center p-8">
@@ -16,6 +45,9 @@ export function NetworkTopology() {
                   <Server className="h-8 w-8 text-primary" />
                 </div>
                 <span className="text-xs mt-2 font-medium">SD-WAN Controller</span>
+                <span className="text-xs text-muted-foreground">
+                  {branches.find(b => b.id === selectedBranch)?.name}
+                </span>
               </div>
             </div>
 

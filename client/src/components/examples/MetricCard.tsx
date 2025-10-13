@@ -1,5 +1,5 @@
 import { MetricCard } from "../MetricCard";
-import { Activity } from "lucide-react";
+import { Network, Activity } from "lucide-react";
 
 export default function MetricCardExample() {
   return (
@@ -7,8 +7,11 @@ export default function MetricCardExample() {
       <MetricCard
         title="Active Devices"
         value={42}
-        icon={Activity}
-        trend={{ value: "+12% from last month", isPositive: true }}
+        icon={Network}
+        breakdown={[
+          { label: "Switches", value: 15 },
+          { label: "Access Points", value: 27 },
+        ]}
         testId="metric-devices"
       />
       <MetricCard
