@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { MapPin } from "lucide-react";
 
 interface BranchSite {
   id: string;
@@ -48,7 +49,7 @@ export function WorldMap() {
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <div className="relative w-full h-[500px] bg-[url('https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/-20,20,1.5/1200x500@2x?access_token=pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTA2emYycXBndHRqcmZ3N3gifQ.rJcFIG214AriISLbB6B5aw')] bg-cover bg-center">
-          <div className="absolute inset-0 bg-gradient-to-b from-background/40 to-background/80" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/20 to-background/40" />
           
           {branchSites.map((site) => {
             const totalDevices = site.switches + site.accessPoints;
@@ -59,7 +60,7 @@ export function WorldMap() {
             return (
               <div
                 key={site.id}
-                className="absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200"
+                className="absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 cursor-pointer"
                 style={{ left: `${x}%`, top: `${y}%` }}
                 onMouseEnter={() => setHoveredSite(site.id)}
                 onMouseLeave={() => setHoveredSite(null)}
@@ -67,44 +68,44 @@ export function WorldMap() {
               >
                 <div className="relative">
                   <div
-                    className={`rounded-full border-4 flex items-center justify-center transition-all duration-200 ${
-                      isHovered ? "scale-110" : "scale-100"
+                    className={`rounded-full flex items-center justify-center transition-all duration-200 ${
+                      isHovered ? "scale-125" : "scale-100"
                     }`}
                     style={{
-                      width: isHovered ? "72px" : "64px",
-                      height: isHovered ? "72px" : "64px",
-                      borderColor: getStatusColor(site.status),
-                      backgroundColor: `${getStatusColor(site.status)}15`,
+                      width: "44px",
+                      height: "44px",
+                      backgroundColor: getStatusColor(site.status),
                     }}
                   >
-                    <div className="text-center">
-                      <div className="text-lg font-bold text-foreground">
-                        {totalDevices}
-                      </div>
-                      {site.incidents > 0 && (
-                        <div className="text-xs text-destructive font-semibold">
-                          {site.incidents}
-                        </div>
-                      )}
-                    </div>
+                    <MapPin className="h-6 w-6 text-white" />
                   </div>
+                  
+                  {site.incidents > 0 && (
+                    <div className="absolute -top-1 -right-1 h-5 w-5 bg-destructive rounded-full flex items-center justify-center border-2 border-background">
+                      <span className="text-[10px] font-bold text-white">{site.incidents}</span>
+                    </div>
+                  )}
 
                   {isHovered && (
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-popover border border-popover-border rounded-lg p-3 shadow-lg z-10 whitespace-nowrap">
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 bg-popover border border-popover-border rounded-lg p-3 shadow-xl z-10 whitespace-nowrap">
                       <div className="text-sm font-semibold mb-2">{site.name}</div>
                       <div className="space-y-1 text-xs">
-                        <div className="flex justify-between gap-4">
+                        <div className="flex justify-between gap-6">
                           <span className="text-muted-foreground">Switches:</span>
                           <span className="font-medium">{site.switches}</span>
                         </div>
-                        <div className="flex justify-between gap-4">
+                        <div className="flex justify-between gap-6">
                           <span className="text-muted-foreground">Access Points:</span>
                           <span className="font-medium">{site.accessPoints}</span>
                         </div>
+                        <div className="flex justify-between gap-6">
+                          <span className="text-muted-foreground">Total:</span>
+                          <span className="font-semibold">{totalDevices}</span>
+                        </div>
                         {site.incidents > 0 && (
-                          <div className="flex justify-between gap-4 text-destructive">
-                            <span>Incidents:</span>
-                            <span className="font-semibold">{site.incidents}</span>
+                          <div className="flex justify-between gap-6 pt-1 border-t border-border">
+                            <span className="text-destructive">Incidents:</span>
+                            <span className="font-semibold text-destructive">{site.incidents}</span>
                           </div>
                         )}
                       </div>
