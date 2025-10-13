@@ -48,8 +48,13 @@ export function WorldMap() {
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        <div className="relative w-full h-[500px] bg-[url('https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/-20,20,1.5/1200x500@2x?access_token=pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTA2emYycXBndHRqcmZ3N3gifQ.rJcFIG214AriISLbB6B5aw')] bg-cover bg-center">
-          <div className="absolute inset-0 bg-gradient-to-b from-background/20 to-background/40" />
+        <div className="relative w-full h-[500px] bg-[#0a1628]">
+          <img 
+            src="https://upload.wikimedia.org/wikipedia/commons/8/83/Equirectangular_projection_SW.jpg" 
+            alt="World Map"
+            className="absolute inset-0 w-full h-full object-cover opacity-30"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-transparent to-background/20" />
           
           {branchSites.map((site) => {
             const totalDevices = site.switches + site.accessPoints;
