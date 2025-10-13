@@ -1,4 +1,4 @@
-import { Network, Activity, Clock, CheckCircle } from "lucide-react";
+import { Network, Activity, CheckCircle } from "lucide-react";
 import { MetricCard } from "@/components/MetricCard";
 import { AiAgentPrompt } from "@/components/AiAgentPrompt";
 import { AgentActivityLog } from "@/components/AgentActivityLog";
@@ -70,7 +70,7 @@ export default function Dashboard() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <MetricCard
           title="Active Devices"
           value={42}
@@ -80,12 +80,6 @@ export default function Dashboard() {
             { label: "Access Points", value: 27 },
           ]}
           testId="metric-devices"
-        />
-        <MetricCard
-          title="Pending Tasks"
-          value={3}
-          icon={Clock}
-          testId="metric-tasks"
         />
         <MetricCard
           title="API Success Rate"
