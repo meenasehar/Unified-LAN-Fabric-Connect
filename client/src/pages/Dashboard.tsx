@@ -64,7 +64,7 @@ export default function Dashboard() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="max-w-md">
         <EnterpriseMetricCard
           title="LAN Devices"
           subtitle="Enterprise-wide"
@@ -75,28 +75,6 @@ export default function Dashboard() {
             accessPoints: 147,
           }}
           testId="metric-lan-devices"
-        />
-        <EnterpriseMetricCard
-          title="Branch Sites"
-          value={23}
-          icon={MapPin}
-          statusBreakdown={{
-            good: 18,
-            poor: 5,
-          }}
-          incidents={8}
-          testId="metric-sites"
-        />
-        <EnterpriseMetricCard
-          title="Degraded Experience"
-          value={5}
-          icon={AlertTriangle}
-          statusBreakdown={{
-            good: 0,
-            poor: 5,
-          }}
-          incidents={5}
-          testId="metric-degraded"
         />
       </div>
 
