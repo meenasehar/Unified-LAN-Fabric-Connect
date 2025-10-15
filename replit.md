@@ -28,9 +28,10 @@ Preferred communication style: Simple, everyday language.
     - Icon buttons: Search, Target, Analytics, Monitors, Alerts, Binoculars
     - Highlighted LAN Fabric Connect indicator (yellow hexagon with chevron)
     - Settings icon at bottom
-  - **Panel 2 (Menu Panel - 14rem)**: Collapsible configuration menu, hidden by default
+  - **Panel 2 (Menu Panel - 14rem/224px)**: Collapsible configuration menu, hidden by default
     - Opens/closes when Configuration icon is clicked in Panel 1
     - Reliable toggle behavior - can be opened and closed repeatedly
+    - Proper width container ensures full text visibility (no cutoff)
     - Contains sections: Configuration, Prisma Access Agent, Operations, Posture, Prisma SD-WAN
     - "LAN Fabric Connect" positioned under Prisma SD-WAN section
   - Created custom PaloAltoLogo SVG component for hexagon branding (uses currentColor for dynamic styling)

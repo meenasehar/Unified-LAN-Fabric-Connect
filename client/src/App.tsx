@@ -37,9 +37,13 @@ export default function App() {
               isMenuPanelOpen={isMenuPanelOpen}
               onToggleMenuPanel={() => setIsMenuPanelOpen(!isMenuPanelOpen)}
             />
-            <SidebarProvider style={style as React.CSSProperties}>
-              {isMenuPanelOpen && <AppSidebar />}
-            </SidebarProvider>
+            {isMenuPanelOpen && (
+              <div className="w-56">
+                <SidebarProvider style={style as React.CSSProperties}>
+                  <AppSidebar />
+                </SidebarProvider>
+              </div>
+            )}
             <div className="flex flex-col flex-1">
               <header className="flex items-center justify-end p-4 border-b border-border">
                 <ThemeToggle />
