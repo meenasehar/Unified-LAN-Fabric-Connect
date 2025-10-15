@@ -34,6 +34,7 @@ Preferred communication style: Simple, everyday language.
     - Uses fixed positioning to overlay on top of main content (does not push content)
     - Positioned at `left: 64px` (after icon panel), `z-index: 40`
     - Full text visibility confirmed - no cutoff on any headers or menu items
+    - Vertical scrolling enabled (`overflow-y-auto`) for accessing all menu items
     - Contains sections: CONFIGURATION, PRISMA ACCESS AGENT, OPERATIONS, POSTURE, PRISMA SD-WAN
     - "LAN Fabric Connect" positioned under PRISMA SD-WAN section
   - Created custom PaloAltoLogo SVG component for hexagon branding (uses currentColor for dynamic styling)

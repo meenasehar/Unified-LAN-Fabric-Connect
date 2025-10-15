@@ -46,7 +46,7 @@ export default function App() {
               </main>
             </div>
             {isMenuPanelOpen && (
-              <div className="fixed left-16 top-0 h-screen z-40" style={{ width: '14rem' }}>
+              <div className="fixed left-16 top-0 h-screen z-40 overflow-y-auto" style={{ width: '14rem' }}>
                 <SidebarProvider 
                   defaultOpen={true}
                   open={true}
