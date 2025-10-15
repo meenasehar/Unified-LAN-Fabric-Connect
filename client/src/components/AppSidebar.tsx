@@ -100,7 +100,7 @@ export function IconPanel({ isMenuPanelOpen, onToggleMenuPanel }: IconPanelProps
     <div className="w-16 bg-sidebar border-r border-sidebar-border flex flex-col h-screen relative z-50">
       {/* Logo at top */}
       <div className="h-16 flex items-center justify-center border-b border-sidebar-border">
-        <PaloAltoLogo className="h-8 w-8 text-[hsl(var(--primary))]" />
+        <PaloAltoLogo className="h-8 w-8 text-[#E8B647]" />
       </div>
 
       {/* Configuration button - toggles menu panel */}
@@ -108,12 +108,12 @@ export function IconPanel({ isMenuPanelOpen, onToggleMenuPanel }: IconPanelProps
         <button
           onClick={onToggleMenuPanel}
           className={`flex items-center justify-center h-12 w-full hover-elevate active-elevate-2 rounded-md relative ${
-            isMenuPanelOpen ? 'bg-primary/20 border border-primary/40' : ''
+            isMenuPanelOpen ? 'bg-[#E8B647]/20 border border-[#E8B647]/40' : ''
           }`}
           data-testid="icon-nav-configuration"
         >
-          <PaloAltoLogo className={`h-6 w-6 ${isMenuPanelOpen ? 'text-primary' : 'text-yellow-500'}`} />
-          <ChevronRight className={`h-3 w-3 absolute right-1 ${isMenuPanelOpen ? 'text-primary' : 'text-muted-foreground'}`} />
+          <PaloAltoLogo className="h-6 w-6 text-[#E8B647]" />
+          <ChevronRight className={`h-3 w-3 absolute right-1 ${isMenuPanelOpen ? 'text-[#E8B647]' : 'text-muted-foreground'}`} />
         </button>
       </div>
 
@@ -136,9 +136,9 @@ export function IconPanel({ isMenuPanelOpen, onToggleMenuPanel }: IconPanelProps
       {/* Active LAN Fabric Connect indicator */}
       <div className="mb-4">
         <Link href="/">
-          <div className="mx-2 h-12 bg-primary/20 hover-elevate active-elevate-2 rounded-md flex items-center justify-center relative border border-primary/40">
-            <PaloAltoLogo className="h-5 w-5 text-[hsl(var(--primary))]" />
-            <ChevronRight className="h-3 w-3 text-[hsl(var(--primary))] absolute right-1" />
+          <div className="mx-2 h-12 bg-[#E8B647]/20 hover-elevate active-elevate-2 rounded-md flex items-center justify-center relative border border-[#E8B647]/40">
+            <PaloAltoLogo className="h-5 w-5 text-[#E8B647]" />
+            <ChevronRight className="h-3 w-3 text-[#E8B647] absolute right-1" />
           </div>
         </Link>
       </div>

@@ -20,13 +20,13 @@ Preferred communication style: Simple, everyday language.
   - **Settings Tab**: Vendor integrations management and AI agent configuration
 - **Two-Panel Navigation System**: Implemented Strata Cloud Manager-style dual sidebar layout with collapsible functionality
   - **Panel 1 (Icon Panel - 64px)**: Always visible icon navigation rail with:
-    - Palo Alto Networks hexagon logo at top (primary color)
-    - Configuration icon button (yellow hexagonal logo, toggles Panel 2)
-      - Yellow color when closed, primary orange when open
+    - Palo Alto Networks yellow hexagon logo at top (#E8B647)
+    - Configuration icon button (yellow hexagonal logo #E8B647, toggles Panel 2)
+      - Always yellow color
       - Shows highlighted background when Panel 2 is open
       - Has z-50 to stay above menu panel
     - Icon buttons: Search, Target, Analytics, Monitors, Alerts, Binoculars
-    - Highlighted LAN Fabric Connect indicator (hexagon with chevron)
+    - Highlighted LAN Fabric Connect indicator (yellow hexagon with chevron)
     - Settings icon at bottom
   - **Panel 2 (Menu Panel - 14rem)**: Collapsible configuration menu, hidden by default
     - Opens/closes when Configuration icon is clicked in Panel 1
@@ -34,6 +34,7 @@ Preferred communication style: Simple, everyday language.
     - Contains sections: Configuration, Prisma Access Agent, Operations, Posture, Prisma SD-WAN
     - "LAN Fabric Connect" positioned under Prisma SD-WAN section
   - Created custom PaloAltoLogo SVG component for hexagon branding (uses currentColor for dynamic styling)
+  - All hexagonal logos use consistent yellow color #E8B647 (no red/orange hexagons)
 - **World Map Enhancement**: Updated map visualization with darker, monochromatic color scheme
   - Pure black background for enhanced contrast
   - Grayscale filter applied to map image for monochromatic appearance
