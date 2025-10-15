@@ -31,7 +31,8 @@ Preferred communication style: Simple, everyday language.
   - **Panel 2 (Menu Panel - 14rem/224px)**: Collapsible configuration menu, hidden by default
     - Opens/closes when Configuration icon is clicked in Panel 1
     - Reliable toggle behavior - can be opened and closed repeatedly
-    - Uses `collapsible="none"` mode for simple block layout (no fixed positioning)
+    - Uses fixed positioning to overlay on top of main content (does not push content)
+    - Positioned at `left: 64px` (after icon panel), `z-index: 40`
     - Full text visibility confirmed - no cutoff on any headers or menu items
     - Contains sections: CONFIGURATION, PRISMA ACCESS AGENT, OPERATIONS, POSTURE, PRISMA SD-WAN
     - "LAN Fabric Connect" positioned under PRISMA SD-WAN section

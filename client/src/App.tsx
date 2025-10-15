@@ -37,15 +37,6 @@ export default function App() {
               isMenuPanelOpen={isMenuPanelOpen}
               onToggleMenuPanel={() => setIsMenuPanelOpen(!isMenuPanelOpen)}
             />
-            {isMenuPanelOpen && (
-              <SidebarProvider 
-                defaultOpen={true}
-                open={true}
-                style={style as React.CSSProperties}
-              >
-                <AppSidebar />
-              </SidebarProvider>
-            )}
             <div className="flex flex-col flex-1">
               <header className="flex items-center justify-end p-4 border-b border-border">
                 <ThemeToggle />
@@ -54,6 +45,17 @@ export default function App() {
                 <Router />
               </main>
             </div>
+            {isMenuPanelOpen && (
+              <div className="fixed left-16 top-0 h-screen z-40" style={{ width: '14rem' }}>
+                <SidebarProvider 
+                  defaultOpen={true}
+                  open={true}
+                  style={style as React.CSSProperties}
+                >
+                  <AppSidebar />
+                </SidebarProvider>
+              </div>
+            )}
           </div>
           <Toaster />
         </ThemeProvider>
