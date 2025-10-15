@@ -43,6 +43,14 @@ export const apiCalls = pgTable("api_calls", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const vendorIntegrations = pgTable("vendor_integrations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  apiKey: text("api_key").notNull(),
+  endpoint: text("endpoint").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -63,6 +71,11 @@ export const insertApiCallSchema = createInsertSchema(apiCalls).omit({
   createdAt: true,
 });
 
+export const insertVendorIntegrationSchema = createInsertSchema(vendorIntegrations).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -74,3 +87,6 @@ export type AiAgentLog = typeof aiAgentLogs.$inferSelect;
 
 export type InsertApiCall = z.infer<typeof insertApiCallSchema>;
 export type ApiCall = typeof apiCalls.$inferSelect;
+
+export type InsertVendorIntegration = z.infer<typeof insertVendorIntegrationSchema>;
+export type VendorIntegration = typeof vendorIntegrations.$inferSelect;

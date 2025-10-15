@@ -10,6 +10,20 @@ The platform provides real-time visibility into global network topology, device 
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+### October 15, 2025
+- **Navigation Redesign**: Replaced left sidebar with horizontal tab-based navigation in header
+- **World Map Enhancement**: Updated map visualization with smaller MapPin icons, improved country borders visibility, and better status indicators
+- **Vendor Integrations**: Added multi-vendor integration management in Settings page
+  - Removed Strata Cloud Manager configuration section
+  - Implemented vendor-agnostic API integration system
+  - Added dialog-based form for creating new integrations with name, API key, and endpoint fields
+  - Pre-loaded sample integrations for Meraki and Aruba
+  - Added CRUD API endpoints for managing vendor integrations
+  - Updated database schema with vendorIntegrations table
+- **Dashboard Simplification**: Removed Branch Sites and Degraded Experience metric cards from top section, keeping only LAN Devices metric
+
 ## System Architecture
 
 ### Frontend Architecture
@@ -57,6 +71,8 @@ Preferred communication style: Simple, everyday language.
 3. **aiAgentLogs table**: Activity log for AI agent actions including status tracking, vendor identification, and JSONB details field for flexible metadata storage
 
 4. **apiCalls table**: Comprehensive API execution audit trail capturing endpoints, HTTP methods, request/response bodies, execution duration, and timestamps
+
+5. **vendorIntegrations table**: Multi-vendor API integration configuration storing integration name, API key, endpoint URL, and creation timestamp. Enables vendor-agnostic LAN integration with support for Meraki, Aruba, Ruckus, and other network vendors.
 
 **Key Decisions**:
 - PostgreSQL chosen for JSONB support enabling flexible metadata storage
