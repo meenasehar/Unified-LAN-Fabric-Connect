@@ -16,6 +16,7 @@ interface Device {
   vendor: string;
   deviceType: string;
   location: string;
+  branchSite: string;
   status: "online" | "offline" | "pending" | "error";
   ipAddress?: string;
 }
@@ -33,6 +34,7 @@ export function DeviceTable({ devices }: DeviceTableProps) {
             <TableHead>Serial Number</TableHead>
             <TableHead>Vendor</TableHead>
             <TableHead>Type</TableHead>
+            <TableHead>Branch Site</TableHead>
             <TableHead>Location</TableHead>
             <TableHead>IP Address</TableHead>
             <TableHead>Status</TableHead>
@@ -47,6 +49,7 @@ export function DeviceTable({ devices }: DeviceTableProps) {
               </TableCell>
               <TableCell>{device.vendor}</TableCell>
               <TableCell>{device.deviceType}</TableCell>
+              <TableCell>{device.branchSite}</TableCell>
               <TableCell>{device.location}</TableCell>
               <TableCell className="font-mono text-sm">
                 {device.ipAddress || "—"}

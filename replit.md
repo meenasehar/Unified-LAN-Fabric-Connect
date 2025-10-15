@@ -23,6 +23,12 @@ Preferred communication style: Simple, everyday language.
   - Added CRUD API endpoints for managing vendor integrations
   - Updated database schema with vendorIntegrations table
 - **Dashboard Simplification**: Removed Branch Sites and Degraded Experience metric cards from top section, keeping only LAN Devices metric
+- **Device Filtering System**: Replaced search bar with advanced filter widget on Devices page
+  - "Add filter" button opens popover with field selector (Serial Number, Vendor, Device Type, Branch Site, Location, Status)
+  - Support for multiple active filters with AND logic
+  - Filter badges display active filters with remove capability
+  - Added "Branch Site" column to device table
+  - Added sample devices from Meraki and Aruba vendors
 
 ## System Architecture
 
