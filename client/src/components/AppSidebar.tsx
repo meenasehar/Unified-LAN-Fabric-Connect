@@ -90,12 +90,31 @@ const iconNavItems = [
   { icon: Binoculars, label: "Discovery", hasChevron: false },
 ];
 
-export function IconPanel() {
+interface IconPanelProps {
+  isMenuPanelOpen: boolean;
+  onToggleMenuPanel: () => void;
+}
+
+export function IconPanel({ isMenuPanelOpen, onToggleMenuPanel }: IconPanelProps) {
   return (
     <div className="w-16 bg-sidebar border-r border-sidebar-border flex flex-col h-screen">
       {/* Logo at top */}
       <div className="h-16 flex items-center justify-center border-b border-sidebar-border">
         <PaloAltoLogo className="h-8 w-8 text-[hsl(var(--primary))]" />
+      </div>
+
+      {/* Configuration button - toggles menu panel */}
+      <div className="pt-4 px-2">
+        <button
+          onClick={onToggleMenuPanel}
+          className={`flex items-center justify-center h-12 w-full hover-elevate active-elevate-2 rounded-md relative ${
+            isMenuPanelOpen ? 'bg-[hsl(var(--primary))]/20 border border-[hsl(var(--primary))]/40' : ''
+          }`}
+          data-testid="icon-nav-configuration"
+        >
+          <SettingsIcon className={`h-5 w-5 ${isMenuPanelOpen ? 'text-[hsl(var(--primary))]' : 'text-sidebar-foreground'}`} />
+          <ChevronRight className={`h-3 w-3 absolute right-1 ${isMenuPanelOpen ? 'text-[hsl(var(--primary))]' : 'text-muted-foreground'}`} />
+        </button>
       </div>
 
       {/* Icon navigation items */}
