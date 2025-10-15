@@ -13,7 +13,12 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 ### October 15, 2025
-- **Navigation Redesign**: Replaced left sidebar with horizontal tab-based navigation in header
+- **Navigation Redesign**: Implemented enterprise-style left sidebar navigation matching Strata Cloud Manager design
+  - Renamed prototype to "LAN Fabric Connect"
+  - Added full Strata Cloud Manager sidebar sections (Configuration, Prisma Access Agent, Operations, Posture, Prisma SD-WAN)
+  - Positioned "LAN Fabric Connect" under Prisma SD-WAN section, below "Data Centers"
+  - Added icon panel with Search, MapPin, Activity, FileText, Cloud icons
+  - Added quick access icons at bottom (Favorites, Notifications, Help, Profile)
 - **World Map Enhancement**: Updated map visualization with smaller MapPin icons, improved country borders visibility, and better status indicators
 - **Vendor Integrations**: Added multi-vendor integration management in Settings page
   - Removed Strata Cloud Manager configuration section
