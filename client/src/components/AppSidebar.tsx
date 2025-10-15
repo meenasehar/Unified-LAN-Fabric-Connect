@@ -1,9 +1,7 @@
 import { Link, useLocation } from "wouter";
 import {
   Network,
-  Activity,
   Cpu,
-  FileText,
   Settings,
   LayoutDashboard,
 } from "lucide-react";
@@ -37,18 +35,6 @@ const menuItems = [
     url: "/ai-agent",
     icon: Cpu,
     testId: "link-ai-agent",
-  },
-  {
-    title: "API Logs",
-    url: "/api-logs",
-    icon: FileText,
-    testId: "link-api-logs",
-  },
-  {
-    title: "Network Topology",
-    url: "/topology",
-    icon: Activity,
-    testId: "link-topology",
   },
   {
     title: "Settings",
