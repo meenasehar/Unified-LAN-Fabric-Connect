@@ -24,11 +24,12 @@ Preferred communication style: Simple, everyday language.
   - Implements device discovery, onboarding, health monitoring, and venue management
   - Uses secure credential management via Replit secrets (RUCKUS_API_KEY, RUCKUS_CONTROLLER_URL, RUCKUS_TENANT_ID)
   - **OAuth2 authentication**: ✅ Successfully authenticating to Ruckus Cloud (https://ruckus.cloud)
-  - **API Key**: Updated to 29a6478a1ef0b6879fc1ddb7f4e02a1f
+  - **API Key**: 29a6478a1ef0b6879fc1ddb7f4e02a1f
+  - **Tenant ID**: 488b2547e8994d88b44ae7685c3c8d13
   - **Dynamic vendor detection**: AI agent automatically includes Ruckus when secrets are configured
   - **Real API execution**: AI agent executes actual OAuth + device discovery calls (not simulations)
   - **Detailed error handling**: Comprehensive logging with helpful diagnostic messages
-  - **Current status**: OAuth works perfectly, device discovery returns 404 (tenant H320-117-135 likely doesn't have Wi-Fi AP management feature enabled)
+  - **Current status**: OAuth works perfectly, device discovery returns 404 (Wi-Fi AP management feature not enabled in Ruckus Cloud account)
   - Falls back to simulation for non-Ruckus vendors (Meraki, Aruba) until their integrations are added
 - **Unified Tab-Based Navigation**: Consolidated all LAN Fabric Connect functionality into single page with horizontal tabs
   - **Overview Tab**: Dashboard with LAN device metrics, world map, and degraded experience table
