@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertVendorIntegrationSchema } from "@shared/schema";
+import { processDeviceOnboarding } from "./ai-agent";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/vendor-integrations", async (req, res) => {
@@ -33,6 +34,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error) {
       res.status(500).json({ error: "Failed to delete integration" });
+    }
+  });
+
+  // AI Agent Device Onboarding
+  app.post("/api/ai-agent/onboard", async (req, res) => {
+    try {
+      const { prompt } = req.body;
+      
+      if (!prompt || typeof prompt !== "string") {
+        return res.status(400).json({ error: "Prompt is required" });
+      }
+
+      // Get vendor integrations for context
+      const integrations = await storage.getVendorIntegrations();
+      
+      const result = await processDeviceOnboarding({
+        prompt,
+        vendorIntegrations: integrations.map(i => ({
+          name: i.name,
+          endpoint: i.endpoint,
+        })),
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Onboarding error:", error);
+      res.status(500).json({ 
+        error: "Failed to process onboarding request",
+        details: error instanceof Error ? error.message : "Unknown error",
+      });
     }
   });
 

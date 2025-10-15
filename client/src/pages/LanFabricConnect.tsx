@@ -164,51 +164,31 @@ export default function LanFabricConnect() {
     },
   ];
 
-  const mockLogs = [
-    {
-      id: "1",
-      action: "Perception: LLDP scan initiated",
-      status: "success" as const,
-      timestamp: "5 minutes ago",
-      details: "Parsed LLDP and MAC table data",
-    },
-    {
-      id: "2",
-      action: "Identify: Ruckus infrastructure detected",
-      status: "success" as const,
-      timestamp: "4 minutes ago",
-      details: "Retrieved Ruckus One API documentation from vector DB",
-    },
-    {
-      id: "3",
-      action: "Plan: Generated API workflow",
-      status: "success" as const,
-      timestamp: "3 minutes ago",
-      details: "Steps: Validate SN → Identify venue → Assign device",
-    },
-    {
-      id: "4",
-      action: "Execute: API calls in progress",
-      status: "processing" as const,
-      timestamp: "2 minutes ago",
-      details: "Making REST calls to Ruckus One controller",
-    },
-    {
-      id: "5",
-      action: "Monitor: Device health check",
-      status: "success" as const,
-      timestamp: "1 minute ago",
-      details: "Device RK-AP-001-SC is operational",
-    },
-  ];
+  const [aiLogs, setAiLogs] = useState<any[]>([]);
+  const [aiSteps, setAiSteps] = useState<any[]>([]);
+  const [isAiProcessing, setIsAiProcessing] = useState(false);
 
-  const mockSteps = [
-    { id: "1", label: "Validate device serial number", status: "completed" as const },
-    { id: "2", label: "Identify venue in Ruckus One", status: "completed" as const },
-    { id: "3", label: "Assign device to venue", status: "completed" as const },
-    { id: "4", label: "Configure device settings", status: "current" as const },
-    { id: "5", label: "Verify device health", status: "pending" as const },
-  ];
+  const handleAiSubmit = async (prompt: string) => {
+    setIsAiProcessing(true);
+    try {
+      const response: any = await apiRequest("POST", "/api/ai-agent/onboard", { prompt });
+      setAiLogs(response.logs || []);
+      setAiSteps(response.steps || []);
+      toast({
+        title: response.success ? "Success" : "Error",
+        description: response.message || "Onboarding request processed",
+        variant: response.success ? "default" : "destructive",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to process AI agent request",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAiProcessing(false);
+    }
+  };
 
   const { data: integrations = [], isLoading } = useQuery<VendorIntegration[]>({
     queryKey: ["/api/vendor-integrations"],
@@ -385,11 +365,11 @@ export default function LanFabricConnect() {
             </p>
           </div>
 
-          <AiAgentPrompt />
+          <AiAgentPrompt onSubmit={handleAiSubmit} isProcessing={isAiProcessing} />
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <AgentActivityLog logs={mockLogs} />
-            <ApiExecutionTimeline steps={mockSteps} />
+            <AgentActivityLog logs={aiLogs} />
+            <ApiExecutionTimeline steps={aiSteps} />
           </div>
 
           <Card>

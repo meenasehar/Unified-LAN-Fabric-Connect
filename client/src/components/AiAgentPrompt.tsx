@@ -4,18 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 
-export function AiAgentPrompt() {
-  const [prompt, setPrompt] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
+interface AiAgentPromptProps {
+  onSubmit: (prompt: string) => Promise<void>;
+  isProcessing: boolean;
+}
 
-  const handleSubmit = () => {
-    if (!prompt.trim()) return;
-    console.log("AI Agent prompt submitted:", prompt);
-    setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
-      setPrompt("");
-    }, 2000);
+export function AiAgentPrompt({ onSubmit, isProcessing }: AiAgentPromptProps) {
+  const [prompt, setPrompt] = useState("");
+
+  const handleSubmit = async () => {
+    if (!prompt.trim() || isProcessing) return;
+    await onSubmit(prompt);
+    setPrompt("");
   };
 
   const suggestions = [
