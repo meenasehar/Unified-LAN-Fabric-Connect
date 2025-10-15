@@ -49,12 +49,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get vendor integrations for context
       const integrations = await storage.getVendorIntegrations();
       
+      // Add Ruckus if configured via secrets
+      const vendorList = integrations.map(i => ({
+        name: i.name,
+        endpoint: i.endpoint,
+      }));
+      
+      if (process.env.RUCKUS_API_KEY && process.env.RUCKUS_CONTROLLER_URL && process.env.RUCKUS_TENANT_ID) {
+        vendorList.push({
+          name: "Ruckus",
+          endpoint: process.env.RUCKUS_CONTROLLER_URL,
+        });
+      }
+      
       const result = await processDeviceOnboarding({
         prompt,
-        vendorIntegrations: integrations.map(i => ({
-          name: i.name,
-          endpoint: i.endpoint,
-        })),
+        vendorIntegrations: vendorList,
       });
 
       res.json(result);
