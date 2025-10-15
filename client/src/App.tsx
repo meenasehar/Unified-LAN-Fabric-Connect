@@ -38,11 +38,13 @@ export default function App() {
               onToggleMenuPanel={() => setIsMenuPanelOpen(!isMenuPanelOpen)}
             />
             {isMenuPanelOpen && (
-              <div className="w-56">
-                <SidebarProvider style={style as React.CSSProperties}>
-                  <AppSidebar />
-                </SidebarProvider>
-              </div>
+              <SidebarProvider 
+                defaultOpen={true}
+                open={true}
+                style={style as React.CSSProperties}
+              >
+                <AppSidebar />
+              </SidebarProvider>
             )}
             <div className="flex flex-col flex-1">
               <header className="flex items-center justify-end p-4 border-b border-border">

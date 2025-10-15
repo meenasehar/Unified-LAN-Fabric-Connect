@@ -161,7 +161,7 @@ export function AppSidebar() {
   const [location] = useLocation();
 
   return (
-    <Sidebar>
+    <Sidebar collapsible="none">
       <SidebarContent>
         {sidebarSections.map((section) => (
           <SidebarGroup key={section.label}>

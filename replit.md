@@ -31,9 +31,10 @@ Preferred communication style: Simple, everyday language.
   - **Panel 2 (Menu Panel - 14rem/224px)**: Collapsible configuration menu, hidden by default
     - Opens/closes when Configuration icon is clicked in Panel 1
     - Reliable toggle behavior - can be opened and closed repeatedly
-    - Proper width container ensures full text visibility (no cutoff)
-    - Contains sections: Configuration, Prisma Access Agent, Operations, Posture, Prisma SD-WAN
-    - "LAN Fabric Connect" positioned under Prisma SD-WAN section
+    - Uses `collapsible="none"` mode for simple block layout (no fixed positioning)
+    - Full text visibility confirmed - no cutoff on any headers or menu items
+    - Contains sections: CONFIGURATION, PRISMA ACCESS AGENT, OPERATIONS, POSTURE, PRISMA SD-WAN
+    - "LAN Fabric Connect" positioned under PRISMA SD-WAN section
   - Created custom PaloAltoLogo SVG component for hexagon branding (uses currentColor for dynamic styling)
   - All hexagonal logos use consistent yellow color #E8B647 (no red/orange hexagons)
 - **World Map Enhancement**: Updated map visualization with darker, monochromatic color scheme
