@@ -1,0 +1,90 @@
+# Agentic AI SD-WAN Controller Prototype
+
+## Overview
+
+This is an enterprise network management platform that combines Palo Alto Networks' Strata Cloud Manager with AI-powered LAN device onboarding capabilities. The application enables zero-touch provisioning of network infrastructure (switches, access points) across multiple branch locations by leveraging agentic AI to automatically detect, identify, and integrate devices from various vendors (particularly Ruckus) into the SD-WAN ecosystem.
+
+The platform provides real-time visibility into global network topology, device health monitoring, automated API workflow execution, and degraded experience detection across distributed enterprise locations.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework**: React 18 with TypeScript, using Vite as the build tool and development server.
+
+**Routing**: Client-side routing implemented with Wouter (lightweight React Router alternative).
+
+**UI Component System**: shadcn/ui components built on Radix UI primitives with Tailwind CSS for styling. The design follows Material Design 3 principles adapted for enterprise use with a dark-mode-first approach featuring Palo Alto Networks brand colors (red-orange primary accent).
+
+**State Management**: TanStack Query (React Query) for server state management with custom query client configuration. Local UI state managed through React hooks and Context API (ThemeContext for theme toggling).
+
+**Styling Strategy**: Tailwind CSS with custom design tokens defined in CSS variables for theming. The system uses HSL color values for dynamic light/dark mode switching. Custom utility classes like `hover-elevate` and `active-elevate-2` provide consistent interaction patterns across the UI.
+
+**Key Design Decisions**:
+- Monospace font (JetBrains Mono) for technical data like device IDs, API logs, and serial numbers
+- Inter font family for all UI elements and body text
+- Enterprise-focused color palette with distinct colors for device status, vendor identification, and alert severity
+- Responsive grid layouts with enterprise metric cards for dashboard visualization
+
+### Backend Architecture
+
+**Runtime**: Node.js with Express.js framework using ESM modules.
+
+**API Design**: RESTful API structure with routes prefixed under `/api`. Currently using a minimal routing setup with placeholder for route registration.
+
+**Development Server**: Custom Vite middleware integration for hot module replacement in development. The server conditionally loads Replit-specific plugins for the cloud development environment.
+
+**Storage Layer**: Abstracted through an `IStorage` interface with an in-memory implementation (`MemStorage`) for development. The interface defines CRUD methods for user management and is designed to be swapped with a database-backed implementation.
+
+**Request Logging**: Custom middleware that logs API requests with method, path, status code, duration, and truncated response bodies for debugging.
+
+**Error Handling**: Centralized error handling middleware that normalizes error responses and preserves error stack traces.
+
+### Database Design
+
+**ORM**: Drizzle ORM configured for PostgreSQL with Neon serverless driver.
+
+**Schema Structure**:
+
+1. **users table**: Basic user authentication with username/password (UUID primary keys)
+
+2. **lanDevices table**: Core device inventory tracking serial numbers, MAC addresses, vendor, device type, location, IP address, firmware version, and onboarding timestamps
+
+3. **aiAgentLogs table**: Activity log for AI agent actions including status tracking, vendor identification, and JSONB details field for flexible metadata storage
+
+4. **apiCalls table**: Comprehensive API execution audit trail capturing endpoints, HTTP methods, request/response bodies, execution duration, and timestamps
+
+**Key Decisions**:
+- PostgreSQL chosen for JSONB support enabling flexible metadata storage
+- UUID primary keys for distributed system compatibility
+- Zod schema validation integrated through drizzle-zod for type-safe validation
+- Timestamps default to current time for audit trails
+
+### External Dependencies
+
+**AI Integration**: Anthropic SDK (@anthropic-ai/sdk) for AI agent capabilities - likely used for device identification, workflow planning, and API orchestration.
+
+**Database**: Neon serverless PostgreSQL (@neondatabase/serverless) for cloud-native database connectivity with connection pooling.
+
+**UI Component Libraries**: 
+- Radix UI primitives for accessible, unstyled components
+- shadcn/ui configuration for enterprise-grade component patterns
+- Lucide React for consistent iconography
+
+**Development Tools**:
+- Replit-specific Vite plugins for cloud IDE integration (cartographer, dev-banner, runtime-error-modal)
+- TSX for TypeScript execution in development
+- ESbuild for production builds
+
+**Session Management**: connect-pg-simple for PostgreSQL-backed session storage (dependency present but not yet implemented in codebase).
+
+**Utility Libraries**:
+- date-fns for date manipulation
+- class-variance-authority and clsx for dynamic className generation
+- cmdk for command palette functionality
+
+The architecture is designed for enterprise scalability with clear separation between presentation, business logic, and data layers, while maintaining flexibility for AI-driven automation workflows.
