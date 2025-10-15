@@ -48,13 +48,13 @@ export function WorldMap() {
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        <div className="relative w-full h-[500px] bg-[#0a1628]">
+        <div className="relative w-full h-[500px] bg-black">
           <img 
             src="https://upload.wikimedia.org/wikipedia/commons/8/83/Equirectangular_projection_SW.jpg" 
             alt="World Map"
-            className="absolute inset-0 w-full h-full object-cover opacity-30"
+            className="absolute inset-0 w-full h-full object-cover opacity-20 grayscale"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-transparent to-background/20" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30" />
           
           {branchSites.map((site) => {
             const totalDevices = site.switches + site.accessPoints;

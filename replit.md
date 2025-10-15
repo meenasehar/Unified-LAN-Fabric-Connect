@@ -28,7 +28,11 @@ Preferred communication style: Simple, everyday language.
     - Configuration, Prisma Access Agent, Operations, Posture, Prisma SD-WAN
     - "LAN Fabric Connect" positioned under Prisma SD-WAN section
   - Created custom PaloAltoLogo SVG component for hexagon branding
-- **World Map Enhancement**: Updated map visualization with smaller MapPin icons, improved country borders visibility, and better status indicators
+- **World Map Enhancement**: Updated map visualization with darker, monochromatic color scheme
+  - Pure black background for enhanced contrast
+  - Grayscale filter applied to map image for monochromatic appearance
+  - Reduced opacity (20%) for darker, more subtle country borders
+  - MapPin status indicators with clear visibility on dark background
 - **Vendor Integrations**: Added multi-vendor integration management in Settings page
   - Removed Strata Cloud Manager configuration section
   - Implemented vendor-agnostic API integration system
