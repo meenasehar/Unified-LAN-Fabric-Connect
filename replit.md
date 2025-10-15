@@ -33,6 +33,7 @@ Preferred communication style: Simple, everyday language.
   - Grayscale filter applied to map image for monochromatic appearance
   - Optimized opacity (40%) for visible lighter gray country borders
   - MapPin status indicators with clear visibility on dark background
+  - Simplified tooltips: removed "Total" value, showing only Switches, Access Points, and Incidents
 - **Vendor Integrations**: Added multi-vendor integration management in Settings page
   - Removed Strata Cloud Manager configuration section
   - Implemented vendor-agnostic API integration system

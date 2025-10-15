@@ -57,7 +57,6 @@ export function WorldMap() {
           <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30" />
           
           {branchSites.map((site) => {
-            const totalDevices = site.switches + site.accessPoints;
             const x = lngToX(site.location.lng);
             const y = latToY(site.location.lat);
             const isHovered = hoveredSite === site.id;
@@ -102,10 +101,6 @@ export function WorldMap() {
                         <div className="flex justify-between gap-6">
                           <span className="text-muted-foreground">Access Points:</span>
                           <span className="font-medium">{site.accessPoints}</span>
-                        </div>
-                        <div className="flex justify-between gap-6">
-                          <span className="text-muted-foreground">Total:</span>
-                          <span className="font-semibold">{totalDevices}</span>
                         </div>
                         {site.incidents > 0 && (
                           <div className="flex justify-between gap-6 pt-1 border-t border-border">
