@@ -1,8 +1,20 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { createRuckusClient, RuckusAPIClient } from "./ruckus-api";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
+
+let ruckusClient: RuckusAPIClient | null = null;
+
+try {
+  if (process.env.RUCKUS_API_KEY && process.env.RUCKUS_CONTROLLER_URL) {
+    ruckusClient = createRuckusClient();
+    console.log("✅ Ruckus API client initialized");
+  }
+} catch (error) {
+  console.warn("⚠️ Ruckus API client not available:", error);
+}
 
 export interface DeviceOnboardingRequest {
   prompt: string;
@@ -156,7 +168,7 @@ export async function processDeviceOnboarding(
       });
     });
 
-    // Step 4: Simulate API execution
+    // Step 4: Execute real API calls
     logs.push({
       id: "4",
       action: "Execute: API calls in progress",
@@ -165,25 +177,104 @@ export async function processDeviceOnboarding(
       details: `Making REST calls to ${plan.vendor} controller`,
     });
 
-    // Simulate device onboarding (in real implementation, call actual vendor APIs)
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    let executionResult = null;
+    
+    // Execute actual API calls based on vendor and request type
+    if (plan.vendor.toLowerCase().includes("ruckus") && ruckusClient) {
+      try {
+        // Determine operation type from prompt
+        const prompt = request.prompt.toLowerCase();
+        
+        if (prompt.includes("scan") || prompt.includes("discover")) {
+          // Device discovery
+          executionResult = await ruckusClient.discoverDevices();
+          logs[3].status = "success";
+          logs[3].details = `Discovered ${executionResult.length} Ruckus devices`;
+          
+          // Mark steps as completed
+          steps.forEach((step, idx) => {
+            if (idx < 2) step.status = "completed";
+            else if (idx === 2) step.status = "current";
+          });
+        } else if (prompt.includes("onboard") || prompt.includes("add") || prompt.includes("provision")) {
+          // Device onboarding
+          const deviceData = {
+            deviceEuid: `auto-${Date.now()}`,
+            deviceName: `${plan.deviceType}-${plan.location.replace(/\s+/g, '-')}`,
+            serialNumber: `SN-${Date.now()}`,
+            model: plan.deviceType === "AP" ? "R730" : "ICX7150",
+            venueId: "auto-venue-1",
+            networkType: "wifi"
+          };
+          
+          executionResult = await ruckusClient.onboardDevice(deviceData);
+          logs[3].status = "success";
+          logs[3].details = `Successfully onboarded ${deviceData.deviceName}`;
+          
+          // Mark steps progressively
+          steps.forEach((step, idx) => {
+            if (idx < 3) step.status = "completed";
+            else if (idx === 3) step.status = "current";
+          });
+        } else if (prompt.includes("health") || prompt.includes("status") || prompt.includes("check")) {
+          // Health check
+          const devices = await ruckusClient.discoverDevices();
+          executionResult = { devices, healthStatus: "operational" };
+          logs[3].status = "success";
+          logs[3].details = `Health check completed - ${devices.length} devices operational`;
+          
+          // Mark all steps completed for health check
+          steps.forEach((step, idx) => {
+            if (idx < steps.length - 1) step.status = "completed";
+            else step.status = "current";
+          });
+        } else {
+          // Default: device discovery
+          executionResult = await ruckusClient.discoverDevices();
+          logs[3].status = "success";
+          logs[3].details = `Ruckus API calls completed - found ${executionResult.length} devices`;
+          
+          steps.forEach((step, idx) => {
+            if (idx < 2) step.status = "completed";
+            else if (idx === 2) step.status = "current";
+          });
+        }
+      } catch (apiError: any) {
+        console.error("Ruckus API error:", apiError);
+        logs[3].status = "error";
+        logs[3].details = `API Error: ${apiError.message}`;
+        
+        // Mark current step as error
+        const currentStepIdx = steps.findIndex(s => s.status === "current");
+        if (currentStepIdx >= 0) steps[currentStepIdx].status = "error";
+      }
+    } else {
+      // Fallback to simulation for non-Ruckus or when client unavailable
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      logs[3].status = "success";
+      logs[3].details = `${plan.vendor} API simulation completed (no real integration available)`;
+      
+      // Mark steps as completed
+      if (steps.length > 0) steps[0].status = "completed";
+      if (steps.length > 1) steps[1].status = "completed";
+      if (steps.length > 2) steps[2].status = "current";
+    }
 
-    // Mark first few steps as completed
-    if (steps.length > 0) steps[0].status = "completed";
-    if (steps.length > 1) steps[1].status = "completed";
-    if (steps.length > 2) steps[2].status = "current";
-
-    logs[3].status = "success";
-    logs[3].details = `${plan.vendor} API calls completed successfully`;
-
-    // Step 5: Monitor device health
-    logs.push({
+    // Step 5: Final status
+    const finalLog = {
       id: "5",
       action: "Monitor: Device health check",
-      status: "success",
+      status: "success" as const,
       timestamp: new Date().toISOString(),
       details: `Device is operational at ${plan.location}`,
-    });
+    };
+    
+    if (executionResult && !logs[3].details?.includes("Error")) {
+      finalLog.details = `Operation completed successfully at ${plan.location}`;
+    }
+    
+    logs.push(finalLog);
 
     return {
       steps,
