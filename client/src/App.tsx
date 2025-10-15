@@ -7,23 +7,13 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppSidebar, IconPanel } from "@/components/AppSidebar";
-import Dashboard from "@/pages/Dashboard";
-import Devices from "@/pages/Devices";
-import AiAgent from "@/pages/AiAgent";
-import ApiLogs from "@/pages/ApiLogs";
-import Topology from "@/pages/Topology";
-import SettingsPage from "@/pages/Settings";
+import LanFabricConnect from "@/pages/LanFabricConnect";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/devices" component={Devices} />
-      <Route path="/ai-agent" component={AiAgent} />
-      <Route path="/api-logs" component={ApiLogs} />
-      <Route path="/topology" component={Topology} />
-      <Route path="/settings" component={SettingsPage} />
+      <Route path="/" component={LanFabricConnect} />
       <Route component={NotFound} />
     </Switch>
   );

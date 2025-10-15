@@ -13,6 +13,11 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 ### October 15, 2025
+- **Unified Tab-Based Navigation**: Consolidated all LAN Fabric Connect functionality into single page with horizontal tabs
+  - **Overview Tab**: Dashboard with LAN device metrics, world map, and degraded experience table
+  - **LAN Devices Tab**: Device management with filtering and multi-vendor device table
+  - **AI Agent Tab**: Natural language interface with agent prompt, activity logs, and API execution timeline
+  - **Settings Tab**: Vendor integrations management and AI agent configuration
 - **Two-Panel Navigation System**: Implemented Strata Cloud Manager-style dual sidebar layout
   - **Panel 1 (Icon Panel - 64px)**: Narrow left icon navigation rail with:
     - Palo Alto Networks hexagon logo at top
