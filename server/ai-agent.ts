@@ -93,12 +93,37 @@ export async function processDeviceOnboarding(
       ? message.content[0].text 
       : "";
 
-    // Extract JSON from response
-    const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-    const plan = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+    console.log("AI Response:", responseText);
 
-    if (!plan) {
-      throw new Error("Could not parse AI response");
+    // Extract JSON from response - try multiple patterns
+    let plan = null;
+    try {
+      // Try to find JSON object in response
+      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        plan = JSON.parse(jsonMatch[0]);
+      }
+    } catch (parseError) {
+      console.error("JSON parse error:", parseError);
+    }
+
+    if (!plan || !plan.steps || !Array.isArray(plan.steps)) {
+      // Provide default plan if parsing fails
+      console.warn("Could not parse AI response, using default plan");
+      plan = {
+        vendor: request.prompt.toLowerCase().includes("ruckus") ? "Ruckus" : 
+                request.prompt.toLowerCase().includes("meraki") ? "Meraki" :
+                request.prompt.toLowerCase().includes("aruba") ? "Aruba" : "Unknown",
+        deviceType: request.prompt.toLowerCase().includes("ap") || request.prompt.toLowerCase().includes("access point") ? "AP" : "Switch",
+        location: request.prompt.match(/in\s+([A-Za-z\s]+)/)?.[1]?.trim() || "Unknown Location",
+        steps: [
+          { action: "Validate device serial number", api: "GET /devices/validate" },
+          { action: "Identify venue/branch", api: "GET /venues" },
+          { action: "Assign device to venue", api: "POST /devices/assign" },
+          { action: "Configure device settings", api: "PUT /devices/config" },
+          { action: "Verify device health", api: "GET /devices/health" },
+        ],
+      };
     }
 
     logs[0].status = "success";

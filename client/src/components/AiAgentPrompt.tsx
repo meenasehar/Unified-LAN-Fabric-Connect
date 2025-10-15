@@ -14,8 +14,9 @@ export function AiAgentPrompt({ onSubmit, isProcessing }: AiAgentPromptProps) {
 
   const handleSubmit = async () => {
     if (!prompt.trim() || isProcessing) return;
-    await onSubmit(prompt);
+    const currentPrompt = prompt;
     setPrompt("");
+    await onSubmit(currentPrompt);
   };
 
   const suggestions = [

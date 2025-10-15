@@ -170,8 +170,11 @@ export default function LanFabricConnect() {
 
   const handleAiSubmit = async (prompt: string) => {
     setIsAiProcessing(true);
+    console.log("Submitting AI prompt:", prompt);
     try {
-      const response: any = await apiRequest("POST", "/api/ai-agent/onboard", { prompt });
+      const res = await apiRequest("POST", "/api/ai-agent/onboard", { prompt });
+      const response = await res.json();
+      console.log("AI response received:", response);
       setAiLogs(response.logs || []);
       setAiSteps(response.steps || []);
       toast({
@@ -180,12 +183,14 @@ export default function LanFabricConnect() {
         variant: response.success ? "default" : "destructive",
       });
     } catch (error) {
+      console.error("AI request error:", error);
       toast({
         title: "Error",
         description: "Failed to process AI agent request",
         variant: "destructive",
       });
     } finally {
+      console.log("Setting isAiProcessing to false");
       setIsAiProcessing(false);
     }
   };
