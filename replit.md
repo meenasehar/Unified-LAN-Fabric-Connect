@@ -31,7 +31,7 @@ Preferred communication style: Simple, everyday language.
 - **World Map Enhancement**: Updated map visualization with darker, monochromatic color scheme
   - Pure black background for enhanced contrast
   - Grayscale filter applied to map image for monochromatic appearance
-  - Reduced opacity (20%) for darker, more subtle country borders
+  - Optimized opacity (40%) for visible lighter gray country borders
   - MapPin status indicators with clear visibility on dark background
 - **Vendor Integrations**: Added multi-vendor integration management in Settings page
   - Removed Strata Cloud Manager configuration section

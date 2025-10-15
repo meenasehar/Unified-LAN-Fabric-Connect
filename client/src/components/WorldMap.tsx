@@ -52,7 +52,7 @@ export function WorldMap() {
           <img 
             src="https://upload.wikimedia.org/wikipedia/commons/8/83/Equirectangular_projection_SW.jpg" 
             alt="World Map"
-            className="absolute inset-0 w-full h-full object-cover opacity-20 grayscale"
+            className="absolute inset-0 w-full h-full object-cover opacity-40 grayscale"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30" />
           
