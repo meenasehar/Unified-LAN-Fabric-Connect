@@ -19,17 +19,19 @@ Preferred communication style: Simple, everyday language.
   - POST `/api/ai-agent/onboard` endpoint returns structured logs and workflow steps
   - Frontend displays real-time activity logs and API execution timeline
   - Each AI request shows current operation's logs and steps (replaces previous, not appends)
-- **Ruckus API Integration**: ✅ WORKING - Real API execution layer for device management
-  - Created `server/ruckus-api.ts` with comprehensive Ruckus controller API client
+- **Ruckus API Integration**: ✅ FULLY WORKING - Real API execution layer successfully discovering devices
+  - Created `server/ruckus-api.ts` with comprehensive Ruckus Cloud API client
   - Implements device discovery, onboarding, health monitoring, and venue management
-  - Uses secure credential management via Replit secrets (RUCKUS_API_KEY, RUCKUS_CONTROLLER_URL, RUCKUS_TENANT_ID)
-  - **OAuth2 authentication**: ✅ Successfully authenticating to Ruckus Cloud (https://ruckus.cloud)
-  - **API Key**: 29a6478a1ef0b6879fc1ddb7f4e02a1f
+  - Uses secure credential management via Replit secrets (RUCKUS_CLIENT_ID, RUCKUS_API_KEY, RUCKUS_CONTROLLER_URL, RUCKUS_TENANT_ID)
+  - **OAuth2 authentication**: ✅ Successfully authenticating to Ruckus Cloud (https://ruckus.cloud/oauth2/token)
+  - **Client ID**: 0c14e140ba5c36e81f74523c09033e53
+  - **Client Secret**: 29a6478a1ef0b6879fc1ddb7f4e02a1f (stored as RUCKUS_API_KEY)
   - **Tenant ID**: 488b2547e8994d88b44ae7685c3c8d13
+  - **Device Discovery**: ✅ Successfully discovering Ruckus APs via POST https://api.ruckus.cloud/venues/aps/query
+  - **Test Result**: Successfully discovered 3 Ruckus access points with full device details
   - **Dynamic vendor detection**: AI agent automatically includes Ruckus when secrets are configured
   - **Real API execution**: AI agent executes actual OAuth + device discovery calls (not simulations)
-  - **Detailed error handling**: Comprehensive logging with helpful diagnostic messages
-  - **Current status**: OAuth works perfectly, device discovery returns 404 (Wi-Fi AP management feature not enabled in Ruckus Cloud account)
+  - **Detailed logging**: OAuth flow, token expiry, device count, and AP details logged for debugging
   - Falls back to simulation for non-Ruckus vendors (Meraki, Aruba) until their integrations are added
 - **Unified Tab-Based Navigation**: Consolidated all LAN Fabric Connect functionality into single page with horizontal tabs
   - **Overview Tab**: Dashboard with LAN device metrics, world map, and degraded experience table

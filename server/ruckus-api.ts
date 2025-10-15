@@ -1,7 +1,8 @@
 import axios, { AxiosInstance } from 'axios';
 
 interface RuckusConfig {
-  apiKey: string;
+  clientId: string;
+  clientSecret: string;
   controllerUrl: string;
 }
 
@@ -22,13 +23,15 @@ interface DeviceScanResult {
 
 export class RuckusAPIClient {
   private client: AxiosInstance;
-  private apiKey: string;
+  private clientId: string;
+  private clientSecret: string;
   private tenantId: string;
   private accessToken?: string;
   private tokenExpiry?: Date;
 
   constructor(config: RuckusConfig & { tenantId?: string }) {
-    this.apiKey = config.apiKey;
+    this.clientId = config.clientId;
+    this.clientSecret = config.clientSecret;
     this.tenantId = config.tenantId || '';
     this.client = axios.create({
       baseURL: config.controllerUrl,
@@ -46,13 +49,41 @@ export class RuckusAPIClient {
     }
 
     console.log('🔐 Attempting OAuth authentication...');
-    console.log('  API Key (first 10 chars):', this.apiKey.substring(0, 10) + '...');
+    console.log('  Client ID:', this.clientId);
     console.log('  Tenant ID:', this.tenantId);
 
-    // Use API key directly as Bearer token (Ruckus Cloud API key authentication)
-    this.accessToken = this.apiKey;
-    this.client.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`;
-    console.log('✅ Ruckus API key configured as Bearer token');
+    try {
+      // OAuth endpoint is on ruckus.cloud (not api.ruckus.cloud)
+      const oauthUrl = `https://ruckus.cloud/oauth2/token/${this.tenantId}`;
+      console.log('  OAuth URL:', oauthUrl);
+      
+      const response = await axios.post(
+        oauthUrl,
+        new URLSearchParams({
+          grant_type: 'client_credentials',
+          client_id: this.clientId,
+          client_secret: this.clientSecret,
+        }).toString(),
+        {
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          }
+        }
+      );
+
+      this.accessToken = response.data.access_token;
+      const expiresIn = response.data.expires_in || 3600;
+      this.tokenExpiry = new Date(Date.now() + (expiresIn * 1000));
+      
+      this.client.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`;
+      console.log('✅ Ruckus Cloud authenticated successfully');
+      console.log('  Token expires in:', expiresIn, 'seconds');
+    } catch (error: any) {
+      console.error('❌ Ruckus OAuth failed:');
+      console.error('  Status:', error.response?.status);
+      console.error('  Response:', JSON.stringify(error.response?.data, null, 2));
+      throw new Error(`OAuth authentication failed: ${error.response?.data?.error || error.message}`);
+    }
   }
 
   async discoverDevices(): Promise<DeviceScanResult[]> {
@@ -202,12 +233,13 @@ export class RuckusAPIClient {
 }
 
 export function createRuckusClient(): RuckusAPIClient {
-  const apiKey = process.env.RUCKUS_API_KEY;
+  const clientId = process.env.RUCKUS_CLIENT_ID;
+  const clientSecret = process.env.RUCKUS_API_KEY; // API key is actually the client secret
   let controllerUrl = process.env.RUCKUS_CONTROLLER_URL || '';
   const tenantId = process.env.RUCKUS_TENANT_ID;
 
-  if (!apiKey || !controllerUrl || !tenantId) {
-    throw new Error('Ruckus API credentials not configured (missing API key, URL, or Tenant ID)');
+  if (!clientId || !clientSecret || !controllerUrl || !tenantId) {
+    throw new Error('Ruckus API credentials not configured (missing client ID, client secret, URL, or Tenant ID)');
   }
 
   // Fix common URL issues
@@ -225,9 +257,11 @@ export function createRuckusClient(): RuckusAPIClient {
 
   console.log(`🔗 Ruckus API URL: ${controllerUrl}`);
   console.log(`🆔 Tenant ID: ${tenantId}`);
+  console.log(`🔑 Client ID: ${clientId}`);
 
   return new RuckusAPIClient({
-    apiKey,
+    clientId,
+    clientSecret,
     controllerUrl,
     tenantId
   });

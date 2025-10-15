@@ -8,7 +8,7 @@ const anthropic = new Anthropic({
 let ruckusClient: RuckusAPIClient | null = null;
 
 try {
-  if (process.env.RUCKUS_API_KEY && process.env.RUCKUS_CONTROLLER_URL) {
+  if (process.env.RUCKUS_CLIENT_ID && process.env.RUCKUS_API_KEY && process.env.RUCKUS_CONTROLLER_URL && process.env.RUCKUS_TENANT_ID) {
     ruckusClient = createRuckusClient();
     console.log("✅ Ruckus API client initialized");
   }

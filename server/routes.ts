@@ -55,7 +55,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         endpoint: i.endpoint,
       }));
       
-      if (process.env.RUCKUS_API_KEY && process.env.RUCKUS_CONTROLLER_URL && process.env.RUCKUS_TENANT_ID) {
+      if (process.env.RUCKUS_CLIENT_ID && process.env.RUCKUS_API_KEY && process.env.RUCKUS_CONTROLLER_URL && process.env.RUCKUS_TENANT_ID) {
         vendorList.push({
           name: "Ruckus",
           endpoint: process.env.RUCKUS_CONTROLLER_URL,
