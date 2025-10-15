@@ -14,6 +14,9 @@ import {
   Bell,
   HelpCircle,
   User,
+  Target,
+  Monitor,
+  Binoculars,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -25,8 +28,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarHeader,
 } from "@/components/ui/sidebar";
+import { PaloAltoLogo } from "./PaloAltoLogo";
 
 const sidebarSections = [
   {
@@ -78,50 +81,68 @@ const sidebarSections = [
   },
 ];
 
-const quickAccessIcons = [
-  { icon: Star, label: "Favorites" },
-  { icon: Bell, label: "Notifications" },
-  { icon: HelpCircle, label: "Help" },
-  { icon: User, label: "Profile" },
+const iconNavItems = [
+  { icon: Search, label: "Search", hasChevron: false },
+  { icon: Target, label: "Target", hasChevron: false },
+  { icon: Activity, label: "Analytics", hasChevron: true },
+  { icon: Monitor, label: "Monitors", hasChevron: true },
+  { icon: Bell, label: "Alerts", hasChevron: true },
+  { icon: Binoculars, label: "Discovery", hasChevron: false },
 ];
+
+export function IconPanel() {
+  return (
+    <div className="w-16 bg-sidebar border-r border-sidebar-border flex flex-col h-screen">
+      {/* Logo at top */}
+      <div className="h-16 flex items-center justify-center border-b border-sidebar-border">
+        <PaloAltoLogo className="h-8 w-8 text-[hsl(var(--primary))]" />
+      </div>
+
+      {/* Icon navigation items */}
+      <div className="flex-1 flex flex-col py-4 gap-2">
+        {iconNavItems.map((item) => (
+          <button
+            key={item.label}
+            className="flex items-center justify-center h-12 hover-elevate active-elevate-2 mx-2 rounded-md relative"
+            data-testid={`icon-nav-${item.label.toLowerCase()}`}
+          >
+            <item.icon className="h-5 w-5 text-sidebar-foreground" />
+            {item.hasChevron && (
+              <ChevronRight className="h-3 w-3 text-muted-foreground absolute right-1" />
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Active LAN Fabric Connect indicator */}
+      <div className="mb-4">
+        <Link href="/">
+          <div className="mx-2 h-12 bg-primary/20 hover-elevate active-elevate-2 rounded-md flex items-center justify-center relative border border-primary/40">
+            <PaloAltoLogo className="h-5 w-5 text-[hsl(var(--primary))]" />
+            <ChevronRight className="h-3 w-3 text-[hsl(var(--primary))] absolute right-1" />
+          </div>
+        </Link>
+      </div>
+
+      {/* Settings at bottom */}
+      <div className="border-t border-sidebar-border p-2">
+        <button
+          className="flex items-center justify-center h-12 w-full hover-elevate active-elevate-2 rounded-md relative"
+          data-testid="icon-nav-settings"
+        >
+          <SettingsIcon className="h-5 w-5 text-sidebar-foreground" />
+          <ChevronRight className="h-3 w-3 text-muted-foreground absolute right-1" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function AppSidebar() {
   const [location] = useLocation();
 
   return (
     <Sidebar>
-      <SidebarHeader className="p-4 border-b border-sidebar-border">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-md bg-primary flex items-center justify-center">
-            <Network className="h-6 w-6 text-primary-foreground" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-sidebar-foreground">
-              LAN Fabric Connect
-            </span>
-            <span className="text-xs text-muted-foreground">Palo Alto Networks</span>
-          </div>
-        </div>
-      </SidebarHeader>
-
-      <div className="flex flex-col p-2 border-b border-sidebar-border">
-        <button className="flex items-center gap-2 p-2 hover:bg-sidebar-accent rounded-md">
-          <Search className="h-4 w-4 text-sidebar-foreground" />
-        </button>
-        <button className="flex items-center gap-2 p-2 hover:bg-sidebar-accent rounded-md">
-          <MapPin className="h-4 w-4 text-sidebar-foreground" />
-        </button>
-        <button className="flex items-center gap-2 p-2 hover:bg-sidebar-accent rounded-md">
-          <Activity className="h-4 w-4 text-sidebar-foreground" />
-        </button>
-        <button className="flex items-center gap-2 p-2 hover:bg-sidebar-accent rounded-md">
-          <FileText className="h-4 w-4 text-sidebar-foreground" />
-        </button>
-        <button className="flex items-center gap-2 p-2 hover:bg-sidebar-accent rounded-md">
-          <Cloud className="h-4 w-4 text-sidebar-foreground" />
-        </button>
-      </div>
-
       <SidebarContent>
         {sidebarSections.map((section) => (
           <SidebarGroup key={section.label}>
@@ -165,20 +186,6 @@ export function AppSidebar() {
           </SidebarGroup>
         ))}
       </SidebarContent>
-
-      <div className="mt-auto p-2 border-t border-sidebar-border">
-        <div className="flex items-center justify-around">
-          {quickAccessIcons.map((item) => (
-            <button
-              key={item.label}
-              className="p-2 hover:bg-sidebar-accent rounded-md"
-              title={item.label}
-            >
-              <item.icon className="h-4 w-4 text-sidebar-foreground" />
-            </button>
-          ))}
-        </div>
-      </div>
     </Sidebar>
   );
 }

@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { AppSidebar } from "@/components/AppSidebar";
+import { AppSidebar, IconPanel } from "@/components/AppSidebar";
 import Dashboard from "@/pages/Dashboard";
 import Devices from "@/pages/Devices";
 import AiAgent from "@/pages/AiAgent";
@@ -31,7 +31,7 @@ function Router() {
 
 export default function App() {
   const style = {
-    "--sidebar-width": "16rem",
+    "--sidebar-width": "14rem",
     "--sidebar-width-icon": "4rem",
   };
 
@@ -39,20 +39,25 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <ThemeProvider>
-          <SidebarProvider style={style as React.CSSProperties}>
-            <div className="flex h-screen w-full">
-              <AppSidebar />
-              <div className="flex flex-col flex-1">
-                <header className="flex items-center justify-between p-4 border-b border-border">
-                  <SidebarTrigger data-testid="button-sidebar-toggle" />
-                  <ThemeToggle />
-                </header>
-                <main className="flex-1 overflow-auto p-6">
-                  <Router />
-                </main>
+          <div className="flex h-screen w-full">
+            <IconPanel />
+            <SidebarProvider style={style as React.CSSProperties}>
+              <div className="flex h-full w-full">
+                <AppSidebar />
+                <div className="flex flex-col flex-1">
+                  <header className="flex items-center justify-between p-4 border-b border-border">
+                    <div className="flex items-center gap-2">
+                      <SidebarTrigger data-testid="button-sidebar-toggle" />
+                    </div>
+                    <ThemeToggle />
+                  </header>
+                  <main className="flex-1 overflow-auto p-6">
+                    <Router />
+                  </main>
+                </div>
               </div>
-            </div>
-          </SidebarProvider>
+            </SidebarProvider>
+          </div>
           <Toaster />
         </ThemeProvider>
       </TooltipProvider>

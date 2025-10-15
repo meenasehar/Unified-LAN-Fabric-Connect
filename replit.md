@@ -13,12 +13,16 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes
 
 ### October 15, 2025
-- **Navigation Redesign**: Implemented enterprise-style left sidebar navigation matching Strata Cloud Manager design
-  - Renamed prototype to "LAN Fabric Connect"
-  - Added full Strata Cloud Manager sidebar sections (Configuration, Prisma Access Agent, Operations, Posture, Prisma SD-WAN)
-  - Positioned "LAN Fabric Connect" under Prisma SD-WAN section, below "Data Centers"
-  - Added icon panel with Search, MapPin, Activity, FileText, Cloud icons
-  - Added quick access icons at bottom (Favorites, Notifications, Help, Profile)
+- **Two-Panel Navigation System**: Implemented Strata Cloud Manager-style dual sidebar layout
+  - **Panel 1 (Icon Panel - 64px)**: Narrow left icon navigation rail with:
+    - Palo Alto Networks hexagon logo at top
+    - Icon buttons: Search, Target, Analytics, Monitors, Alerts, Binoculars
+    - Highlighted LAN Fabric Connect indicator (hexagon with chevron)
+    - Settings icon at bottom
+  - **Panel 2 (Menu Panel - 14rem)**: Configuration menu with sections:
+    - Configuration, Prisma Access Agent, Operations, Posture, Prisma SD-WAN
+    - "LAN Fabric Connect" positioned under Prisma SD-WAN section
+  - Created custom PaloAltoLogo SVG component for hexagon branding
 - **World Map Enhancement**: Updated map visualization with smaller MapPin icons, improved country borders visibility, and better status indicators
 - **Vendor Integrations**: Added multi-vendor integration management in Settings page
   - Removed Strata Cloud Manager configuration section
