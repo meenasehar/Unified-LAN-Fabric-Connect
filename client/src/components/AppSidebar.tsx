@@ -17,6 +17,7 @@ import {
   Target,
   Monitor,
   Binoculars,
+  MousePointerClick,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -108,12 +109,12 @@ export function IconPanel({ isMenuPanelOpen, onToggleMenuPanel }: IconPanelProps
         <button
           onClick={onToggleMenuPanel}
           className={`flex items-center justify-center h-12 w-full hover-elevate active-elevate-2 rounded-md relative ${
-            isMenuPanelOpen ? 'bg-[#E8B647]/20 border border-[#E8B647]/40' : ''
+            isMenuPanelOpen ? 'bg-sidebar-accent' : ''
           }`}
           data-testid="icon-nav-configuration"
         >
-          <PaloAltoLogo className="h-6 w-6 text-[#E8B647]" />
-          <ChevronRight className={`h-3 w-3 absolute right-1 ${isMenuPanelOpen ? 'text-[#E8B647]' : 'text-muted-foreground'}`} />
+          <MousePointerClick className="h-5 w-5 text-muted-foreground" />
+          <ChevronRight className="h-3 w-3 absolute right-1 text-muted-foreground" />
         </button>
       </div>
 
