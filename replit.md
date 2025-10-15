@@ -28,7 +28,6 @@ Preferred communication style: Simple, everyday language.
       - Shows subtle highlighted state (bg-sidebar-accent) when Panel 2 is open
       - Has z-50 to stay above menu panel
     - Icon buttons: Search, Target, Analytics, Monitors, Alerts, Binoculars
-    - Highlighted LAN Fabric Connect indicator (yellow hexagon with chevron)
     - Settings icon at bottom
   - **Panel 2 (Menu Panel - 14rem/224px)**: Collapsible configuration menu, hidden by default
     - Opens/closes when Configuration icon is clicked in Panel 1

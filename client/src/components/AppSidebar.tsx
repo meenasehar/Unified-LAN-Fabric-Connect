@@ -135,16 +135,6 @@ export function IconPanel({ isMenuPanelOpen, onToggleMenuPanel }: IconPanelProps
         ))}
       </div>
 
-      {/* Active LAN Fabric Connect indicator */}
-      <div className="mb-4">
-        <Link href="/">
-          <div className="mx-2 h-12 bg-[#E8B647]/20 hover-elevate active-elevate-2 rounded-md flex items-center justify-center relative border border-[#E8B647]/40">
-            <PaloAltoLogo className="h-5 w-5 text-[#E8B647]" />
-            <ChevronRight className="h-3 w-3 text-[#E8B647] absolute right-1" />
-          </div>
-        </Link>
-      </div>
-
       {/* Settings at bottom */}
       <div className="border-t border-sidebar-border p-2">
         <button
