@@ -73,14 +73,29 @@ export class RuckusAPIClient {
   async discoverDevices(): Promise<DeviceScanResult[]> {
     await this.ensureAuthenticated();
 
+    const endpoint = `/api/tenant/${this.tenantId}/wifi/ap`;
+    const fullUrl = `${this.client.defaults.baseURL}${endpoint}`;
+    console.log(`🔍 Attempting device discovery: ${fullUrl}`);
+
     try {
-      const response = await this.client.get(`/api/tenant/${this.tenantId}/wifi/ap`);
+      const response = await this.client.get(endpoint);
       const devices = response.data || [];
       console.log(`📡 Discovered ${devices.length} Ruckus devices`);
       return devices;
     } catch (error: any) {
-      console.error('Failed to discover devices:', error.response?.data || error.message);
-      throw new Error(`Device discovery failed: ${error.response?.data?.message || error.message}`);
+      const errorDetails = error.response?.data || error.message;
+      console.error('❌ Device discovery failed:');
+      console.error('  URL:', fullUrl);
+      console.error('  Status:', error.response?.status);
+      console.error('  Response:', JSON.stringify(errorDetails, null, 2));
+      
+      // Check if it's a 404 and provide helpful message
+      if (error.response?.status === 404) {
+        const errorMsg = errorDetails?.errors?.[0]?.message || errorDetails?.message || 'Endpoint not found';
+        throw new Error(`API endpoint not found (404): ${errorMsg}. The tenant may not have Wi-Fi management enabled, or the API path may be incorrect.`);
+      }
+      
+      throw new Error(`Device discovery failed: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
     }
   }
 
@@ -198,16 +213,24 @@ export class RuckusAPIClient {
 
 export function createRuckusClient(): RuckusAPIClient {
   const apiKey = process.env.RUCKUS_API_KEY;
-  let controllerUrl = process.env.RUCKUS_CONTROLLER_URL;
+  let controllerUrl = process.env.RUCKUS_CONTROLLER_URL || '';
   const tenantId = process.env.RUCKUS_TENANT_ID;
 
   if (!apiKey || !controllerUrl || !tenantId) {
     throw new Error('Ruckus API credentials not configured (missing API key, URL, or Tenant ID)');
   }
 
+  // Fix common URL issues
+  controllerUrl = controllerUrl.trim();
+  
   // Ensure URL has https:// prefix
   if (!controllerUrl.startsWith('http://') && !controllerUrl.startsWith('https://')) {
     controllerUrl = `https://${controllerUrl}`;
+  }
+  
+  // Remove api. subdomain if present - Ruckus Cloud doesn't use it
+  if (controllerUrl.includes('api.ruckus.cloud')) {
+    controllerUrl = controllerUrl.replace('api.ruckus.cloud', 'ruckus.cloud');
   }
 
   console.log(`🔗 Ruckus API URL: ${controllerUrl}`);
