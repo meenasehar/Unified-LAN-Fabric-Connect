@@ -19,6 +19,13 @@ Preferred communication style: Simple, everyday language.
   - POST `/api/ai-agent/onboard` endpoint returns structured logs and workflow steps
   - Frontend displays real-time activity logs and API execution timeline
   - Each AI request shows current operation's logs and steps (replaces previous, not appends)
+- **Ruckus API Integration**: Real API execution layer for device management
+  - Created `server/ruckus-api.ts` with comprehensive Ruckus controller API client
+  - Implements device discovery, onboarding, health monitoring, and venue management
+  - Uses secure credential management via Replit secrets (RUCKUS_API_KEY, RUCKUS_CONTROLLER_URL)
+  - AI agent now executes REAL API calls instead of simulations for Ruckus devices
+  - Proper error handling with detailed API error messages displayed in activity logs
+  - Falls back to simulation for non-Ruckus vendors (Meraki, Aruba) until their integrations are added
 - **Unified Tab-Based Navigation**: Consolidated all LAN Fabric Connect functionality into single page with horizontal tabs
   - **Overview Tab**: Dashboard with LAN device metrics, world map, and degraded experience table
   - **LAN Devices Tab**: Device management with filtering and multi-vendor device table
