@@ -23,11 +23,13 @@ interface DeviceScanResult {
 export class RuckusAPIClient {
   private client: AxiosInstance;
   private apiKey: string;
+  private tenantId: string;
   private accessToken?: string;
   private tokenExpiry?: Date;
 
-  constructor(config: RuckusConfig) {
+  constructor(config: RuckusConfig & { tenantId?: string }) {
     this.apiKey = config.apiKey;
+    this.tenantId = config.tenantId || '';
     this.client = axios.create({
       baseURL: config.controllerUrl,
       timeout: 30000,
@@ -43,18 +45,27 @@ export class RuckusAPIClient {
     }
 
     try {
-      const response = await this.client.get('/v1/oauth/token', {
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`
+      const response = await this.client.post(`/oauth2/token/${this.tenantId}`, 
+        new URLSearchParams({
+          grant_type: 'client_credentials',
+          client_id: this.apiKey.split(':')[0] || this.apiKey,
+          client_secret: this.apiKey.split(':')[1] || this.apiKey,
+        }).toString(),
+        {
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          }
         }
-      });
+      );
 
       this.accessToken = response.data.access_token;
       const expiresIn = response.data.expires_in || 3600;
       this.tokenExpiry = new Date(Date.now() + (expiresIn * 1000));
       
       this.client.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`;
+      console.log('✅ Ruckus Cloud authenticated successfully');
     } catch (error: any) {
+      console.error('Ruckus auth failed:', error.response?.data || error.message);
       this.client.defaults.headers.common['Authorization'] = `Bearer ${this.apiKey}`;
     }
   }
@@ -63,11 +74,13 @@ export class RuckusAPIClient {
     await this.ensureAuthenticated();
 
     try {
-      const response = await this.client.get('/app/v1/device');
-      return response.data || [];
+      const response = await this.client.get(`/api/tenant/${this.tenantId}/wifi/ap`);
+      const devices = response.data || [];
+      console.log(`📡 Discovered ${devices.length} Ruckus devices`);
+      return devices;
     } catch (error: any) {
-      console.error('Failed to discover devices:', error.message);
-      throw new Error(`Device discovery failed: ${error.message}`);
+      console.error('Failed to discover devices:', error.response?.data || error.message);
+      throw new Error(`Device discovery failed: ${error.response?.data?.message || error.message}`);
     }
   }
 
@@ -157,10 +170,10 @@ export class RuckusAPIClient {
     await this.ensureAuthenticated();
 
     try {
-      const response = await this.client.get('/api/venue');
+      const response = await this.client.get(`/api/tenant/${this.tenantId}/venue`);
       return response.data || [];
     } catch (error: any) {
-      console.error('Failed to get venues:', error.message);
+      console.error('Failed to get venues:', error.response?.data || error.message);
       return [];
     }
   }
@@ -174,25 +187,35 @@ export class RuckusAPIClient {
     await this.ensureAuthenticated();
 
     try {
-      const response = await this.client.post('/api/venue', venue);
+      const response = await this.client.post(`/api/tenant/${this.tenantId}/venue`, venue);
       return response.data;
     } catch (error: any) {
-      console.error('Venue creation failed:', error.message);
-      throw new Error(`Venue creation failed: ${error.message}`);
+      console.error('Venue creation failed:', error.response?.data || error.message);
+      throw new Error(`Venue creation failed: ${error.response?.data?.message || error.message}`);
     }
   }
 }
 
 export function createRuckusClient(): RuckusAPIClient {
   const apiKey = process.env.RUCKUS_API_KEY;
-  const controllerUrl = process.env.RUCKUS_CONTROLLER_URL;
+  let controllerUrl = process.env.RUCKUS_CONTROLLER_URL;
+  const tenantId = process.env.RUCKUS_TENANT_ID;
 
-  if (!apiKey || !controllerUrl) {
-    throw new Error('Ruckus API credentials not configured');
+  if (!apiKey || !controllerUrl || !tenantId) {
+    throw new Error('Ruckus API credentials not configured (missing API key, URL, or Tenant ID)');
   }
+
+  // Ensure URL has https:// prefix
+  if (!controllerUrl.startsWith('http://') && !controllerUrl.startsWith('https://')) {
+    controllerUrl = `https://${controllerUrl}`;
+  }
+
+  console.log(`🔗 Ruckus API URL: ${controllerUrl}`);
+  console.log(`🆔 Tenant ID: ${tenantId}`);
 
   return new RuckusAPIClient({
     apiKey,
-    controllerUrl
+    controllerUrl,
+    tenantId
   });
 }
