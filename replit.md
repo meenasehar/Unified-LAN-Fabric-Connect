@@ -21,8 +21,9 @@ Preferred communication style: Simple, everyday language.
 - **Two-Panel Navigation System**: Implemented Strata Cloud Manager-style dual sidebar layout with collapsible functionality
   - **Panel 1 (Icon Panel - 64px)**: Always visible icon navigation rail with:
     - Palo Alto Networks yellow hexagon logo at top (#E8B647)
-    - Configuration icon button (hand-pointer-click icon, toggles Panel 2)
-      - Uses MousePointerClick icon in gray/muted color
+    - Configuration icon button (inverted pentagon with wrench, toggles Panel 2)
+      - Custom SVG icon: inverted pentagon (pointing down) with wrench symbol inside
+      - Gray/muted color scheme with small chevron indicator
       - Shows subtle highlighted state (bg-sidebar-accent) when Panel 2 is open
       - Has z-50 to stay above menu panel
     - Icon buttons: Search, Target, Analytics, Monitors, Alerts, Binoculars

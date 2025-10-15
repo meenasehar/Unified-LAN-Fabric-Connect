@@ -31,6 +31,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { PaloAltoLogo } from "./PaloAltoLogo";
+import { ConfigurationIcon } from "./ConfigurationIcon";
 
 const sidebarSections = [
   {
@@ -113,7 +114,7 @@ export function IconPanel({ isMenuPanelOpen, onToggleMenuPanel }: IconPanelProps
           }`}
           data-testid="icon-nav-configuration"
         >
-          <MousePointerClick className="h-5 w-5 text-muted-foreground" />
+          <ConfigurationIcon className="h-5 w-5 text-muted-foreground" />
           <ChevronRight className="h-3 w-3 absolute right-1 text-muted-foreground" />
         </button>
       </div>
