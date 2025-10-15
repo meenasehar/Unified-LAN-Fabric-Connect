@@ -52,7 +52,7 @@ export default function App() {
                   open={true}
                   style={style as React.CSSProperties}
                 >
-                  <AppSidebar />
+                  <AppSidebar onCloseMenu={() => setIsMenuPanelOpen(false)} />
                 </SidebarProvider>
               </div>
             )}

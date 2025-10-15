@@ -32,6 +32,7 @@ Preferred communication style: Simple, everyday language.
     - Settings icon at bottom
   - **Panel 2 (Menu Panel - 14rem/224px)**: Collapsible configuration menu, hidden by default
     - Opens/closes when Configuration icon is clicked in Panel 1
+    - Automatically closes when a menu item is selected (improves UX)
     - Reliable toggle behavior - can be opened and closed repeatedly
     - Uses fixed positioning to overlay on top of main content (does not push content)
     - Positioned at `left: 64px` (after icon panel), `z-index: 40`

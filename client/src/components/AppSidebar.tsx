@@ -159,8 +159,18 @@ export function IconPanel({ isMenuPanelOpen, onToggleMenuPanel }: IconPanelProps
   );
 }
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  onCloseMenu?: () => void;
+}
+
+export function AppSidebar({ onCloseMenu }: AppSidebarProps) {
   const [location] = useLocation();
+
+  const handleMenuItemClick = () => {
+    if (onCloseMenu) {
+      onCloseMenu();
+    }
+  };
 
   return (
     <Sidebar collapsible="none">
@@ -191,7 +201,7 @@ export function AppSidebar() {
                             {'hasIcon' in item && item.hasIcon && <Star className="h-3 w-3" />}
                           </div>
                         ) : (
-                          <Link href={item.url}>
+                          <Link href={item.url} onClick={handleMenuItemClick}>
                             <div className="flex items-center gap-2">
                               {Icon && <Icon className="h-4 w-4" />}
                               <span>{item.title}</span>
