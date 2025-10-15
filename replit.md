@@ -12,7 +12,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### October 15, 2025
+### October 15, 2025 - AI Agent Integration Complete
+- **Claude AI Integration**: Fully functional agentic AI layer for natural language device onboarding
+  - Backend service (`server/ai-agent.ts`) processes prompts using Anthropic Claude API
+  - Intelligent fallback logic with pattern matching for vendor/device/location extraction
+  - POST `/api/ai-agent/onboard` endpoint returns structured logs and workflow steps
+  - Frontend displays real-time activity logs and API execution timeline
+  - Each AI request shows current operation's logs and steps (replaces previous, not appends)
 - **Unified Tab-Based Navigation**: Consolidated all LAN Fabric Connect functionality into single page with horizontal tabs
   - **Overview Tab**: Dashboard with LAN device metrics, world map, and degraded experience table
   - **LAN Devices Tab**: Device management with filtering and multi-vendor device table
