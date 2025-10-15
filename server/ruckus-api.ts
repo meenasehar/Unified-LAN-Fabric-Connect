@@ -41,46 +41,36 @@ export class RuckusAPIClient {
 
   private async ensureAuthenticated(): Promise<void> {
     if (this.accessToken && this.tokenExpiry && new Date() < this.tokenExpiry) {
+      console.log('🔑 Using cached access token');
       return;
     }
 
-    try {
-      const response = await this.client.post(`/oauth2/token/${this.tenantId}`, 
-        new URLSearchParams({
-          grant_type: 'client_credentials',
-          client_id: this.apiKey.split(':')[0] || this.apiKey,
-          client_secret: this.apiKey.split(':')[1] || this.apiKey,
-        }).toString(),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          }
-        }
-      );
+    console.log('🔐 Attempting OAuth authentication...');
+    console.log('  API Key (first 10 chars):', this.apiKey.substring(0, 10) + '...');
+    console.log('  Tenant ID:', this.tenantId);
 
-      this.accessToken = response.data.access_token;
-      const expiresIn = response.data.expires_in || 3600;
-      this.tokenExpiry = new Date(Date.now() + (expiresIn * 1000));
-      
-      this.client.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`;
-      console.log('✅ Ruckus Cloud authenticated successfully');
-    } catch (error: any) {
-      console.error('Ruckus auth failed:', error.response?.data || error.message);
-      this.client.defaults.headers.common['Authorization'] = `Bearer ${this.apiKey}`;
-    }
+    // Use API key directly as Bearer token (Ruckus Cloud API key authentication)
+    this.accessToken = this.apiKey;
+    this.client.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`;
+    console.log('✅ Ruckus API key configured as Bearer token');
   }
 
   async discoverDevices(): Promise<DeviceScanResult[]> {
     await this.ensureAuthenticated();
 
-    const endpoint = `/api/tenant/${this.tenantId}/wifi/ap`;
+    const endpoint = `/venues/aps/query`;
     const fullUrl = `${this.client.defaults.baseURL}${endpoint}`;
     console.log(`🔍 Attempting device discovery: ${fullUrl}`);
 
     try {
-      const response = await this.client.get(endpoint);
-      const devices = response.data || [];
-      console.log(`📡 Discovered ${devices.length} Ruckus devices`);
+      const response = await this.client.post(endpoint, {
+        page: 1,
+        limit: 200
+      });
+      
+      const devices = response.data?.data || response.data || [];
+      console.log(`📡 Discovered ${devices.length} Ruckus access points`);
+      console.log('Response data:', JSON.stringify(response.data, null, 2));
       return devices;
     } catch (error: any) {
       const errorDetails = error.response?.data || error.message;
@@ -228,9 +218,9 @@ export function createRuckusClient(): RuckusAPIClient {
     controllerUrl = `https://${controllerUrl}`;
   }
   
-  // Remove api. subdomain if present - Ruckus Cloud doesn't use it
-  if (controllerUrl.includes('api.ruckus.cloud')) {
-    controllerUrl = controllerUrl.replace('api.ruckus.cloud', 'ruckus.cloud');
+  // Ensure it has the api. subdomain for Ruckus Cloud
+  if (controllerUrl.includes('ruckus.cloud') && !controllerUrl.includes('api.ruckus.cloud')) {
+    controllerUrl = controllerUrl.replace('ruckus.cloud', 'api.ruckus.cloud');
   }
 
   console.log(`🔗 Ruckus API URL: ${controllerUrl}`);
