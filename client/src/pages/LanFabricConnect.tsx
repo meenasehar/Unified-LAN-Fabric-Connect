@@ -14,6 +14,7 @@ import { ApiExecutionTimeline } from "@/components/ApiExecutionTimeline";
 import { DeviceDataDisplay } from "@/components/DeviceDataDisplay";
 import { QueryHistory } from "@/components/QueryHistory";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -207,11 +208,14 @@ export default function LanFabricConnect() {
         deviceData
       }, ...prev]);
       
-      toast({
-        title: response.success ? "Success" : "Error",
-        description: response.message || "Onboarding request processed",
-        variant: response.success ? "default" : "destructive",
-      });
+      // Only show toast on error
+      if (!response.success) {
+        toast({
+          title: "Error",
+          description: response.message || "Failed to process request",
+          variant: "destructive",
+        });
+      }
     } catch (error) {
       console.error("AI request error:", error);
       toast({
@@ -414,8 +418,21 @@ export default function LanFabricConnect() {
           <AiAgentPrompt 
             onSubmit={handleAiSubmit} 
             isProcessing={isAiProcessing}
-            currentQuery={currentQuery}
           />
+
+          {currentQuery && (
+            <div className="p-4 rounded-md bg-muted" data-testid="current-query-display">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1">
+                  <div className="text-xs text-muted-foreground mb-1">Current Query</div>
+                  <div className="text-sm">{currentQuery}</div>
+                </div>
+                {isAiProcessing && (
+                  <Badge variant="secondary" className="text-xs">Processing...</Badge>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-6 lg:grid-cols-2">
             <AgentActivityLog logs={aiLogs} />

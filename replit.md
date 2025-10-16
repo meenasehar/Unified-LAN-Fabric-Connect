@@ -12,9 +12,12 @@ Preferred communication style: Simple, everyday language.
 
 ### October 16, 2025 - Query Visibility and History ✅
 - **Query Persistence**: Submitted questions now stay visible after submission
-  - Current query displays in highlighted box above input field
+  - Current query displays in highlighted box positioned above Agent Activity section
   - Shows "Processing..." badge during AI execution
   - Updates when new query submitted or history item selected
+- **UI Improvements**: Removed generic success toast notifications
+  - No more "Successfully initiated onboarding for..." redundant messages
+  - Only error toasts shown; success visible through actual results
 - **Query History**: Complete history of all queries and results
   - Displays all past queries with timestamps (e.g., "2 minutes ago")
   - Shows result count, step count, and error status for each query
