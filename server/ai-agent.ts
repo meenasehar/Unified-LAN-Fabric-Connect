@@ -185,10 +185,44 @@ export async function processDeviceOnboarding(
         if (codeBlockMatch) {
           plan = JSON.parse(codeBlockMatch[1]);
         } else {
-          // Third try: find first complete JSON object (greedy, stops at first complete object)
-          const jsonMatch = responseText.match(/\{(?:[^{}]|\{[^{}]*\})*\}/);
-          if (jsonMatch) {
-            plan = JSON.parse(jsonMatch[0]);
+          // Third try: find JSON object that starts with { and has balanced braces
+          // Look for the first { and find its matching closing }
+          const firstBrace = responseText.indexOf('{');
+          if (firstBrace !== -1) {
+            let braceCount = 0;
+            let inString = false;
+            let escapeNext = false;
+            
+            for (let i = firstBrace; i < responseText.length; i++) {
+              const char = responseText[i];
+              
+              if (escapeNext) {
+                escapeNext = false;
+                continue;
+              }
+              
+              if (char === '\\') {
+                escapeNext = true;
+                continue;
+              }
+              
+              if (char === '"' && !escapeNext) {
+                inString = !inString;
+                continue;
+              }
+              
+              if (!inString) {
+                if (char === '{') braceCount++;
+                if (char === '}') {
+                  braceCount--;
+                  if (braceCount === 0) {
+                    const jsonStr = responseText.substring(firstBrace, i + 1);
+                    plan = JSON.parse(jsonStr);
+                    break;
+                  }
+                }
+              }
+            }
           }
         }
       } catch (parseError) {
