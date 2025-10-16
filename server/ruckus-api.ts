@@ -91,7 +91,7 @@ export class RuckusAPIClient {
 
     const endpoint = `/venues/aps/query`;
     const fullUrl = `${this.client.defaults.baseURL}${endpoint}`;
-    console.log(`🔍 Attempting device discovery: ${fullUrl}`);
+    console.log(`🔍 Attempting AP discovery: ${fullUrl}`);
 
     try {
       const response = await this.client.post(endpoint, {
@@ -105,7 +105,7 @@ export class RuckusAPIClient {
       return devices;
     } catch (error: any) {
       const errorDetails = error.response?.data || error.message;
-      console.error('❌ Device discovery failed:');
+      console.error('❌ AP discovery failed:');
       console.error('  URL:', fullUrl);
       console.error('  Status:', error.response?.status);
       console.error('  Response:', JSON.stringify(errorDetails, null, 2));
@@ -117,6 +117,40 @@ export class RuckusAPIClient {
       }
       
       throw new Error(`Device discovery failed: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
+    }
+  }
+
+  async discoverSwitches(): Promise<DeviceScanResult[]> {
+    await this.ensureAuthenticated();
+
+    const endpoint = `/venues/switches/query`;
+    const fullUrl = `${this.client.defaults.baseURL}${endpoint}`;
+    console.log(`🔍 Attempting switch discovery: ${fullUrl}`);
+
+    try {
+      const response = await this.client.post(endpoint, {
+        page: 1,
+        limit: 200
+      });
+      
+      const devices = response.data?.data || response.data || [];
+      console.log(`📡 Discovered ${devices.length} Ruckus switches`);
+      console.log('Response data:', JSON.stringify(response.data, null, 2));
+      return devices;
+    } catch (error: any) {
+      const errorDetails = error.response?.data || error.message;
+      console.error('❌ Switch discovery failed:');
+      console.error('  URL:', fullUrl);
+      console.error('  Status:', error.response?.status);
+      console.error('  Response:', JSON.stringify(errorDetails, null, 2));
+      
+      // Check if it's a 404 and provide helpful message
+      if (error.response?.status === 404) {
+        const errorMsg = errorDetails?.errors?.[0]?.message || errorDetails?.message || 'Endpoint not found';
+        throw new Error(`API endpoint not found (404): ${errorMsg}. The tenant may not have switch management enabled, or the API path may be incorrect.`);
+      }
+      
+      throw new Error(`Switch discovery failed: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
     }
   }
 

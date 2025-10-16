@@ -5,6 +5,7 @@ interface Step {
   id: string;
   label: string;
   status: "completed" | "current" | "pending" | "error";
+  errorReason?: string;
 }
 
 interface ApiExecutionTimelineProps {
@@ -49,12 +50,19 @@ export function ApiExecutionTimeline({ steps }: ApiExecutionTimelineProps) {
                       ? "font-semibold"
                       : step.status === "pending"
                       ? "text-muted-foreground"
+                      : step.status === "error"
+                      ? "text-destructive"
                       : ""
                   }`}
                   data-testid={`step-${step.id}`}
                 >
                   {step.label}
                 </p>
+                {step.status === "error" && step.errorReason && (
+                  <p className="text-xs text-muted-foreground mt-1" data-testid={`step-${step.id}-error`}>
+                    {step.errorReason}
+                  </p>
+                )}
               </div>
             </div>
           ))}
