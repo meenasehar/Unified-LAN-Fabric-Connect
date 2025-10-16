@@ -173,18 +173,32 @@ export async function processDeviceOnboarding(
 
     console.log("AI Response:", responseText);
 
-    // Extract JSON from response
+    // Extract JSON from response (handle various formats)
     let plan = null;
     try {
-      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        plan = JSON.parse(jsonMatch[0]);
+      // First try: direct JSON parse
+      plan = JSON.parse(responseText);
+    } catch (directParseError) {
+      try {
+        // Second try: extract from markdown code block
+        const codeBlockMatch = responseText.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
+        if (codeBlockMatch) {
+          plan = JSON.parse(codeBlockMatch[1]);
+        } else {
+          // Third try: find first JSON object
+          const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            plan = JSON.parse(jsonMatch[0]);
+          }
+        }
+      } catch (parseError) {
+        console.error("JSON parse error:", parseError);
+        console.error("Response text:", responseText);
       }
-    } catch (parseError) {
-      console.error("JSON parse error:", parseError);
     }
 
     if (!plan || !plan.apiCalls || !Array.isArray(plan.apiCalls)) {
+      console.error("Invalid plan structure:", plan);
       throw new Error("AI agent failed to generate valid API specification");
     }
 
