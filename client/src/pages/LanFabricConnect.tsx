@@ -13,6 +13,7 @@ import { AgentActivityLog } from "@/components/AgentActivityLog";
 import { ApiExecutionTimeline } from "@/components/ApiExecutionTimeline";
 import { DeviceDataDisplay } from "@/components/DeviceDataDisplay";
 import { QueryHistory } from "@/components/QueryHistory";
+import { AiAnalysisDisplay } from "@/components/AiAnalysisDisplay";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -170,6 +171,7 @@ export default function LanFabricConnect() {
   const [aiLogs, setAiLogs] = useState<any[]>([]);
   const [aiSteps, setAiSteps] = useState<any[]>([]);
   const [deviceData, setDeviceData] = useState<any>(null);
+  const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [currentQuery, setCurrentQuery] = useState<string>("");
   const [queryHistory, setQueryHistory] = useState<Array<{
@@ -179,6 +181,7 @@ export default function LanFabricConnect() {
     logs: any[];
     steps: any[];
     deviceData: any;
+    analysis?: string;
   }>>([]);
 
   const handleAiSubmit = async (prompt: string) => {
@@ -193,10 +196,12 @@ export default function LanFabricConnect() {
       const logs = response.logs || [];
       const steps = response.steps || [];
       const deviceData = response.deviceData || null;
+      const analysis = response.analysis || "";
       
       setAiLogs(logs);
       setAiSteps(steps);
       setDeviceData(deviceData);
+      setAiAnalysis(analysis);
       
       // Add to history
       setQueryHistory(prev => [{
@@ -205,7 +210,8 @@ export default function LanFabricConnect() {
         timestamp: new Date(),
         logs,
         steps,
-        deviceData
+        deviceData,
+        analysis
       }, ...prev]);
       
       // Only show toast on error
@@ -234,6 +240,7 @@ export default function LanFabricConnect() {
     setAiLogs(item.logs);
     setAiSteps(item.steps);
     setDeviceData(item.deviceData);
+    setAiAnalysis(item.analysis || "");
     toast({
       title: "History loaded",
       description: "Previous query results restored",
@@ -433,6 +440,8 @@ export default function LanFabricConnect() {
               </div>
             </div>
           )}
+
+          <AiAnalysisDisplay analysis={aiAnalysis} />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <AgentActivityLog logs={aiLogs} />
