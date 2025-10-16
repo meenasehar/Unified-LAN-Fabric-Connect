@@ -12,6 +12,26 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 16, 2025 - API Execution Enhancements ✅
+- **API Call Visibility**: Agent Activity logs now display actual API endpoints called
+  - Shows full endpoint with method: `API Call: POST /venues/switches/query → Result`
+  - Differentiates between switch and AP endpoints based on user query
+  - Backend detects device type from prompt ("switch" vs "ap") and calls correct API
+- **Switch Discovery**: Added `discoverSwitches()` method to Ruckus API client
+  - Endpoint: `POST /venues/switches/query`
+  - Successfully discovering 2 ICX8200-24ZP switches (serials: FNE4331V00F, FNE4331V00G)
+  - Proper device type detection from user prompts
+- **Error Reason Display**: API Execution Steps now show failure reasons
+  - Added `errorReason` field to step interface
+  - Failed steps display error message in small gray text below step label
+  - Helps users understand why API calls fail (404, auth issues, etc.)
+- **Step Status Colors**: Fixed confusing status indicators
+  - Green checkmark: Completed successfully
+  - Blue circle: Currently in progress (changed from red/orange to avoid confusion)
+  - Red X: Error/Failed
+  - Gray circle: Pending (not started)
+  - Fixed step completion logic to mark API call steps as completed when successful
+
 ### October 16, 2025 - Device Data Display Added ✅
 - **Device Results Component**: New UI component displays actual device data from Ruckus API
   - Created `DeviceDataDisplay.tsx` component with scrollable device cards

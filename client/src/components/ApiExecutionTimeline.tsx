@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle, Circle, XCircle } from "lucide-react";
+import { CheckCircle, Circle, XCircle, Loader2 } from "lucide-react";
 
 interface Step {
   id: string;
@@ -20,9 +20,7 @@ export function ApiExecutionTimeline({ steps }: ApiExecutionTimelineProps) {
       case "error":
         return <XCircle className="h-5 w-5 text-destructive" />;
       case "current":
-        return (
-          <div className="h-5 w-5 rounded-full border-2 border-primary bg-primary/20" />
-        );
+        return <Loader2 className="h-5 w-5 text-blue-500 animate-spin" />;
       default:
         return <Circle className="h-5 w-5 text-muted-foreground" />;
     }

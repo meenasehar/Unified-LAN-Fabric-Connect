@@ -213,10 +213,10 @@ export async function processDeviceOnboarding(
             logs[3].details = `API Call: ${apiEndpoint} → Discovered ${executionResult.length} Ruckus APs`;
           }
           
-          // Mark steps as completed
+          // Mark steps as completed - complete the API call step too
           steps.forEach((step, idx) => {
-            if (idx < 2) step.status = "completed";
-            else if (idx === 2) step.status = "current";
+            if (idx < 3) step.status = "completed";
+            else if (idx === 3) step.status = "current";
           });
         } else if (prompt.includes("onboard") || prompt.includes("add") || prompt.includes("provision")) {
           // Device onboarding
@@ -274,9 +274,10 @@ export async function processDeviceOnboarding(
           logs[3].status = "success";
           logs[3].details = `API Call: ${apiEndpoint} → Found ${executionResult.length} devices`;
           
+          // Mark steps as completed - complete the API call step too
           steps.forEach((step, idx) => {
-            if (idx < 2) step.status = "completed";
-            else if (idx === 2) step.status = "current";
+            if (idx < 3) step.status = "completed";
+            else if (idx === 3) step.status = "current";
           });
         }
       } catch (apiError: any) {
