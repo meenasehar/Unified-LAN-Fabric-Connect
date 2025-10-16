@@ -368,6 +368,67 @@ export class RuckusAPIClient {
       throw new Error(`Failed to get wireless networks for AP: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
     }
   }
+
+  // Dynamic API executor - can make any API call based on specification
+  async executeDynamicAPI(apiSpec: {
+    method: string;
+    endpoint: string;
+    pathParams?: Record<string, string>;
+    payload?: any;
+  }): Promise<any> {
+    await this.ensureAuthenticated();
+
+    let endpoint = apiSpec.endpoint;
+    
+    // Replace path parameters if provided
+    if (apiSpec.pathParams) {
+      Object.entries(apiSpec.pathParams).forEach(([key, value]) => {
+        endpoint = endpoint.replace(`{${key}}`, value);
+      });
+    }
+
+    const fullUrl = `${this.client.defaults.baseURL}${endpoint}`;
+    console.log(`🔧 Dynamic API Call: ${apiSpec.method} ${fullUrl}`);
+    if (apiSpec.payload) {
+      console.log('  Payload:', JSON.stringify(apiSpec.payload, null, 2));
+    }
+
+    try {
+      let response;
+      
+      switch (apiSpec.method.toUpperCase()) {
+        case 'GET':
+          response = await this.client.get(endpoint);
+          break;
+        case 'POST':
+          response = await this.client.post(endpoint, apiSpec.payload || {});
+          break;
+        case 'PATCH':
+          response = await this.client.patch(endpoint, apiSpec.payload || {});
+          break;
+        case 'PUT':
+          response = await this.client.put(endpoint, apiSpec.payload || {});
+          break;
+        case 'DELETE':
+          response = await this.client.delete(endpoint);
+          break;
+        default:
+          throw new Error(`Unsupported HTTP method: ${apiSpec.method}`);
+      }
+
+      console.log(`✅ API call successful`);
+      return response.data;
+    } catch (error: any) {
+      const errorDetails = error.response?.data || error.message;
+      console.error('❌ Dynamic API call failed:');
+      console.error('  URL:', fullUrl);
+      console.error('  Method:', apiSpec.method);
+      console.error('  Status:', error.response?.status);
+      console.error('  Response:', JSON.stringify(errorDetails, null, 2));
+      
+      throw new Error(`API call failed: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
+    }
+  }
 }
 
 export function createRuckusClient(): RuckusAPIClient {

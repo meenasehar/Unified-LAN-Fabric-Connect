@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createRuckusClient, RuckusAPIClient } from "./ruckus-api";
+import { RUCKUS_API_DOCUMENTATION } from "./ruckus-api-docs";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -47,36 +48,91 @@ export interface OnboardingResult {
   deviceData?: any;
 }
 
-const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in LAN device management. Your role is to:
+const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in LAN device management. Your role is to dynamically construct API calls based on user requests.
 
-1. Parse user requests for BOTH device onboarding AND infrastructure queries
-2. Identify the vendor (Ruckus, Meraki, Aruba) from context or prompt
-3. Generate a sequential API workflow based on the request type
-4. Return structured JSON with the execution plan
+You have access to the complete Ruckus Cloud API documentation below. Analyze the user's question and determine the exact API call(s) needed.
 
-REQUEST TYPES:
-A) ONBOARDING: Adding new devices (e.g., "Onboard new AP in Santa Clara")
-B) QUERIES: Finding information (e.g., "what wireless network is attached to AP-123", "list all switches", "show APs in location X")
+${RUCKUS_API_DOCUMENTATION}
 
-Available vendor integrations will be provided. Extract:
-- Request type (onboarding or query)
-- Vendor (Ruckus, Meraki, Aruba)
-- Device type (AP, Switch, Network/WLAN)
-- Device identifier (serial number, name, MAC address) for queries
-- Location/Branch site
+INSTRUCTIONS:
+1. Analyze the user's natural language request
+2. Identify what information they're seeking or action they want to perform
+3. Consult the API documentation above
+4. Return the EXACT API specification needed to fulfill the request
 
 Return a JSON object with:
 {
-  "requestType": "onboarding|query",
-  "vendor": "Ruckus|Meraki|Aruba|all",
-  "deviceType": "AP|Switch|Network|all",
-  "identifier": "device name/serial/MAC (for queries only)",
-  "location": "branch site name or all",
-  "steps": [
-    {"action": "description", "api": "endpoint or method"},
-    ...
+  "requestType": "query|onboarding|action",
+  "description": "Brief description of what this will do",
+  "apiCalls": [
+    {
+      "method": "GET|POST|PATCH|DELETE",
+      "endpoint": "/exact/endpoint/path",
+      "pathParams": {"paramName": "value"},  // if endpoint has {params}
+      "payload": {},  // request body for POST/PATCH
+      "purpose": "What this API call accomplishes"
+    }
+  ],
+  "resultProcessing": "How to process/filter the results (if needed)"
+}
+
+EXAMPLES:
+
+User: "list all access points"
+→ {
+  "requestType": "query",
+  "description": "Retrieve all access points",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/venues/aps/query",
+      "payload": {},
+      "purpose": "Query all APs in the system"
+    }
   ]
-}`;
+}
+
+User: "what wireless network is attached to H320-117-135"
+→ {
+  "requestType": "query",
+  "description": "Find wireless networks for AP H320-117-135",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/venues/aps/query",
+      "payload": {"filters": {"name": ["H320-117-135"]}},
+      "purpose": "Find the AP to get its venueId and apGroupId"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/wifiNetworks/query",
+      "payload": {},
+      "purpose": "Get all wireless networks to filter by AP's group"
+    }
+  ],
+  "resultProcessing": "Filter networks where venueApGroups contains the AP's venueId and apGroupId"
+}
+
+User: "show me switches"
+→ {
+  "requestType": "query",
+  "description": "List all switches",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/venues/switches/query",
+      "payload": {},
+      "purpose": "Query all switches in the system"
+    }
+  ]
+}
+
+IMPORTANT:
+- Always use the exact endpoint paths from the documentation
+- Include proper payload structure for POST/PATCH requests
+- For queries with identifiers, use filters in the payload
+- Return multiple API calls if the query requires combining data
+- Be precise with path parameters vs payload parameters`;
 
 export async function processDeviceOnboarding(
   request: DeviceOnboardingRequest
@@ -100,11 +156,11 @@ export async function processDeviceOnboarding(
 
     const message = await anthropic.messages.create({
       model: "claude-3-5-sonnet-20241022",
-      max_tokens: 1024,
+      max_tokens: 2048,
       messages: [
         {
           role: "user",
-          content: `Available vendor integrations: ${vendorContext}\n\nUser request: ${request.prompt}\n\nAnalyze if this is an onboarding request (adding new devices) or a query request (finding information about existing infrastructure). Generate the appropriate workflow plan as JSON.`,
+          content: `User request: "${request.prompt}"\n\nAnalyze this request and return the exact API specification(s) needed to fulfill it. Use the Ruckus API documentation provided in your context.`,
         },
       ],
       system: SYSTEM_PROMPT,
@@ -116,73 +172,48 @@ export async function processDeviceOnboarding(
 
     console.log("AI Response:", responseText);
 
-    // Extract JSON from response - try multiple patterns
+    // Extract JSON from response
     let plan = null;
     try {
-      // Try to find JSON object in response
       const jsonMatch = responseText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
-        // Clean up control characters and try to parse
-        let jsonStr = jsonMatch[0];
-        
-        // Try direct parse first
-        try {
-          plan = JSON.parse(jsonStr);
-        } catch {
-          // If that fails, try to clean up the JSON by removing notes/comments that might have newlines
-          jsonStr = jsonStr.replace(/"notes":\s*"[^"]*"/g, '"notes": "See workflow steps"');
-          plan = JSON.parse(jsonStr);
-        }
+        plan = JSON.parse(jsonMatch[0]);
       }
     } catch (parseError) {
       console.error("JSON parse error:", parseError);
     }
 
-    if (!plan || !plan.steps || !Array.isArray(plan.steps)) {
-      // Provide default plan if parsing fails
-      console.warn("Could not parse AI response, using default plan");
-      plan = {
-        vendor: request.prompt.toLowerCase().includes("ruckus") ? "Ruckus" : 
-                request.prompt.toLowerCase().includes("meraki") ? "Meraki" :
-                request.prompt.toLowerCase().includes("aruba") ? "Aruba" : "Unknown",
-        deviceType: request.prompt.toLowerCase().includes("ap") || request.prompt.toLowerCase().includes("access point") ? "AP" : "Switch",
-        location: request.prompt.match(/in\s+([A-Za-z\s]+)/)?.[1]?.trim() || "Unknown Location",
-        steps: [
-          { action: "Validate device serial number", api: "GET /devices/validate" },
-          { action: "Identify venue/branch", api: "GET /venues" },
-          { action: "Assign device to venue", api: "POST /devices/assign" },
-          { action: "Configure device settings", api: "PUT /devices/config" },
-          { action: "Verify device health", api: "GET /devices/health" },
-        ],
-      };
+    if (!plan || !plan.apiCalls || !Array.isArray(plan.apiCalls)) {
+      throw new Error("AI agent failed to generate valid API specification");
     }
 
     logs[0].status = "success";
-    logs[0].details = `Identified: ${plan.vendor} ${plan.deviceType} for ${plan.location}`;
+    logs[0].details = `Analyzed: ${plan.description || request.prompt}`;
 
-    // Step 2: Identify vendor API
+    // Step 2: Identify API endpoint
     logs.push({
       id: "2",
-      action: `Identify: ${plan.vendor} infrastructure detected`,
+      action: "Identify: API endpoint selection",
       status: "success",
       timestamp: new Date().toISOString(),
-      details: `Retrieved ${plan.vendor} API documentation`,
+      details: `Selected ${plan.apiCalls.length} API call(s) to execute`,
     });
 
-    // Step 3: Generate workflow steps
+    // Step 3: Generate execution plan
+    const apiSummary = plan.apiCalls.map((api: any) => `${api.method} ${api.endpoint}`).join(", ");
     logs.push({
       id: "3",
-      action: "Plan: Generated API workflow",
+      action: "Plan: API execution strategy",
       status: "success",
       timestamp: new Date().toISOString(),
-      details: `Steps: ${plan.steps.map((s: any) => s.action).join(" → ")}`,
+      details: `Will execute: ${apiSummary}`,
     });
 
-    // Convert plan steps to OnboardingStep format
-    plan.steps.forEach((step: any, index: number) => {
+    // Convert API calls to steps
+    plan.apiCalls.forEach((apiCall: any, index: number) => {
       steps.push({
         id: String(index + 1),
-        label: step.action,
+        label: apiCall.purpose || `${apiCall.method} ${apiCall.endpoint}`,
         status: index === 0 ? "current" : "pending",
       });
     });
@@ -197,156 +228,103 @@ export async function processDeviceOnboarding(
     });
 
     let executionResult = null;
+    const allResults: any[] = [];
     
-    // Execute actual API calls based on vendor and request type
-    if (plan.vendor.toLowerCase().includes("ruckus") && ruckusClient) {
+    // Execute API calls dynamically using Claude's specifications
+    if (ruckusClient) {
       try {
-        // Determine operation type and device type from prompt and plan
-        const prompt = request.prompt.toLowerCase();
-        const isNetwork = prompt.includes("network") || prompt.includes("ssid") || prompt.includes("wlan");
-        const isSwitch = plan.deviceType?.toLowerCase().includes("switch") || prompt.includes("switch");
-        const isAP = (plan.deviceType?.toLowerCase().includes("ap") || prompt.includes("ap") || prompt.includes("access point")) && !isNetwork;
-        
-        // Check if this is a query about AP wireless networks
-        if ((prompt.includes("what") || prompt.includes("which")) && 
-            (prompt.includes("network") || prompt.includes("ssid") || prompt.includes("wlan")) && 
-            (prompt.includes("attached") || prompt.includes("connected") || prompt.includes("assigned")) && 
-            plan.identifier) {
-          // Query: Which wireless networks are attached to specific AP
-          const apiEndpoint = "GET /venues/aps/{id}/networks";
-          executionResult = await ruckusClient.getAPWirelessNetworks(plan.identifier);
-          logs[3].status = "success";
-          logs[3].details = `API Call: ${apiEndpoint} → Found ${executionResult.networkCount} wireless networks attached to AP ${plan.identifier}`;
+        // Execute each API call specified by Claude
+        for (let i = 0; i < plan.apiCalls.length; i++) {
+          const apiCall = plan.apiCalls[i];
+          console.log(`\n🚀 Executing API Call ${i + 1}/${plan.apiCalls.length}:`);
+          console.log(`   ${apiCall.method} ${apiCall.endpoint}`);
+          console.log(`   Purpose: ${apiCall.purpose}`);
           
-          // Mark all steps as completed
-          steps.forEach((step) => {
-            step.status = "completed";
-          });
-        } else if (prompt.includes("scan") || prompt.includes("discover") || prompt.includes("list") || prompt.includes("get")) {
-          // Device discovery - choose correct endpoint based on what user is asking for
-          if (isNetwork) {
-            const apiEndpoint = "POST /wifiNetworks/query";
-            executionResult = await ruckusClient.discoverWirelessNetworks();
-            logs[3].status = "success";
-            logs[3].details = `API Call: ${apiEndpoint} → Discovered ${executionResult.length} wireless networks (SSIDs)`;
-          } else if (isSwitch) {
-            const apiEndpoint = "POST /venues/switches/query";
-            executionResult = await ruckusClient.discoverSwitches();
-            logs[3].status = "success";
-            logs[3].details = `API Call: ${apiEndpoint} → Discovered ${executionResult.length} Ruckus switches`;
-          } else {
-            const apiEndpoint = "POST /venues/aps/query";
-            executionResult = await ruckusClient.discoverDevices();
-            logs[3].status = "success";
-            logs[3].details = `API Call: ${apiEndpoint} → Discovered ${executionResult.length} Ruckus APs`;
+          // Mark current step as in progress
+          if (steps[i]) {
+            steps[i].status = "current";
           }
           
-          // Mark all steps as completed since the main API call succeeded
-          steps.forEach((step) => {
-            step.status = "completed";
-          });
-        } else if (prompt.includes("onboard") || prompt.includes("add") || prompt.includes("provision")) {
-          // Device onboarding
-          const deviceData = {
-            deviceEuid: `auto-${Date.now()}`,
-            deviceName: `${plan.deviceType}-${plan.location.replace(/\s+/g, '-')}`,
-            serialNumber: `SN-${Date.now()}`,
-            model: plan.deviceType === "AP" ? "R730" : "ICX7150",
-            venueId: "auto-venue-1",
-            networkType: "wifi"
-          };
+          // Execute the API call dynamically
+          const result = await ruckusClient.executeDynamicAPI(apiCall);
+          allResults.push(result);
           
-          const apiEndpoint = "POST /api/wifi/ap";
-          executionResult = await ruckusClient.onboardDevice(deviceData);
-          logs[3].status = "success";
-          logs[3].details = `API Call: ${apiEndpoint} → Successfully onboarded ${deviceData.deviceName}`;
-          
-          // Mark steps progressively
-          steps.forEach((step, idx) => {
-            if (idx < 3) step.status = "completed";
-            else if (idx === 3) step.status = "current";
-          });
-        } else if (prompt.includes("health") || prompt.includes("status") || prompt.includes("check")) {
-          // Health check - choose correct endpoint
-          let devices;
-          let apiEndpoint;
-          if (isNetwork) {
-            apiEndpoint = "POST /wifiNetworks/query";
-            devices = await ruckusClient.discoverWirelessNetworks();
-          } else if (isSwitch) {
-            apiEndpoint = "POST /venues/switches/query";
-            devices = await ruckusClient.discoverSwitches();
-          } else {
-            apiEndpoint = "POST /venues/aps/query";
-            devices = await ruckusClient.discoverDevices();
+          // Mark step as completed
+          if (steps[i]) {
+            steps[i].status = "completed";
           }
-          executionResult = { devices, healthStatus: "operational" };
-          logs[3].status = "success";
-          logs[3].details = `API Call: ${apiEndpoint} → Health check completed - ${devices.length} items operational`;
-          
-          // Mark all steps as completed since operation succeeded
-          steps.forEach((step) => {
-            step.status = "completed";
-          });
-        } else {
-          // Default: device discovery based on type
-          let devices;
-          let apiEndpoint;
-          if (isNetwork) {
-            apiEndpoint = "POST /wifiNetworks/query";
-            devices = await ruckusClient.discoverWirelessNetworks();
-          } else if (isSwitch) {
-            apiEndpoint = "POST /venues/switches/query";
-            devices = await ruckusClient.discoverSwitches();
-          } else {
-            apiEndpoint = "POST /venues/aps/query";
-            devices = await ruckusClient.discoverDevices();
-          }
-          executionResult = devices;
-          logs[3].status = "success";
-          logs[3].details = `API Call: ${apiEndpoint} → Found ${executionResult.length} items`;
-          
-          // Mark all steps as completed since operation succeeded
-          steps.forEach((step) => {
-            step.status = "completed";
-          });
         }
+        
+        // Process and combine results
+        if (plan.resultProcessing) {
+          console.log(`\n🔄 Processing results: ${plan.resultProcessing}`);
+          
+          // For queries that need filtering (like AP wireless networks)
+          if (plan.resultProcessing.includes("Filter networks where venueApGroups")) {
+            const apData = allResults[0]?.data?.[0] || allResults[0]?.[0];
+            const networks = allResults[1]?.data || allResults[1] || [];
+            
+            if (apData) {
+              const filteredNetworks = networks.filter((network: any) => {
+                if (!network.venueApGroups || !Array.isArray(network.venueApGroups)) {
+                  return false;
+                }
+                return network.venueApGroups.some((group: any) => 
+                  group.venueId === apData.venueId && 
+                  (group.apGroupIds?.includes(apData.apGroupId) || group.isAllApGroups)
+                );
+              });
+              
+              executionResult = {
+                ap: apData,
+                networks: filteredNetworks,
+                networkCount: filteredNetworks.length
+              };
+            }
+          } else {
+            // Default: use the last result
+            executionResult = allResults[allResults.length - 1];
+          }
+        } else {
+          // No processing needed - return results
+          executionResult = allResults.length === 1 ? allResults[0] : allResults;
+        }
+        
+        // Extract data if wrapped
+        if (executionResult?.data && Array.isArray(executionResult.data)) {
+          executionResult = executionResult.data;
+        }
+        
+        logs[3].status = "success";
+        const resultCount = Array.isArray(executionResult) ? executionResult.length : 
+                           executionResult?.networks?.length || executionResult?.networkCount || 1;
+        logs[3].details = `Executed ${plan.apiCalls.length} API call(s) → Found ${resultCount} result(s)`;
+        
       } catch (apiError: any) {
         console.error("Ruckus API error:", apiError);
         logs[3].status = "error";
         logs[3].details = `API Error: ${apiError.message}`;
         
-        // Mark current step as error with reason
+        // Mark current step as error
         const currentStepIdx = steps.findIndex(s => s.status === "current");
         if (currentStepIdx >= 0) {
           steps[currentStepIdx].status = "error";
           steps[currentStepIdx].errorReason = apiError.message;
         }
       }
-    } else {
-      // Fallback to simulation for non-Ruckus or when client unavailable
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      logs[3].status = "success";
-      logs[3].details = `${plan.vendor} API simulation completed (no real integration available)`;
-      
-      // Mark steps as completed
-      if (steps.length > 0) steps[0].status = "completed";
-      if (steps.length > 1) steps[1].status = "completed";
-      if (steps.length > 2) steps[2].status = "current";
     }
 
     // Step 5: Final status
     const finalLog = {
       id: "5",
-      action: "Monitor: Device health check",
+      action: "Complete: Query results ready",
       status: "success" as const,
       timestamp: new Date().toISOString(),
-      details: `Device is operational at ${plan.location}`,
+      details: plan.description || "Operation completed successfully",
     };
     
     if (executionResult && !logs[3].details?.includes("Error")) {
-      finalLog.details = `Operation completed successfully at ${plan.location}`;
+      finalLog.details = `${plan.description || "Query"} completed successfully`;
     }
     
     logs.push(finalLog);
@@ -354,9 +332,9 @@ export async function processDeviceOnboarding(
     return {
       steps,
       logs,
-      deviceData: executionResult, // Include actual device data from API
+      deviceData: executionResult,
       success: true,
-      message: `Successfully initiated onboarding for ${plan.vendor} ${plan.deviceType} at ${plan.location}`,
+      message: plan.description || "Query executed successfully",
     };
 
   } catch (error) {

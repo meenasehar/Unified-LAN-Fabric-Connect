@@ -10,16 +10,25 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### October 16, 2025 - AI Agent Query Enhancement ✅
-- **Query Support**: AI agent now handles both onboarding AND infrastructure queries
-  - Onboarding requests: "Onboard new AP in location X", "Add switch to branch Y"
-  - Infrastructure queries: "What wireless network is attached to AP-123", "List all switches", "Show APs in location X"
-- **AP Wireless Network Queries**: Added ability to find which wireless networks are attached to specific APs
-  - Detects queries like "what network is attached to [AP name/serial]"
-  - Searches for AP by name, serial number, or MAC address
-  - Returns AP details and all attached wireless networks (SSIDs)
-  - Method: `getAPWirelessNetworks()` in Ruckus API client
-- **Enhanced System Prompt**: Updated AI to understand request types (onboarding vs query) and extract device identifiers
+### October 16, 2025 - Dynamic API Execution with LLM ✅
+- **Truly Agentic System**: AI agent now dynamically constructs API calls instead of using hardcoded patterns
+  - Claude analyzes natural language questions
+  - Consults Ruckus API documentation (stored in codebase)
+  - Returns exact API specifications (method, endpoint, payload, path params)
+  - System executes API calls dynamically based on Claude's instructions
+- **How It Works**:
+  1. User asks question in natural language
+  2. Claude receives API documentation in system prompt
+  3. Claude analyzes question and returns JSON with API specification
+  4. Dynamic executor (`executeDynamicAPI()`) makes the exact API call
+  5. Results are processed and displayed
+- **Benefits**:
+  - No hardcoded patterns or if/else logic
+  - Can handle novel queries without code changes
+  - Claude decides which APIs to call based on question
+  - Supports multi-step API workflows (e.g., find AP, then get its networks)
+  - Works with any Ruckus Cloud API endpoint from documentation
+- **API Documentation**: Comprehensive Ruckus Cloud API docs included in `server/ruckus-api-docs.ts`
 
 ### October 16, 2025 - Query Visibility and History ✅
 - **Query Persistence**: Submitted questions now stay visible after submission
