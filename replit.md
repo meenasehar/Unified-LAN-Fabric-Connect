@@ -28,7 +28,10 @@ Preferred communication style: Simple, everyday language.
   - Claude decides which APIs to call based on question
   - Supports multi-step API workflows (e.g., find AP, then get its networks)
   - Works with any Ruckus Cloud API endpoint from documentation
-- **API Documentation**: Comprehensive Ruckus Cloud API docs included in `server/ruckus-api-docs.ts`
+- **API Documentation**: Comprehensive Ruckus Cloud API docs in `server/ruckus-api-docs.ts`
+  - APs, Switches, Wireless Networks, Venues, Events
+  - **Client Management**: Wireless clients (`/venues/clients/query`) and Switch clients (`/venues/switches/clients/query`)
+  - Query patterns for filtering by switch, AP, SSID, port
 
 ### October 16, 2025 - Query Visibility and History ✅
 - **Query Persistence**: Submitted questions now stay visible after submission

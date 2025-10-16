@@ -92,6 +92,47 @@ Authentication: OAuth 2.0 Bearer Token
 
 ## Client Management
 
+### List All Clients (Wireless)
+- Endpoint: POST /venues/clients/query
+- Payload: {} (empty for all wireless clients)
+- Returns: Array of client objects with macAddress, ipAddress, username, ssid, apSerial, manufacturer, vlan, rssi
+
+### List Clients Connected to Specific AP
+- Endpoint: POST /venues/clients/query
+- Payload:
+{
+  "filters": {"apSerial": ["{{apSerialNumber}}"]}
+}
+
+### List Clients on Specific SSID
+- Endpoint: POST /venues/clients/query
+- Payload:
+{
+  "filters": {"ssid": ["{{ssidName}}"]}
+}
+
+### List Switch Clients (Wired)
+- Endpoint: POST /venues/switches/clients/query
+- Payload: {} (empty for all switch clients)
+- Returns: Array of wired client objects with macAddress, ipAddress, switchSerial, port, vlan, manufacturer
+
+### List Clients on Specific Switch
+- Endpoint: POST /venues/switches/clients/query
+- Payload:
+{
+  "filters": {"switchSerial": ["{{switchSerialNumber}}"]}
+}
+
+### List Clients on Specific Switch Port
+- Endpoint: POST /venues/switches/clients/query
+- Payload:
+{
+  "filters": {
+    "switchSerial": ["{{switchSerialNumber}}"],
+    "port": ["{{portNumber}}"]
+  }
+}
+
 ### Block Risky Client on AP
 - Endpoint: PATCH /venues/{venueId}/aps/{serialNumber}/clients/{macAddress}
 - Used to block specific clients
@@ -122,6 +163,19 @@ Authentication: OAuth 2.0 Bearer Token
 
 **"List wireless networks"**
 → POST /wifiNetworks/query with payload: {}
+
+**"List all clients"** or **"Show connected clients"**
+→ POST /venues/clients/query with payload: {} (for wireless clients)
+→ POST /venues/switches/clients/query with payload: {} (for wired/switch clients)
+
+**"What clients are connected to switch X"**
+→ POST /venues/switches/clients/query with payload: {"filters": {"switchSerial": ["X"]}}
+
+**"Show clients on AP Y"**
+→ POST /venues/clients/query with payload: {"filters": {"apSerial": ["Y"]}}
+
+**"List clients on SSID Z"**
+→ POST /venues/clients/query with payload: {"filters": {"ssid": ["Z"]}}
 
 **"Show switches"**
 → POST /venues/switches/query with payload: {}
