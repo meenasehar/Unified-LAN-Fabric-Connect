@@ -26,6 +26,10 @@ Preferred communication style: Simple, everyday language.
   - **Issue**: For venue-with-APs queries, Claude only received filtered venues without AP data
   - **Fix**: Backend now sends structured object `{ venues: [...], accessPoints: [...] }` to Claude
   - **Result**: Claude can correlate venues with their APs and provide specific insights like "Ground-Floor has 2 APs, Legacy has 1 AP"
+  - **UI Display Fix**: DeviceDataDisplay now properly renders venues+APs structure
+    - Shows "Venues with Access Points" header with "2 venues · 3 APs" badge
+    - Each venue card displays location info and lists its access points with serial numbers, models, status
+    - No more generic "1 result" / "Device 1" for structured multi-entity responses
 - **Improved JSON Parsing**: Enhanced Claude response parsing to handle complex multi-line responses
   - Sanitizes newlines in JSON string fields before parsing
   - Brace-balancing extraction to isolate JSON from explanatory text

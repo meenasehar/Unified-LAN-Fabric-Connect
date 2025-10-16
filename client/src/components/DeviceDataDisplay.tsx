@@ -125,6 +125,125 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
     );
   }
 
+  // Special case: Venues with Access Points query result
+  if (deviceData && deviceData.venues && deviceData.accessPoints !== undefined) {
+    const venues = deviceData.venues || [];
+    const accessPoints = deviceData.accessPoints || [];
+    
+    return (
+      <Card data-testid="device-data-display">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Database className="h-4 w-4" />
+              Venues with Access Points
+            </CardTitle>
+            <Badge variant="secondary" className="font-mono">
+              {venues.length} {venues.length === 1 ? "venue" : "venues"} · {accessPoints.length} {accessPoints.length === 1 ? "AP" : "APs"}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <ScrollArea className="h-[450px]">
+            <div className="space-y-4">
+              {venues.map((venue: any, index: number) => {
+                // Find APs for this venue
+                const venueAPs = accessPoints.filter((ap: any) => ap.venueId === venue.id);
+                
+                return (
+                  <div
+                    key={index}
+                    className="p-4 rounded-md border border-border hover-elevate"
+                    data-testid={`venue-item-${index}`}
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-chart-1" />
+                        <span className="font-semibold text-sm">{venue.name}</span>
+                      </div>
+                      <Badge variant="outline" className="text-xs">
+                        {venueAPs.length} {venueAPs.length === 1 ? "AP" : "APs"}
+                      </Badge>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-3 text-xs mb-3">
+                      {venue.address?.city && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Location</div>
+                          <div>{venue.address.city}, {venue.address.country}</div>
+                        </div>
+                      )}
+                      {venue.address?.addressLine && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Address</div>
+                          <div>{venue.address.addressLine}</div>
+                        </div>
+                      )}
+                      {venue.id && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Venue ID</div>
+                          <div className="font-mono text-xs">{venue.id}</div>
+                        </div>
+                      )}
+                    </div>
+
+                    {venueAPs.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-border">
+                        <div className="text-sm font-semibold mb-2">Access Points</div>
+                        <div className="space-y-2">
+                          {venueAPs.map((ap: any, apIndex: number) => (
+                            <div
+                              key={apIndex}
+                              className="p-2 rounded-md bg-muted/30 text-xs"
+                              data-testid={`ap-item-${index}-${apIndex}`}
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="font-semibold">{ap.name || ap.serialNumber}</span>
+                                {ap.model && (
+                                  <Badge variant="outline" className="text-xs">{ap.model}</Badge>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                {ap.serialNumber && (
+                                  <div>
+                                    <div className="text-muted-foreground">Serial</div>
+                                    <div className="font-mono">{ap.serialNumber}</div>
+                                  </div>
+                                )}
+                                {ap.macAddress && (
+                                  <div>
+                                    <div className="text-muted-foreground">MAC</div>
+                                    <div className="font-mono">{ap.macAddress}</div>
+                                  </div>
+                                )}
+                                {ap.status && (
+                                  <div>
+                                    <div className="text-muted-foreground">Status</div>
+                                    <div>{ap.status.replace(/_/g, ' ')}</div>
+                                  </div>
+                                )}
+                                {ap.firmwareVersion && (
+                                  <div>
+                                    <div className="text-muted-foreground">Firmware</div>
+                                    <div className="font-mono">{ap.firmwareVersion}</div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        </CardContent>
+      </Card>
+    );
+  }
+
   // Special case: AP with networks query result
   if (deviceData && deviceData.ap && deviceData.networks !== undefined) {
     const ap = deviceData.ap;
