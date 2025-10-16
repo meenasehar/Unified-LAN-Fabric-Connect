@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { AiAgentPrompt } from "@/components/AiAgentPrompt";
 import { AgentActivityLog } from "@/components/AgentActivityLog";
 import { ApiExecutionTimeline } from "@/components/ApiExecutionTimeline";
+import { DeviceDataDisplay } from "@/components/DeviceDataDisplay";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -166,6 +167,7 @@ export default function LanFabricConnect() {
 
   const [aiLogs, setAiLogs] = useState<any[]>([]);
   const [aiSteps, setAiSteps] = useState<any[]>([]);
+  const [deviceData, setDeviceData] = useState<any>(null);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
 
   const handleAiSubmit = async (prompt: string) => {
@@ -177,6 +179,7 @@ export default function LanFabricConnect() {
       console.log("AI response received:", response);
       setAiLogs(response.logs || []);
       setAiSteps(response.steps || []);
+      setDeviceData(response.deviceData || null);
       toast({
         title: response.success ? "Success" : "Error",
         description: response.message || "Onboarding request processed",
@@ -376,6 +379,8 @@ export default function LanFabricConnect() {
             <AgentActivityLog logs={aiLogs} />
             <ApiExecutionTimeline steps={aiSteps} />
           </div>
+
+          <DeviceDataDisplay deviceData={deviceData} />
 
           <Card>
             <CardHeader>

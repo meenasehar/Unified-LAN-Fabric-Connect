@@ -12,12 +12,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 16, 2025 - Device Data Display Added ✅
+- **Device Results Component**: New UI component displays actual device data from Ruckus API
+  - Created `DeviceDataDisplay.tsx` component with scrollable device cards
+  - Shows comprehensive device details: name, MAC, serial, IP, firmware, location, status
+  - Real-time device count badge and status indicators (green checkmark for online devices)
+  - Backend now returns `deviceData` field containing actual API response
+  - Displays up to 200 devices in a clean, scannable format with monospace fonts for technical data
+  - Located in AI Agent tab below Activity Log and Execution Timeline
+
 ### October 15, 2025 - AI Agent Integration Complete ✅
 - **Claude AI Integration**: Fully functional agentic AI layer for natural language device onboarding
   - Backend service (`server/ai-agent.ts`) processes prompts using Anthropic Claude API
   - Intelligent fallback logic with pattern matching for vendor/device/location extraction
-  - POST `/api/ai-agent/onboard` endpoint returns structured logs and workflow steps
-  - Frontend displays real-time activity logs and API execution timeline
+  - POST `/api/ai-agent/onboard` endpoint returns structured logs, workflow steps, and device data
+  - Frontend displays real-time activity logs, API execution timeline, and device results
   - Each AI request shows current operation's logs and steps (replaces previous, not appends)
 - **Ruckus API Integration**: ✅ FULLY WORKING - Real API execution layer successfully discovering devices
   - Created `server/ruckus-api.ts` with comprehensive Ruckus Cloud API client

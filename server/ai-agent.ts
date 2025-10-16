@@ -279,6 +279,7 @@ export async function processDeviceOnboarding(
     return {
       steps,
       logs,
+      deviceData: executionResult, // Include actual device data from API
       success: true,
       message: `Successfully initiated onboarding for ${plan.vendor} ${plan.deviceType} at ${plan.location}`,
     };
