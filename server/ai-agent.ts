@@ -401,7 +401,12 @@ export async function processDeviceOnboarding(
             
             console.log(`  → Filtered venues: ${filteredVenues.length}`);
             
-            executionResult = filteredVenues;
+            // Include both venues and APs in the result so Claude can see the full context
+            executionResult = {
+              venues: filteredVenues,
+              accessPoints: apsData,
+              summary: `Found ${filteredVenues.length} venue(s) with ${apsData.length} access point(s)`
+            };
           } else {
             // Default: use the last result
             executionResult = allResults[allResults.length - 1];
@@ -418,7 +423,9 @@ export async function processDeviceOnboarding(
         
         logs[3].status = "success";
         const resultCount = Array.isArray(executionResult) ? executionResult.length : 
-                           executionResult?.networks?.length || executionResult?.networkCount || 1;
+                           executionResult?.venues?.length || 
+                           executionResult?.networks?.length || 
+                           executionResult?.networkCount || 1;
         logs[3].details = `Executed ${plan.apiCalls.length} API call(s) → Found ${resultCount} result(s)`;
         
       } catch (apiError: any) {

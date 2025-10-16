@@ -22,6 +22,10 @@ Preferred communication style: Simple, everyday language.
   - Passes API status (completed/error with reasons) to Claude for context-aware analysis
   - Claude acknowledges limitations and provides insights based on available data
   - **Example**: `/venues/clients/query` endpoint 404 → still analyzes venues, APs, and events data
+- **Fixed Multi-API Result Context**: Claude now receives complete data from multi-step queries
+  - **Issue**: For venue-with-APs queries, Claude only received filtered venues without AP data
+  - **Fix**: Backend now sends structured object `{ venues: [...], accessPoints: [...] }` to Claude
+  - **Result**: Claude can correlate venues with their APs and provide specific insights like "Ground-Floor has 2 APs, Legacy has 1 AP"
 - **Improved JSON Parsing**: Enhanced Claude response parsing to handle complex multi-line responses
   - Sanitizes newlines in JSON string fields before parsing
   - Brace-balancing extraction to isolate JSON from explanatory text
