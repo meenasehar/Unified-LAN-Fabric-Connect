@@ -10,7 +10,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### October 16, 2025 - Fixed Security Protocol Filtering ✅
+### October 16, 2025 - Fixed AI Analysis for Filtered Results ✅
+- **Root Cause**: Backend filtered results but didn't tell Claude filtering was applied
+  - Claude received filtered arrays without context (e.g., 21 networks out of 25 total)
+  - Claude analyzed incomplete picture, giving wrong answers ("no networks found" when 21 existed)
+  - User saw correct data but wrong AI explanation
+- **Solution**: Provide filtering metadata to Claude for context-aware analysis
+  - Backend creates structured result with `_filteringApplied`, `_filterType`, `_totalNetworksQueried`, `_matchingNetworks` fields
+  - Added "IMPORTANT FILTERING CONTEXT" section in Claude's analysis prompt showing total vs. matched items
+  - Claude now knows: "Backend filtered 21 out of 25 networks for PSK/passphrase security"
+  - Frontend displays filtering info in header: "Filtered Networks (securityProtocol...)" with summary
+- **Result**: AI summaries and analysis now accurately reflect the filtered data
+  - "Yes, 21 of 25 networks use passphrase-based security" ✅
+  - Works for all filter types: security protocols, venues with APs, AP networks, etc.
+
+### October 16, 2025 - Fixed Security Protocol Filtering (Backend) ✅
 - **Issue**: Queries for PSK/passphrase networks returned 0 results
   - Claude was guessing securityProtocol filter values ("WPA2_PERSONAL", "WPA3_PERSONAL")
   - Ruckus API uses different values (e.g., "WPA2Personal", "WPA23Mixed", "Passphrase (PSK/SAE)")
@@ -20,10 +34,6 @@ Preferred communication style: Simple, everyday language.
   - Backend detects security-type queries and filters results in processing phase
   - Filters by checking if securityProtocol contains: PSK, PERSONAL, PASSPHRASE, SAE, WPA2, WPA3
   - Successfully identifies 21+ PSK/passphrase networks
-- **Updated Documentation**: 
-  - Added guidance to never filter by securityProtocol in API payload
-  - Added example showing correct pattern for security-type queries
-  - Instructs to get ALL networks and filter in resultProcessing phase
 
 ### October 16, 2025 - Enhanced AI Response UX & Partial Failure Handling ✅
 - **Summary + Detailed Analysis Split**: AI responses now provide both concise answers and comprehensive insights

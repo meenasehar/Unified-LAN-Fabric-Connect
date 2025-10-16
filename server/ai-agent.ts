@@ -439,7 +439,8 @@ export async function processDeviceOnboarding(
             
             // Get all networks from the result
             const allNetworks = allResults[0]?.data || allResults[0] || [];
-            console.log(`  → Total networks before filtering: ${Array.isArray(allNetworks) ? allNetworks.length : 0}`);
+            const totalNetworks = Array.isArray(allNetworks) ? allNetworks.length : 0;
+            console.log(`  → Total networks before filtering: ${totalNetworks}`);
             
             if (Array.isArray(allNetworks)) {
               // Filter networks by security protocol
@@ -458,7 +459,16 @@ export async function processDeviceOnboarding(
               });
               
               console.log(`  → Filtered networks with PSK/passphrase: ${filteredNetworks.length}`);
-              executionResult = filteredNetworks;
+              
+              // Create structured result with filtering context for Claude
+              executionResult = {
+                _filteringApplied: true,
+                _filterType: "securityProtocol (PSK/passphrase/pre-shared key)",
+                _totalNetworksQueried: totalNetworks,
+                _matchingNetworks: filteredNetworks.length,
+                networks: filteredNetworks,
+                summary: `Found ${filteredNetworks.length} network(s) with PSK/passphrase security out of ${totalNetworks} total networks`
+              };
             } else {
               executionResult = allNetworks;
             }
@@ -480,6 +490,7 @@ export async function processDeviceOnboarding(
         const resultCount = Array.isArray(executionResult) ? executionResult.length : 
                            executionResult?.venues?.length || 
                            executionResult?.networks?.length || 
+                           executionResult?._matchingNetworks ||
                            executionResult?.networkCount || 1;
         logs[3].details = `Executed ${plan.apiCalls.length} API call(s) → Found ${resultCount} result(s)`;
         
@@ -530,12 +541,24 @@ export async function processDeviceOnboarding(
           return `${i + 1}. ${call.method} ${call.endpoint} - ${call.purpose} [${stepStatus}${errorReason ? ': ' + errorReason : ''}]`;
         }).join('\n');
         
+        // Check if filtering was applied and extract context
+        let filteringContext = '';
+        if (executionResult?._filteringApplied) {
+          filteringContext = `
+IMPORTANT FILTERING CONTEXT:
+- Backend applied filtering: ${executionResult._filterType}
+- Total items queried: ${executionResult._totalNetworksQueried || executionResult._totalItems || 'N/A'}
+- Matching items after filtering: ${executionResult._matchingNetworks || executionResult._matchingItems || 'N/A'}
+- The results below show ONLY the items that matched the filter criteria`;
+        }
+
         const analysisPrompt = `You are a network troubleshooting expert. The user asked: "${request.prompt}"
 
 I've executed the following API calls:
 ${apiStatus}
 
 ${hasPartialResults && hasError ? 'Note: Some API calls failed, but I have partial results from successful calls.' : ''}
+${filteringContext}
 
 Here are the available API results:
 ${JSON.stringify(executionResult, null, 2)}

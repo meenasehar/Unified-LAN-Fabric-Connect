@@ -244,6 +244,149 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
     );
   }
 
+  // Special case: Filtered networks (security protocol filtering)
+  if (deviceData && deviceData._filteringApplied && deviceData.networks !== undefined) {
+    const networks = deviceData.networks || [];
+    const summary = deviceData.summary || '';
+    
+    // Just display the networks array - use the normal parsing logic below
+    console.log("DeviceDataDisplay - filtered networks:", networks);
+    console.log("DeviceDataDisplay - using networks array for display");
+    // Continue to normal parsing using the networks array
+    const actualData = networks;
+    
+    // Parse devices from the networks array
+    let parsedDevices = actualData;
+    console.log("DeviceDataDisplay - parsed devices:", parsedDevices);
+
+    if (!Array.isArray(parsedDevices)) {
+      parsedDevices = [parsedDevices];
+    }
+
+    const deviceCount = parsedDevices.length;
+
+    return (
+      <Card data-testid="device-data-display">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Database className="h-4 w-4" />
+              Filtered Networks ({deviceData._filterType})
+            </CardTitle>
+            <Badge variant="secondary" className="font-mono">
+              {deviceCount} {deviceCount === 1 ? "network" : "networks"}
+            </Badge>
+          </div>
+          {summary && (
+            <p className="text-xs text-muted-foreground mt-2">{summary}</p>
+          )}
+        </CardHeader>
+        <CardContent>
+          <ScrollArea className="h-[450px]">
+            <div className="space-y-3">
+              {parsedDevices.map((device: any, index: number) => {
+                const isSwitch = device.model?.toLowerCase().includes("switch") || device.type === "SWITCH" || device.switchPort;
+                const isAP = device.model?.toLowerCase().includes("ap") || device.type === "AP" || device.apGroupId;
+                const isWirelessNetwork = device.ssid || device.securityProtocol || device.nwType === "DVCNWTYPE_WIFI";
+
+                return (
+                  <div
+                    key={index}
+                    className="p-4 rounded-md border border-border hover-elevate"
+                    data-testid={`device-item-${index}`}
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        {isWirelessNetwork ? (
+                          <Network className="h-4 w-4 text-chart-1" />
+                        ) : device.status === "ONLINE" || device.status === "CONNECTED" ? (
+                          <CheckCircle2 className="h-4 w-4 text-chart-1" />
+                        ) : (
+                          <XCircle className="h-4 w-4 text-destructive" />
+                        )}
+                        <span className="font-semibold text-sm">
+                          {device.name || device.ssid || device.serialNumber || device.id}
+                        </span>
+                      </div>
+                      <Badge variant={device.status === "ONLINE" || device.status === "CONNECTED" ? "default" : "secondary"}>
+                        {isSwitch ? "Switch" : isAP ? "AP" : isWirelessNetwork ? "Network" : "Device"}
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      {device.ssid && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">SSID</div>
+                          <div>{device.ssid}</div>
+                        </div>
+                      )}
+                      {device.securityProtocol && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Security</div>
+                          <div>{device.securityProtocol}</div>
+                        </div>
+                      )}
+                      {device.vlan && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">VLAN</div>
+                          <div className="font-mono">{device.vlan}</div>
+                        </div>
+                      )}
+                      {device.clientCount !== undefined && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Clients</div>
+                          <div className="font-mono">{device.clientCount}</div>
+                        </div>
+                      )}
+                      {device.model && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Model</div>
+                          <div>{device.model}</div>
+                        </div>
+                      )}
+                      {device.serialNumber && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Serial</div>
+                          <div className="font-mono text-xs">{device.serialNumber}</div>
+                        </div>
+                      )}
+                      {device.macAddress && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">MAC Address</div>
+                          <div className="font-mono text-xs">{device.macAddress}</div>
+                        </div>
+                      )}
+                      {device.ipAddress && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">IP Address</div>
+                          <div className="font-mono text-xs">{device.ipAddress}</div>
+                        </div>
+                      )}
+                      {device.firmwareVersion && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Firmware</div>
+                          <div className="font-mono text-xs">{device.firmwareVersion}</div>
+                        </div>
+                      )}
+                      {device.status && (
+                        <div>
+                          <div className="text-muted-foreground mb-1">Status</div>
+                          <div className={device.status === "ONLINE" || device.status === "CONNECTED" ? "text-chart-1" : "text-destructive"}>
+                            {device.status.replace(/_/g, ' ')}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        </CardContent>
+      </Card>
+    );
+  }
+
   // Special case: AP with networks query result
   if (deviceData && deviceData.ap && deviceData.networks !== undefined) {
     const ap = deviceData.ap;
