@@ -43,6 +43,7 @@ export interface OnboardingResult {
   logs: ActivityLog[];
   success: boolean;
   message: string;
+  deviceData?: any;
 }
 
 const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in LAN device onboarding. Your role is to:
@@ -113,7 +114,17 @@ export async function processDeviceOnboarding(
       // Try to find JSON object in response
       const jsonMatch = responseText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
-        plan = JSON.parse(jsonMatch[0]);
+        // Clean up control characters and try to parse
+        let jsonStr = jsonMatch[0];
+        
+        // Try direct parse first
+        try {
+          plan = JSON.parse(jsonStr);
+        } catch {
+          // If that fails, try to clean up the JSON by removing notes/comments that might have newlines
+          jsonStr = jsonStr.replace(/"notes":\s*"[^"]*"/g, '"notes": "See workflow steps"');
+          plan = JSON.parse(jsonStr);
+        }
       }
     } catch (parseError) {
       console.error("JSON parse error:", parseError);
