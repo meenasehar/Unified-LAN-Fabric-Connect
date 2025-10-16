@@ -264,6 +264,46 @@ export class RuckusAPIClient {
       throw new Error(`Venue creation failed: ${error.response?.data?.message || error.message}`);
     }
   }
+
+  async discoverWirelessNetworks(): Promise<any[]> {
+    await this.ensureAuthenticated();
+
+    const endpoint = `/venues/wlans/query`;
+    const fullUrl = `${this.client.defaults.baseURL}${endpoint}`;
+    console.log(`🔍 Attempting wireless network discovery: ${fullUrl}`);
+
+    try {
+      const response = await this.client.post(endpoint, {});
+      
+      // Handle different response formats
+      let networks = response.data;
+      if (Array.isArray(response.data?.data)) {
+        networks = response.data.data;
+      } else if (Array.isArray(response.data)) {
+        networks = response.data;
+      } else {
+        networks = [];
+      }
+
+      console.log(`📡 Discovered ${networks.length} wireless networks (WLANs/SSIDs)`);
+      console.log('Response data:', JSON.stringify(response.data, null, 2));
+      return networks;
+    } catch (error: any) {
+      const errorDetails = error.response?.data || error.message;
+      console.error('❌ Wireless network discovery failed:');
+      console.error('  URL:', fullUrl);
+      console.error('  Status:', error.response?.status);
+      console.error('  Response:', JSON.stringify(errorDetails, null, 2));
+      
+      // Check if it's a 404 and provide helpful message
+      if (error.response?.status === 404) {
+        const errorMsg = errorDetails?.errors?.[0]?.message || errorDetails?.message || 'Endpoint not found';
+        throw new Error(`API endpoint not found (404): ${errorMsg}. The WLAN management endpoint may not be available for this tenant.`);
+      }
+      
+      throw new Error(`Wireless network discovery failed: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
+    }
+  }
 }
 
 export function createRuckusClient(): RuckusAPIClient {

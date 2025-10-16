@@ -196,12 +196,18 @@ export async function processDeviceOnboarding(
       try {
         // Determine operation type and device type from prompt and plan
         const prompt = request.prompt.toLowerCase();
+        const isNetwork = prompt.includes("network") || prompt.includes("ssid") || prompt.includes("wlan");
         const isSwitch = plan.deviceType?.toLowerCase().includes("switch") || prompt.includes("switch");
-        const isAP = plan.deviceType?.toLowerCase().includes("ap") || prompt.includes("ap") || prompt.includes("access point");
+        const isAP = (plan.deviceType?.toLowerCase().includes("ap") || prompt.includes("ap") || prompt.includes("access point")) && !isNetwork;
         
         if (prompt.includes("scan") || prompt.includes("discover") || prompt.includes("list") || prompt.includes("get")) {
-          // Device discovery - choose correct endpoint
-          if (isSwitch) {
+          // Device discovery - choose correct endpoint based on what user is asking for
+          if (isNetwork) {
+            const apiEndpoint = "POST /venues/wlans/query";
+            executionResult = await ruckusClient.discoverWirelessNetworks();
+            logs[3].status = "success";
+            logs[3].details = `API Call: ${apiEndpoint} → Discovered ${executionResult.length} wireless networks (SSIDs)`;
+          } else if (isSwitch) {
             const apiEndpoint = "POST /venues/switches/query";
             executionResult = await ruckusClient.discoverSwitches();
             logs[3].status = "success";
@@ -242,7 +248,10 @@ export async function processDeviceOnboarding(
           // Health check - choose correct endpoint
           let devices;
           let apiEndpoint;
-          if (isSwitch) {
+          if (isNetwork) {
+            apiEndpoint = "POST /venues/wlans/query";
+            devices = await ruckusClient.discoverWirelessNetworks();
+          } else if (isSwitch) {
             apiEndpoint = "POST /venues/switches/query";
             devices = await ruckusClient.discoverSwitches();
           } else {
@@ -251,7 +260,7 @@ export async function processDeviceOnboarding(
           }
           executionResult = { devices, healthStatus: "operational" };
           logs[3].status = "success";
-          logs[3].details = `API Call: ${apiEndpoint} → Health check completed - ${devices.length} devices operational`;
+          logs[3].details = `API Call: ${apiEndpoint} → Health check completed - ${devices.length} items operational`;
           
           // Mark all steps as completed since operation succeeded
           steps.forEach((step) => {
@@ -261,7 +270,10 @@ export async function processDeviceOnboarding(
           // Default: device discovery based on type
           let devices;
           let apiEndpoint;
-          if (isSwitch) {
+          if (isNetwork) {
+            apiEndpoint = "POST /venues/wlans/query";
+            devices = await ruckusClient.discoverWirelessNetworks();
+          } else if (isSwitch) {
             apiEndpoint = "POST /venues/switches/query";
             devices = await ruckusClient.discoverSwitches();
           } else {
@@ -270,7 +282,7 @@ export async function processDeviceOnboarding(
           }
           executionResult = devices;
           logs[3].status = "success";
-          logs[3].details = `API Call: ${apiEndpoint} → Found ${executionResult.length} devices`;
+          logs[3].details = `API Call: ${apiEndpoint} → Found ${executionResult.length} items`;
           
           // Mark all steps as completed since operation succeeded
           steps.forEach((step) => {
