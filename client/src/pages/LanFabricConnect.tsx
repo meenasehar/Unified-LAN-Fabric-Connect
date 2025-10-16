@@ -445,33 +445,6 @@ export default function LanFabricConnect() {
             history={queryHistory}
             onSelectHistory={handleSelectHistory}
           />
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Agent Capabilities</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {[
-                  { title: "Perceive", desc: "Parse LLDP + MAC tables to detect devices" },
-                  { title: "Identify API", desc: "Retrieve vendor API docs from vector DB" },
-                  { title: "Generate Plan", desc: "Map sequential API workflow steps" },
-                  { title: "Execute Tasks", desc: "REST/GraphQL calls with retry logic" },
-                  { title: "Monitor", desc: "Poll device health and update dashboard" },
-                  { title: "Learn", desc: "Log API results to improve future routing" },
-                ].map((capability, index) => (
-                  <div
-                    key={index}
-                    className="p-4 rounded-md border border-border"
-                    data-testid={`capability-${index}`}
-                  >
-                    <h3 className="font-semibold mb-1">{capability.title}</h3>
-                    <p className="text-sm text-muted-foreground">{capability.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
