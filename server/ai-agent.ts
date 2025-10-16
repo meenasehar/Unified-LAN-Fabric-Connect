@@ -46,7 +46,8 @@ export interface OnboardingResult {
   success: boolean;
   message: string;
   deviceData?: any;
-  analysis?: string; // Claude's natural language analysis and insights
+  analysis?: string; // Claude's detailed natural language analysis and insights
+  summary?: string; // Short, concise answer to the user's question
 }
 
 const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in LAN device management. Your role is to dynamically construct API calls based on user requests.
@@ -216,7 +217,12 @@ export async function processDeviceOnboarding(
                 if (char === '}') {
                   braceCount--;
                   if (braceCount === 0) {
-                    const jsonStr = responseText.substring(firstBrace, i + 1);
+                    let jsonStr = responseText.substring(firstBrace, i + 1);
+                    // Clean up control characters in JSON strings
+                    // This handles cases where Claude includes literal newlines in string values
+                    jsonStr = jsonStr.replace(/"([^"\\]*(\\.[^"\\]*)*)"/g, (match) => {
+                      return match.replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+                    });
                     plan = JSON.parse(jsonStr);
                     break;
                   }
@@ -431,6 +437,7 @@ export async function processDeviceOnboarding(
 
     // Step 5: AI Analysis Phase
     let aiAnalysis = "";
+    let aiSummary = "";
     
     if (executionResult && !logs[3].details?.includes("Error")) {
       const analysisLog: ActivityLog = {
@@ -454,12 +461,21 @@ ${plan.apiCalls.map((call: any, i: number) => `${i + 1}. ${call.method} ${call.e
 Here are the API results:
 ${JSON.stringify(executionResult, null, 2)}
 
-Provide a conversational, natural language analysis:
-1. **What the data shows** - Summarize the key findings
-2. **Analysis** - Explain what this means, identify patterns, issues, or insights
-3. **Recommendations** - If applicable, suggest next steps or actions
+Provide TWO responses:
 
-Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. Format your response in markdown for readability.`;
+1. **SUMMARY** (1-2 sentences): A direct, concise answer to the user's question
+2. **DETAILED ANALYSIS** (markdown formatted): Comprehensive insights with:
+   - What the data shows
+   - Analysis and patterns
+   - Recommendations or next steps
+
+Format your response as:
+SUMMARY: [your 1-2 sentence summary here]
+
+ANALYSIS:
+[your detailed markdown analysis here]
+
+Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights.`;
 
         const analysisResponse = await anthropic.messages.create({
           model: "claude-3-5-sonnet-20241022",
@@ -472,9 +488,16 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
           ]
         });
         
-        aiAnalysis = analysisResponse.content[0].type === 'text' 
+        const fullResponse = analysisResponse.content[0].type === 'text' 
           ? analysisResponse.content[0].text 
-          : "Analysis completed";
+          : "";
+        
+        // Parse summary and detailed analysis from response
+        const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:)[^\n]+)*)/i);
+        const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*)/i);
+        
+        aiSummary = summaryMatch ? summaryMatch[1].trim() : "";
+        aiAnalysis = analysisMatch ? analysisMatch[1].trim() : fullResponse;
         
         console.log("✅ Claude analysis complete");
         
@@ -509,6 +532,7 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
       logs,
       deviceData: executionResult,
       analysis: aiAnalysis,
+      summary: aiSummary,
       success: true,
       message: plan.description || "Query executed successfully",
     };

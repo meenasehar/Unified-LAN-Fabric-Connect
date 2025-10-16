@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Network, MapPin, AlertTriangle, Plus, Trash2 } from "lucide-react";
+import { Network, MapPin, AlertTriangle, Plus, Trash2, Brain } from "lucide-react";
 import { EnterpriseMetricCard } from "@/components/EnterpriseMetricCard";
 import { WorldMap } from "@/components/WorldMap";
 import { DegradedExperienceTable } from "@/components/DegradedExperienceTable";
@@ -172,6 +172,7 @@ export default function LanFabricConnect() {
   const [aiSteps, setAiSteps] = useState<any[]>([]);
   const [deviceData, setDeviceData] = useState<any>(null);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
+  const [aiSummary, setAiSummary] = useState<string>("");
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [currentQuery, setCurrentQuery] = useState<string>("");
   const [queryHistory, setQueryHistory] = useState<Array<{
@@ -182,6 +183,7 @@ export default function LanFabricConnect() {
     steps: any[];
     deviceData: any;
     analysis?: string;
+    summary?: string;
   }>>([]);
 
   const handleAiSubmit = async (prompt: string) => {
@@ -197,11 +199,13 @@ export default function LanFabricConnect() {
       const steps = response.steps || [];
       const deviceData = response.deviceData || null;
       const analysis = response.analysis || "";
+      const summary = response.summary || "";
       
       setAiLogs(logs);
       setAiSteps(steps);
       setDeviceData(deviceData);
       setAiAnalysis(analysis);
+      setAiSummary(summary);
       
       // Add to history
       setQueryHistory(prev => [{
@@ -211,7 +215,8 @@ export default function LanFabricConnect() {
         logs,
         steps,
         deviceData,
-        analysis
+        analysis,
+        summary
       }, ...prev]);
       
       // Only show toast on error
@@ -241,6 +246,7 @@ export default function LanFabricConnect() {
     setAiSteps(item.steps);
     setDeviceData(item.deviceData);
     setAiAnalysis(item.analysis || "");
+    setAiSummary(item.summary || "");
     toast({
       title: "History loaded",
       description: "Previous query results restored",
@@ -441,7 +447,21 @@ export default function LanFabricConnect() {
             </div>
           )}
 
-          <AiAnalysisDisplay analysis={aiAnalysis} />
+          {aiSummary && (
+            <Card className="border-primary" data-testid="ai-summary-display">
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-full bg-primary/10">
+                    <Brain className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-sm font-semibold mb-2">AI Response</h3>
+                    <p className="text-base leading-relaxed" data-testid="summary-text">{aiSummary}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="grid gap-6 lg:grid-cols-2">
             <AgentActivityLog logs={aiLogs} />
@@ -449,6 +469,8 @@ export default function LanFabricConnect() {
           </div>
 
           <DeviceDataDisplay deviceData={deviceData} />
+
+          <AiAnalysisDisplay analysis={aiAnalysis} />
 
           <QueryHistory 
             history={queryHistory}
