@@ -91,11 +91,38 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
                     </span>
                   </div>
                   <Badge variant="outline" className="text-xs">
-                    {device.model || device.deviceModel || "Unknown Model"}
+                    {device.model || device.deviceModel || device.securityProtocol || "Network"}
                   </Badge>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
+                  {/* Wireless Network Fields */}
+                  {device.ssid && (
+                    <div>
+                      <div className="text-muted-foreground mb-1">SSID</div>
+                      <div className="font-mono">{device.ssid}</div>
+                    </div>
+                  )}
+                  {device.vlan !== undefined && (
+                    <div>
+                      <div className="text-muted-foreground mb-1">VLAN</div>
+                      <div className="font-mono">{device.vlan}</div>
+                    </div>
+                  )}
+                  {device.apCount !== undefined && (
+                    <div>
+                      <div className="text-muted-foreground mb-1">AP Count</div>
+                      <div>{device.apCount}</div>
+                    </div>
+                  )}
+                  {device.clientCount !== undefined && (
+                    <div>
+                      <div className="text-muted-foreground mb-1">Client Count</div>
+                      <div>{device.clientCount}</div>
+                    </div>
+                  )}
+                  
+                  {/* Physical Device Fields */}
                   {device.serialNumber && (
                     <div>
                       <div className="text-muted-foreground mb-1">Serial Number</div>
