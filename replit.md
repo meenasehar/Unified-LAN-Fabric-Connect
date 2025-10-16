@@ -8,6 +8,22 @@ This project is an enterprise network management platform that integrates Palo A
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+### October 16, 2025 - Wireless Networks Discovery Working ✅
+- **Network vs AP Distinction**: Fixed detection logic to properly distinguish wireless networks from access points
+  - Queries containing "network", "ssid", or "wlan" now route to `POST /wifiNetworks/query` (wireless networks endpoint)
+  - Previously, "wireless networks" was incorrectly routed to APs endpoint (`POST /venues/aps/query`)
+  - Added `discoverWirelessNetworks()` method to Ruckus API client
+  - Detection priority: networks > switches > APs (ensures "wireless network" doesn't trigger AP detection)
+  - **VERIFIED WORKING**: Successfully discovered 25 wireless networks (SSIDs) from Ruckus Cloud
+  - Endpoint: `POST /wifiNetworks/query` (corrected from incorrect `/venues/wlans/query`)
+  - Handles multiple response formats from Ruckus API (array, data.data, etc.)
+- **Step Completion Fix**: All API execution steps now properly complete with green checkmarks
+  - Fixed infinite blue spinner issue where last step stayed in "current" status
+  - All steps marked as "completed" when API operation succeeds
+  - No more stuck progress indicators
+
 ## System Architecture
 
 ### Frontend Architecture

@@ -203,7 +203,7 @@ export async function processDeviceOnboarding(
         if (prompt.includes("scan") || prompt.includes("discover") || prompt.includes("list") || prompt.includes("get")) {
           // Device discovery - choose correct endpoint based on what user is asking for
           if (isNetwork) {
-            const apiEndpoint = "POST /venues/wlans/query";
+            const apiEndpoint = "POST /wifiNetworks/query";
             executionResult = await ruckusClient.discoverWirelessNetworks();
             logs[3].status = "success";
             logs[3].details = `API Call: ${apiEndpoint} → Discovered ${executionResult.length} wireless networks (SSIDs)`;
@@ -249,7 +249,7 @@ export async function processDeviceOnboarding(
           let devices;
           let apiEndpoint;
           if (isNetwork) {
-            apiEndpoint = "POST /venues/wlans/query";
+            apiEndpoint = "POST /wifiNetworks/query";
             devices = await ruckusClient.discoverWirelessNetworks();
           } else if (isSwitch) {
             apiEndpoint = "POST /venues/switches/query";
@@ -271,7 +271,7 @@ export async function processDeviceOnboarding(
           let devices;
           let apiEndpoint;
           if (isNetwork) {
-            apiEndpoint = "POST /venues/wlans/query";
+            apiEndpoint = "POST /wifiNetworks/query";
             devices = await ruckusClient.discoverWirelessNetworks();
           } else if (isSwitch) {
             apiEndpoint = "POST /venues/switches/query";

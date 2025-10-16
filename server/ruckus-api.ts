@@ -268,7 +268,7 @@ export class RuckusAPIClient {
   async discoverWirelessNetworks(): Promise<any[]> {
     await this.ensureAuthenticated();
 
-    const endpoint = `/venues/wlans/query`;
+    const endpoint = `/wifiNetworks/query`;
     const fullUrl = `${this.client.defaults.baseURL}${endpoint}`;
     console.log(`🔍 Attempting wireless network discovery: ${fullUrl}`);
 
