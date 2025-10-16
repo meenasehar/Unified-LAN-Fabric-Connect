@@ -66,6 +66,7 @@ Authentication: OAuth 2.0 Bearer Token
 - Endpoint: POST /wifiNetworks/query
 - Payload: {} (empty for all networks)
 - Returns: Array of network objects with name, id, ssid, vlan, securityProtocol, venueApGroups, apCount, clientCount
+- **Important**: To filter by security type (e.g., "PSK", "passphrase", "pre-shared key"), always query ALL networks first without filters, then analyze the securityProtocol field in the response. Do NOT use securityProtocol in filters as the exact values are API-specific.
 
 ### Get Networks for Specific Venue
 - Endpoint: POST /wifiNetworks/query
@@ -73,6 +74,12 @@ Authentication: OAuth 2.0 Bearer Token
 {
   "filters": {"venueId": ["{{venueId}}"]}
 }
+
+### Query Networks by Security Type (PSK/Passphrase/Pre-Shared Key)
+- **Best Practice**: Query all networks first, then filter in analysis phase
+- Endpoint: POST /wifiNetworks/query
+- Payload: {} (do NOT use securityProtocol filter - values are not documented)
+- Analysis: Filter results where securityProtocol indicates PSK usage (look for terms like "PSK", "PERSONAL", "PASSPHRASE", "SAE", "WPA2", "WPA3" in the securityProtocol field)
 
 ## Switches
 

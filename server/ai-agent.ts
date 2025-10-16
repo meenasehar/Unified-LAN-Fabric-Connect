@@ -129,12 +129,28 @@ User: "show me switches"
   ]
 }
 
+User: "which networks use pre-shared key" or "show PSK networks" or "networks using passphrase"
+→ {
+  "requestType": "query",
+  "description": "Find wireless networks using PSK/passphrase security",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/wifiNetworks/query",
+      "payload": {},
+      "purpose": "Get ALL wireless networks (do not filter by securityProtocol as exact values vary)"
+    }
+  ],
+  "resultProcessing": "Filter networks where securityProtocol contains 'PSK', 'PERSONAL', 'PASSPHRASE', or 'SAE'"
+}
+
 IMPORTANT:
 - Always use the exact endpoint paths from the documentation
 - Include proper payload structure for POST/PATCH requests
 - For queries with identifiers, use filters in the payload
 - Return multiple API calls if the query requires combining data
-- Be precise with path parameters vs payload parameters`;
+- Be precise with path parameters vs payload parameters
+- **CRITICAL**: For security-type queries (PSK, passphrase, WPA, etc.), NEVER filter by securityProtocol in the API payload. Always get ALL networks and filter in resultProcessing, as exact security protocol values are API-specific and not documented`;
 
 export async function processDeviceOnboarding(
   request: DeviceOnboardingRequest
@@ -329,6 +345,17 @@ export async function processDeviceOnboarding(
             plan.resultProcessing.toLowerCase().includes("venue") &&
             (plan.resultProcessing.toLowerCase().includes("ap") || plan.resultProcessing.toLowerCase().includes("access point"));
           
+          // Detect if this is a security protocol filtering query (PSK, passphrase, etc.)
+          const isSecurityFilterQuery = 
+            plan.resultProcessing.toLowerCase().includes("filter") &&
+            (plan.resultProcessing.toLowerCase().includes("securityprotocol") || 
+             plan.resultProcessing.toLowerCase().includes("security protocol")) &&
+            (plan.resultProcessing.toLowerCase().includes("psk") || 
+             plan.resultProcessing.toLowerCase().includes("passphrase") ||
+             plan.resultProcessing.toLowerCase().includes("personal") ||
+             plan.resultProcessing.toLowerCase().includes("sae") ||
+             plan.resultProcessing.toLowerCase().includes("pre-shared"));
+          
           if (isAPNetworkQuery && allResults.length >= 2) {
             console.log("  → Detected AP wireless network filtering query");
             
@@ -407,6 +434,34 @@ export async function processDeviceOnboarding(
               accessPoints: apsData,
               summary: `Found ${filteredVenues.length} venue(s) with ${apsData.length} access point(s)`
             };
+          } else if (isSecurityFilterQuery && allResults.length >= 1) {
+            console.log("  → Detected security protocol filtering query");
+            
+            // Get all networks from the result
+            const allNetworks = allResults[0]?.data || allResults[0] || [];
+            console.log(`  → Total networks before filtering: ${Array.isArray(allNetworks) ? allNetworks.length : 0}`);
+            
+            if (Array.isArray(allNetworks)) {
+              // Filter networks by security protocol
+              const filteredNetworks = allNetworks.filter((network: any) => {
+                const securityProtocol = network.securityProtocol || '';
+                const securityLower = securityProtocol.toLowerCase();
+                
+                // Check if security protocol indicates PSK/passphrase usage
+                return securityLower.includes('psk') || 
+                       securityLower.includes('personal') || 
+                       securityLower.includes('passphrase') ||
+                       securityLower.includes('sae') ||
+                       securityLower.includes('pre-shared') ||
+                       securityLower.includes('wpa2') ||
+                       securityLower.includes('wpa3');
+              });
+              
+              console.log(`  → Filtered networks with PSK/passphrase: ${filteredNetworks.length}`);
+              executionResult = filteredNetworks;
+            } else {
+              executionResult = allNetworks;
+            }
           } else {
             // Default: use the last result
             executionResult = allResults[allResults.length - 1];

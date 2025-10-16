@@ -10,6 +10,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 16, 2025 - Fixed Security Protocol Filtering ✅
+- **Issue**: Queries for PSK/passphrase networks returned 0 results
+  - Claude was guessing securityProtocol filter values ("WPA2_PERSONAL", "WPA3_PERSONAL")
+  - Ruckus API uses different values (e.g., "WPA2Personal", "WPA23Mixed", "Passphrase (PSK/SAE)")
+  - Filter mismatches resulted in empty results despite many PSK networks existing
+- **Fix**: Changed approach from API-level filtering to post-processing
+  - Claude now queries ALL networks without securityProtocol filters
+  - Backend detects security-type queries and filters results in processing phase
+  - Filters by checking if securityProtocol contains: PSK, PERSONAL, PASSPHRASE, SAE, WPA2, WPA3
+  - Successfully identifies 21+ PSK/passphrase networks
+- **Updated Documentation**: 
+  - Added guidance to never filter by securityProtocol in API payload
+  - Added example showing correct pattern for security-type queries
+  - Instructs to get ALL networks and filter in resultProcessing phase
+
 ### October 16, 2025 - Enhanced AI Response UX & Partial Failure Handling ✅
 - **Summary + Detailed Analysis Split**: AI responses now provide both concise answers and comprehensive insights
   - **Summary**: 1-2 sentence direct answer displayed prominently at top with primary border and Brain icon
