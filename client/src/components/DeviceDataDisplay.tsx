@@ -26,9 +26,36 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
     );
   }
 
-  const isArray = Array.isArray(deviceData);
-  const devices = isArray ? deviceData : [deviceData];
-  const deviceCount = devices.length;
+  // Handle multiple response formats
+  let devices = [];
+  let deviceCount = 0;
+  
+  if (Array.isArray(deviceData)) {
+    // Direct array format
+    devices = deviceData;
+    deviceCount = devices.length;
+  } else if (deviceData && deviceData.devices) {
+    // Health check format: { devices: {...}, healthStatus: "..." }
+    if (Array.isArray(deviceData.devices)) {
+      devices = deviceData.devices;
+      deviceCount = devices.length;
+    } else if (deviceData.devices.data && Array.isArray(deviceData.devices.data)) {
+      // Nested Ruckus format: { devices: { totalCount, page, data: [] }, healthStatus: "..." }
+      devices = deviceData.devices.data;
+      deviceCount = deviceData.devices.totalCount || devices.length;
+    }
+  } else if (deviceData && deviceData.data && Array.isArray(deviceData.data)) {
+    // Ruckus API format: { totalCount, page, data: [] }
+    devices = deviceData.data;
+    deviceCount = deviceData.totalCount || devices.length;
+  } else if (deviceData && typeof deviceData === 'object') {
+    // Single device object
+    devices = [deviceData];
+    deviceCount = 1;
+  }
+  
+  console.log("DeviceDataDisplay - deviceData:", deviceData);
+  console.log("DeviceDataDisplay - parsed devices:", devices);
 
   return (
     <Card data-testid="device-data-display">
@@ -54,13 +81,13 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    {device.status === "online" || device.connectionState === "CONNECT" ? (
+                    {device.status?.includes("Operational") || device.healthStatus === "EXCELLENT" ? (
                       <CheckCircle2 className="h-4 w-4 text-chart-1" />
                     ) : (
                       <XCircle className="h-4 w-4 text-muted-foreground" />
                     )}
                     <span className="font-semibold text-sm">
-                      {device.deviceName || device.name || device.apName || `Device ${index + 1}`}
+                      {device.name || device.deviceName || device.apName || `Device ${index + 1}`}
                     </span>
                   </div>
                   <Badge variant="outline" className="text-xs">
@@ -75,22 +102,39 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
                       <div className="font-mono">{device.serialNumber}</div>
                     </div>
                   )}
-                  {device.mac && (
+                  {device.macAddress && (
                     <div>
                       <div className="text-muted-foreground mb-1">MAC Address</div>
-                      <div className="font-mono">{device.mac}</div>
+                      <div className="font-mono">{device.macAddress}</div>
                     </div>
                   )}
-                  {device.ipAddress && (
+                  {(device.networkStatus?.ipAddress || device.ipAddress) && (
                     <div>
                       <div className="text-muted-foreground mb-1">IP Address</div>
-                      <div className="font-mono">{device.ipAddress}</div>
+                      <div className="font-mono">{device.networkStatus?.ipAddress || device.ipAddress}</div>
                     </div>
                   )}
                   {device.firmwareVersion && (
                     <div>
                       <div className="text-muted-foreground mb-1">Firmware</div>
                       <div className="font-mono">{device.firmwareVersion}</div>
+                    </div>
+                  )}
+                  {device.healthStatus && (
+                    <div>
+                      <div className="text-muted-foreground mb-1">Health Status</div>
+                      <Badge
+                        variant={device.healthStatus === "EXCELLENT" ? "default" : device.healthStatus === "POOR" ? "destructive" : "secondary"}
+                        className="text-xs"
+                      >
+                        {device.healthStatus}
+                      </Badge>
+                    </div>
+                  )}
+                  {device.status && (
+                    <div>
+                      <div className="text-muted-foreground mb-1">Status</div>
+                      <div className="text-xs">{device.status.replace(/_/g, ' ')}</div>
                     </div>
                   )}
                   {device.location && (
@@ -103,25 +147,6 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
                     <div>
                       <div className="text-muted-foreground mb-1">Venue</div>
                       <div>{device.venueName}</div>
-                    </div>
-                  )}
-                  {device.connectionState && (
-                    <div>
-                      <div className="text-muted-foreground mb-1">Connection</div>
-                      <Badge
-                        variant={device.connectionState === "CONNECT" ? "default" : "secondary"}
-                        className="text-xs"
-                      >
-                        {device.connectionState}
-                      </Badge>
-                    </div>
-                  )}
-                  {device.configState && (
-                    <div>
-                      <div className="text-muted-foreground mb-1">Config State</div>
-                      <Badge variant="outline" className="text-xs">
-                        {device.configState}
-                      </Badge>
                     </div>
                   )}
                 </div>
