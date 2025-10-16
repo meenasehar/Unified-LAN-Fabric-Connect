@@ -26,6 +26,113 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
     );
   }
 
+  // Special case: AP with networks query result
+  if (deviceData && deviceData.ap && deviceData.networks !== undefined) {
+    const ap = deviceData.ap;
+    const networks = deviceData.networks || [];
+    
+    return (
+      <Card data-testid="device-data-display">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Database className="h-4 w-4" />
+              Query Results
+            </CardTitle>
+            <Badge variant="secondary" className="font-mono">
+              {networks.length} {networks.length === 1 ? "network" : "networks"}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {/* Show AP Info */}
+            <div className="p-4 rounded-md border border-border bg-muted/30">
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-chart-1" />
+                  <span className="font-semibold text-sm">
+                    {ap.name || ap.serialNumber}
+                  </span>
+                </div>
+                <Badge variant="outline" className="text-xs">{ap.model || "AP"}</Badge>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                {ap.serialNumber && (
+                  <div>
+                    <div className="text-muted-foreground mb-1">Serial Number</div>
+                    <div className="font-mono">{ap.serialNumber}</div>
+                  </div>
+                )}
+                {ap.macAddress && (
+                  <div>
+                    <div className="text-muted-foreground mb-1">MAC Address</div>
+                    <div className="font-mono">{ap.macAddress}</div>
+                  </div>
+                )}
+                {ap.networkStatus?.ipAddress && (
+                  <div>
+                    <div className="text-muted-foreground mb-1">IP Address</div>
+                    <div className="font-mono">{ap.networkStatus.ipAddress}</div>
+                  </div>
+                )}
+                {ap.status && (
+                  <div>
+                    <div className="text-muted-foreground mb-1">Status</div>
+                    <div className="text-xs">{ap.status.replace(/_/g, ' ')}</div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Show Networks */}
+            <div>
+              <div className="text-sm font-semibold mb-2">Attached Wireless Networks</div>
+              {networks.length === 0 ? (
+                <div className="text-sm text-muted-foreground text-center py-4 border border-dashed rounded-md">
+                  No wireless networks attached to this AP
+                </div>
+              ) : (
+                <ScrollArea className="h-[300px]">
+                  <div className="space-y-2">
+                    {networks.map((network: any, index: number) => (
+                      <div
+                        key={index}
+                        className="p-3 rounded-md border border-border hover-elevate"
+                        data-testid={`network-item-${index}`}
+                      >
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="font-semibold text-sm">{network.name || network.ssid}</div>
+                          <Badge variant="outline" className="text-xs">
+                            {network.securityProtocol || "Network"}
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          {network.ssid && (
+                            <div>
+                              <div className="text-muted-foreground mb-1">SSID</div>
+                              <div className="font-mono">{network.ssid}</div>
+                            </div>
+                          )}
+                          {network.vlan !== undefined && (
+                            <div>
+                              <div className="text-muted-foreground mb-1">VLAN</div>
+                              <div className="font-mono">{network.vlan}</div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   // Handle multiple response formats
   let devices = [];
   let deviceCount = 0;
