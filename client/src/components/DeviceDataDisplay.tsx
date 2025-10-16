@@ -14,12 +14,12 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Database className="h-4 w-4" />
-            Device Results
+            Query Results
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-sm text-muted-foreground text-center py-8">
-            No device data available. Submit a query to see results.
+            No results available. Submit a query to see results.
           </div>
         </CardContent>
       </Card>
@@ -63,10 +63,10 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
         <div className="flex items-center justify-between">
           <CardTitle className="text-base flex items-center gap-2">
             <Database className="h-4 w-4" />
-            Device Results
+            Query Results
           </CardTitle>
           <Badge variant="secondary" className="font-mono">
-            {deviceCount} {deviceCount === 1 ? "device" : "devices"}
+            {deviceCount} {deviceCount === 1 ? "result" : "results"}
           </Badge>
         </div>
       </CardHeader>
