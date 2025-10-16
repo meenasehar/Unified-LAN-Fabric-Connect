@@ -185,8 +185,8 @@ export async function processDeviceOnboarding(
         if (codeBlockMatch) {
           plan = JSON.parse(codeBlockMatch[1]);
         } else {
-          // Third try: find first JSON object
-          const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+          // Third try: find first complete JSON object (greedy, stops at first complete object)
+          const jsonMatch = responseText.match(/\{(?:[^{}]|\{[^{}]*\})*\}/);
           if (jsonMatch) {
             plan = JSON.parse(jsonMatch[0]);
           }
@@ -325,25 +325,39 @@ export async function processDeviceOnboarding(
           } else if (isVenueFilterQuery && allResults.length >= 2) {
             console.log("  → Detected venue filtering query (venues with APs)");
             
-            // First result should be APs with venueIds, second should be all venues
-            const apsData = allResults[0]?.data || allResults[0] || [];
-            const allVenues = allResults[1]?.data || allResults[1] || [];
+            // Intelligently detect which result contains venues vs APs based on API endpoints
+            let venuesData: any[] = [];
+            let apsData: any[] = [];
             
-            // Extract unique venueIds from APs
-            const venueIdsWithAPs = new Set();
-            apsData.forEach((ap: any) => {
-              if (ap.venueId) {
-                venueIdsWithAPs.add(ap.venueId);
+            plan.apiCalls.forEach((apiCall: any, index: number) => {
+              const endpoint = apiCall.endpoint.toLowerCase();
+              if (endpoint.includes('/venues/aps') || endpoint.includes('/aps')) {
+                apsData = allResults[index]?.data || allResults[index] || [];
+              } else if (endpoint.includes('/venues')) {
+                venuesData = allResults[index]?.data || allResults[index] || [];
               }
             });
             
+            console.log(`  → APs data: ${Array.isArray(apsData) ? apsData.length : 0} items`);
+            console.log(`  → Venues data: ${Array.isArray(venuesData) ? venuesData.length : 0} items`);
+            
+            // Extract unique venueIds from APs
+            const venueIdsWithAPs = new Set();
+            if (Array.isArray(apsData)) {
+              apsData.forEach((ap: any) => {
+                if (ap.venueId) {
+                  venueIdsWithAPs.add(ap.venueId);
+                }
+              });
+            }
+            
             console.log(`  → Found ${venueIdsWithAPs.size} unique venues with APs`);
-            console.log(`  → Total venues before filtering: ${allVenues.length}`);
+            console.log(`  → Total venues before filtering: ${Array.isArray(venuesData) ? venuesData.length : 0}`);
             
             // Filter venues to only those that have APs
-            const filteredVenues = allVenues.filter((venue: any) => {
-              return venueIdsWithAPs.has(venue.id);
-            });
+            const filteredVenues = Array.isArray(venuesData) 
+              ? venuesData.filter((venue: any) => venueIdsWithAPs.has(venue.id))
+              : [];
             
             console.log(`  → Filtered venues: ${filteredVenues.length}`);
             
