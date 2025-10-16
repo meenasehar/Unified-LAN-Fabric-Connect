@@ -259,21 +259,39 @@ export async function processDeviceOnboarding(
         if (plan.resultProcessing) {
           console.log(`\n🔄 Processing results: ${plan.resultProcessing}`);
           
-          // For queries that need filtering (like AP wireless networks)
-          if (plan.resultProcessing.includes("Filter networks where venueApGroups")) {
+          // Detect if this is an AP wireless network filtering query
+          const isAPNetworkQuery = 
+            (plan.resultProcessing.toLowerCase().includes("filter") || plan.resultProcessing.toLowerCase().includes("match")) &&
+            (plan.resultProcessing.toLowerCase().includes("venueapgroups") || 
+             plan.resultProcessing.toLowerCase().includes("venue") && plan.resultProcessing.toLowerCase().includes("apgroup")) &&
+            (plan.resultProcessing.toLowerCase().includes("wireless") || plan.resultProcessing.toLowerCase().includes("network"));
+          
+          if (isAPNetworkQuery && allResults.length >= 2) {
+            console.log("  → Detected AP wireless network filtering query");
+            
+            // First result should be the AP, second should be networks
             const apData = allResults[0]?.data?.[0] || allResults[0]?.[0];
             const networks = allResults[1]?.data || allResults[1] || [];
             
-            if (apData) {
+            console.log(`  → AP: ${apData?.name || 'Unknown'} (venueId: ${apData?.venueId}, apGroupId: ${apData?.apGroupId})`);
+            console.log(`  → Total networks before filtering: ${networks.length}`);
+            
+            if (apData && apData.venueId && apData.apGroupId) {
               const filteredNetworks = networks.filter((network: any) => {
                 if (!network.venueApGroups || !Array.isArray(network.venueApGroups)) {
                   return false;
                 }
-                return network.venueApGroups.some((group: any) => 
-                  group.venueId === apData.venueId && 
-                  (group.apGroupIds?.includes(apData.apGroupId) || group.isAllApGroups)
-                );
+                
+                const matches = network.venueApGroups.some((group: any) => {
+                  const venueMatch = group.venueId === apData.venueId;
+                  const groupMatch = group.apGroupIds?.includes(apData.apGroupId) || group.isAllApGroups;
+                  return venueMatch && groupMatch;
+                });
+                
+                return matches;
               });
+              
+              console.log(`  → Filtered networks: ${filteredNetworks.length}`);
               
               executionResult = {
                 ap: apData,
