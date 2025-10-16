@@ -46,6 +46,7 @@ export interface OnboardingResult {
   success: boolean;
   message: string;
   deviceData?: any;
+  analysis?: string; // Claude's natural language analysis and insights
 }
 
 const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in LAN device management. Your role is to dynamically construct API calls based on user requests.
@@ -366,17 +367,77 @@ export async function processDeviceOnboarding(
       }
     }
 
-    // Step 5: Final status
+    // Step 5: AI Analysis Phase
+    let aiAnalysis = "";
+    
+    if (executionResult && !logs[3].details?.includes("Error")) {
+      const analysisLog: ActivityLog = {
+        id: "5",
+        action: "Analyze: Claude interpreting results",
+        status: "processing",
+        timestamp: new Date().toISOString(),
+        details: "Analyzing API results for insights...",
+      };
+      logs.push(analysisLog);
+      
+      try {
+        console.log("\n🧠 Phase 2: Claude Analysis");
+        console.log(`Sending ${Array.isArray(executionResult) ? executionResult.length : 1} result(s) to Claude for analysis`);
+        
+        const analysisPrompt = `You are a network troubleshooting expert. The user asked: "${request.prompt}"
+
+I've executed the following API calls and retrieved data:
+${plan.apiCalls.map((call: any, i: number) => `${i + 1}. ${call.method} ${call.endpoint} - ${call.purpose}`).join('\n')}
+
+Here are the API results:
+${JSON.stringify(executionResult, null, 2)}
+
+Provide a conversational, natural language analysis:
+1. **What the data shows** - Summarize the key findings
+2. **Analysis** - Explain what this means, identify patterns, issues, or insights
+3. **Recommendations** - If applicable, suggest next steps or actions
+
+Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. Format your response in markdown for readability.`;
+
+        const analysisResponse = await anthropic.messages.create({
+          model: "claude-3-5-sonnet-20241022",
+          max_tokens: 2000,
+          messages: [
+            {
+              role: "user",
+              content: analysisPrompt
+            }
+          ]
+        });
+        
+        aiAnalysis = analysisResponse.content[0].type === 'text' 
+          ? analysisResponse.content[0].text 
+          : "Analysis completed";
+        
+        console.log("✅ Claude analysis complete");
+        
+        logs[logs.length - 1].status = "success";
+        logs[logs.length - 1].details = "AI analysis completed with insights";
+        
+      } catch (analysisError: any) {
+        console.error("Analysis error:", analysisError);
+        logs[logs.length - 1].status = "error";
+        logs[logs.length - 1].details = `Analysis failed: ${analysisError.message}`;
+        aiAnalysis = "Unable to generate analysis at this time.";
+      }
+    }
+
+    // Step 6: Final status
     const finalLog = {
-      id: "5",
-      action: "Complete: Query results ready",
+      id: "6",
+      action: "Complete: Results ready with AI insights",
       status: "success" as const,
       timestamp: new Date().toISOString(),
       details: plan.description || "Operation completed successfully",
     };
     
     if (executionResult && !logs[3].details?.includes("Error")) {
-      finalLog.details = `${plan.description || "Query"} completed successfully`;
+      finalLog.details = `${plan.description || "Query"} completed with AI analysis`;
     }
     
     logs.push(finalLog);
@@ -385,6 +446,7 @@ export async function processDeviceOnboarding(
       steps,
       logs,
       deviceData: executionResult,
+      analysis: aiAnalysis,
       success: true,
       message: plan.description || "Query executed successfully",
     };
