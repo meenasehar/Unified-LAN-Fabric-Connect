@@ -21,7 +21,7 @@ Preferred communication style: Simple, everyday language.
   2. Claude receives API documentation in system prompt
   3. Claude analyzes question and returns JSON with API specification
   4. Dynamic executor (`executeDynamicAPI()`) makes the exact API call
-  5. Results are processed and displayed
+  5. Results are intelligently processed and filtered
 - **Benefits**:
   - No hardcoded patterns or if/else logic
   - Can handle novel queries without code changes
@@ -32,6 +32,10 @@ Preferred communication style: Simple, everyday language.
   - APs, Switches, Wireless Networks, Venues, Events
   - **Client Management**: Wireless clients (`/venues/clients/query`) and Switch clients (`/venues/switches/clients/query`)
   - Query patterns for filtering by switch, AP, SSID, port
+- **Intelligent Result Processing**: System detects query type and applies appropriate filtering
+  - AP wireless networks: Filters networks by AP's venue/group
+  - Venue queries: Filters venues to only those with APs/switches
+  - Client display: Automatically shows table format for client data
 
 ### October 16, 2025 - Query Visibility and History ✅
 - **Query Persistence**: Submitted questions now stay visible after submission

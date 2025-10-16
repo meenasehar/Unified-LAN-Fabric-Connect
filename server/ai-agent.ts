@@ -266,6 +266,14 @@ export async function processDeviceOnboarding(
              plan.resultProcessing.toLowerCase().includes("venue") && plan.resultProcessing.toLowerCase().includes("apgroup")) &&
             (plan.resultProcessing.toLowerCase().includes("wireless") || plan.resultProcessing.toLowerCase().includes("network"));
           
+          // Detect if this is a venue filtering query (venues with APs)
+          const isVenueFilterQuery = 
+            (plan.resultProcessing.toLowerCase().includes("filter") || 
+             plan.resultProcessing.toLowerCase().includes("cross-reference") ||
+             plan.resultProcessing.toLowerCase().includes("unique")) &&
+            plan.resultProcessing.toLowerCase().includes("venue") &&
+            (plan.resultProcessing.toLowerCase().includes("ap") || plan.resultProcessing.toLowerCase().includes("access point"));
+          
           if (isAPNetworkQuery && allResults.length >= 2) {
             console.log("  → Detected AP wireless network filtering query");
             
@@ -299,6 +307,32 @@ export async function processDeviceOnboarding(
                 networkCount: filteredNetworks.length
               };
             }
+          } else if (isVenueFilterQuery && allResults.length >= 2) {
+            console.log("  → Detected venue filtering query (venues with APs)");
+            
+            // First result should be APs with venueIds, second should be all venues
+            const apsData = allResults[0]?.data || allResults[0] || [];
+            const allVenues = allResults[1]?.data || allResults[1] || [];
+            
+            // Extract unique venueIds from APs
+            const venueIdsWithAPs = new Set();
+            apsData.forEach((ap: any) => {
+              if (ap.venueId) {
+                venueIdsWithAPs.add(ap.venueId);
+              }
+            });
+            
+            console.log(`  → Found ${venueIdsWithAPs.size} unique venues with APs`);
+            console.log(`  → Total venues before filtering: ${allVenues.length}`);
+            
+            // Filter venues to only those that have APs
+            const filteredVenues = allVenues.filter((venue: any) => {
+              return venueIdsWithAPs.has(venue.id);
+            });
+            
+            console.log(`  → Filtered venues: ${filteredVenues.length}`);
+            
+            executionResult = filteredVenues;
           } else {
             // Default: use the last result
             executionResult = allResults[allResults.length - 1];
