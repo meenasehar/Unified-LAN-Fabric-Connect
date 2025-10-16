@@ -1,7 +1,15 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { Database, CheckCircle2, XCircle } from "lucide-react";
+import { Database, CheckCircle2, XCircle, Network } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface DeviceDataDisplayProps {
   deviceData: any;
@@ -21,6 +29,97 @@ export function DeviceDataDisplay({ deviceData }: DeviceDataDisplayProps) {
           <div className="text-sm text-muted-foreground text-center py-8">
             No results available. Submit a query to see results.
           </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Special case: Client data (switch or wireless clients)
+  const isClientData = Array.isArray(deviceData) && deviceData.length > 0 && 
+    (deviceData[0].clientMac || deviceData[0].switchPort || deviceData[0].apSerial);
+  
+  if (isClientData) {
+    const isWiredClient = deviceData[0].switchPort !== undefined;
+    
+    return (
+      <Card data-testid="device-data-display">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Network className="h-4 w-4" />
+              {isWiredClient ? "Switch Clients (Wired)" : "Wireless Clients"}
+            </CardTitle>
+            <Badge variant="secondary" className="font-mono">
+              {deviceData.length} {deviceData.length === 1 ? "client" : "clients"}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <ScrollArea className="h-[450px]">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[140px]">MAC Address</TableHead>
+                  {isWiredClient ? (
+                    <>
+                      <TableHead>Switch</TableHead>
+                      <TableHead className="w-[100px]">Port</TableHead>
+                    </>
+                  ) : (
+                    <>
+                      <TableHead>AP</TableHead>
+                      <TableHead>SSID</TableHead>
+                    </>
+                  )}
+                  <TableHead className="w-[120px]">IP Address</TableHead>
+                  <TableHead className="w-[80px]">VLAN</TableHead>
+                  <TableHead>Location</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {deviceData.map((client: any, index: number) => (
+                  <TableRow key={index} data-testid={`client-row-${index}`}>
+                    <TableCell className="font-mono text-xs">
+                      {client.clientMac || client.macAddress || "—"}
+                    </TableCell>
+                    {isWiredClient ? (
+                      <>
+                        <TableCell className="text-sm">
+                          {client.switchName || client.switchId || "—"}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {client.switchPort || "—"}
+                        </TableCell>
+                      </>
+                    ) : (
+                      <>
+                        <TableCell className="text-sm">
+                          {client.apName || client.apSerial || "—"}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {client.ssid || "—"}
+                        </TableCell>
+                      </>
+                    )}
+                    <TableCell className="font-mono text-xs">
+                      {client.clientIpv4Addr || client.ipAddress || "—"}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-mono">{client.clientVlan || client.vlan || "—"}</span>
+                        {client.vlanName && (
+                          <span className="text-xs text-muted-foreground">{client.vlanName}</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {client.venueName || client.venue || "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ScrollArea>
         </CardContent>
       </Card>
     );
