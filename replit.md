@@ -10,6 +10,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 16, 2025 - AI Agent Query Enhancement ✅
+- **Query Support**: AI agent now handles both onboarding AND infrastructure queries
+  - Onboarding requests: "Onboard new AP in location X", "Add switch to branch Y"
+  - Infrastructure queries: "What wireless network is attached to AP-123", "List all switches", "Show APs in location X"
+- **AP Wireless Network Queries**: Added ability to find which wireless networks are attached to specific APs
+  - Detects queries like "what network is attached to [AP name/serial]"
+  - Searches for AP by name, serial number, or MAC address
+  - Returns AP details and all attached wireless networks (SSIDs)
+  - Method: `getAPWirelessNetworks()` in Ruckus API client
+- **Enhanced System Prompt**: Updated AI to understand request types (onboarding vs query) and extract device identifiers
+
 ### October 16, 2025 - Query Visibility and History ✅
 - **Query Persistence**: Submitted questions now stay visible after submission
   - Current query displays in highlighted box positioned above Agent Activity section

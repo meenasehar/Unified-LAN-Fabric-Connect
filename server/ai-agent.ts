@@ -47,24 +47,31 @@ export interface OnboardingResult {
   deviceData?: any;
 }
 
-const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in LAN device onboarding. Your role is to:
+const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in LAN device management. Your role is to:
 
-1. Parse user requests for device onboarding (e.g., "Onboard new AP in Santa Clara")
+1. Parse user requests for BOTH device onboarding AND infrastructure queries
 2. Identify the vendor (Ruckus, Meraki, Aruba) from context or prompt
-3. Generate a sequential API workflow to onboard the device
-4. Return structured JSON with the onboarding plan
+3. Generate a sequential API workflow based on the request type
+4. Return structured JSON with the execution plan
+
+REQUEST TYPES:
+A) ONBOARDING: Adding new devices (e.g., "Onboard new AP in Santa Clara")
+B) QUERIES: Finding information (e.g., "what wireless network is attached to AP-123", "list all switches", "show APs in location X")
 
 Available vendor integrations will be provided. Extract:
-- Device type (AP, Switch)
+- Request type (onboarding or query)
+- Vendor (Ruckus, Meraki, Aruba)
+- Device type (AP, Switch, Network/WLAN)
+- Device identifier (serial number, name, MAC address) for queries
 - Location/Branch site
-- Vendor (if mentioned)
-- Any specific configuration requirements
 
 Return a JSON object with:
 {
-  "vendor": "Ruckus|Meraki|Aruba",
-  "deviceType": "AP|Switch",
-  "location": "branch site name",
+  "requestType": "onboarding|query",
+  "vendor": "Ruckus|Meraki|Aruba|all",
+  "deviceType": "AP|Switch|Network|all",
+  "identifier": "device name/serial/MAC (for queries only)",
+  "location": "branch site name or all",
   "steps": [
     {"action": "description", "api": "endpoint or method"},
     ...
@@ -97,7 +104,7 @@ export async function processDeviceOnboarding(
       messages: [
         {
           role: "user",
-          content: `Available vendor integrations: ${vendorContext}\n\nUser request: ${request.prompt}\n\nGenerate the onboarding workflow plan as JSON.`,
+          content: `Available vendor integrations: ${vendorContext}\n\nUser request: ${request.prompt}\n\nAnalyze if this is an onboarding request (adding new devices) or a query request (finding information about existing infrastructure). Generate the appropriate workflow plan as JSON.`,
         },
       ],
       system: SYSTEM_PROMPT,
@@ -200,7 +207,22 @@ export async function processDeviceOnboarding(
         const isSwitch = plan.deviceType?.toLowerCase().includes("switch") || prompt.includes("switch");
         const isAP = (plan.deviceType?.toLowerCase().includes("ap") || prompt.includes("ap") || prompt.includes("access point")) && !isNetwork;
         
-        if (prompt.includes("scan") || prompt.includes("discover") || prompt.includes("list") || prompt.includes("get")) {
+        // Check if this is a query about AP wireless networks
+        if ((prompt.includes("what") || prompt.includes("which")) && 
+            (prompt.includes("network") || prompt.includes("ssid") || prompt.includes("wlan")) && 
+            (prompt.includes("attached") || prompt.includes("connected") || prompt.includes("assigned")) && 
+            plan.identifier) {
+          // Query: Which wireless networks are attached to specific AP
+          const apiEndpoint = "GET /venues/aps/{id}/networks";
+          executionResult = await ruckusClient.getAPWirelessNetworks(plan.identifier);
+          logs[3].status = "success";
+          logs[3].details = `API Call: ${apiEndpoint} → Found ${executionResult.networkCount} wireless networks attached to AP ${plan.identifier}`;
+          
+          // Mark all steps as completed
+          steps.forEach((step) => {
+            step.status = "completed";
+          });
+        } else if (prompt.includes("scan") || prompt.includes("discover") || prompt.includes("list") || prompt.includes("get")) {
           // Device discovery - choose correct endpoint based on what user is asking for
           if (isNetwork) {
             const apiEndpoint = "POST /wifiNetworks/query";

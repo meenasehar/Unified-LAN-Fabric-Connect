@@ -304,6 +304,70 @@ export class RuckusAPIClient {
       throw new Error(`Wireless network discovery failed: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
     }
   }
+
+  async getAPWirelessNetworks(apIdentifier: string): Promise<any> {
+    await this.ensureAuthenticated();
+
+    console.log(`🔍 Finding wireless networks for AP: ${apIdentifier}`);
+
+    try {
+      // Step 1: Find the AP by name or serial number
+      const apsResponse = await this.client.post('/venues/aps/query', {
+        page: 1,
+        limit: 200
+      });
+
+      const aps = apsResponse.data?.data || apsResponse.data || [];
+      const targetAp = aps.find((ap: any) => 
+        ap.name === apIdentifier || 
+        ap.serialNumber === apIdentifier ||
+        ap.macAddress === apIdentifier
+      );
+
+      if (!targetAp) {
+        throw new Error(`AP '${apIdentifier}' not found`);
+      }
+
+      console.log(`✅ Found AP: ${targetAp.name} (${targetAp.serialNumber})`);
+      console.log(`  AP Group ID: ${targetAp.apGroupId}`);
+      console.log(`  Venue ID: ${targetAp.venueId}`);
+
+      // Step 2: Get all wireless networks
+      const networksResponse = await this.client.post('/wifiNetworks/query', {});
+      
+      let allNetworks = networksResponse.data;
+      if (Array.isArray(networksResponse.data?.data)) {
+        allNetworks = networksResponse.data.data;
+      } else if (!Array.isArray(networksResponse.data)) {
+        allNetworks = [];
+      }
+
+      // Step 3: Filter networks that are assigned to this AP's group
+      const attachedNetworks = allNetworks.filter((network: any) => {
+        if (!network.venueApGroups || !Array.isArray(network.venueApGroups)) {
+          return false;
+        }
+        
+        return network.venueApGroups.some((group: any) => 
+          group.venueId === targetAp.venueId && 
+          (group.apGroupIds?.includes(targetAp.apGroupId) || group.isAllApGroups)
+        );
+      });
+
+      console.log(`📡 Found ${attachedNetworks.length} wireless networks attached to AP ${apIdentifier}`);
+
+      return {
+        ap: targetAp,
+        networks: attachedNetworks,
+        networkCount: attachedNetworks.length
+      };
+    } catch (error: any) {
+      const errorDetails = error.response?.data || error.message;
+      console.error('❌ Failed to get AP wireless networks:');
+      console.error('  Error:', errorDetails);
+      throw new Error(`Failed to get wireless networks for AP: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
+    }
+  }
 }
 
 export function createRuckusClient(): RuckusAPIClient {
