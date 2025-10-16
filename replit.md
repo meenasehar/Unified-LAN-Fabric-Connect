@@ -10,6 +10,29 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 16, 2025 - Enhanced AI Response UX & Partial Failure Handling ✅
+- **Summary + Detailed Analysis Split**: AI responses now provide both concise answers and comprehensive insights
+  - **Summary**: 1-2 sentence direct answer displayed prominently at top with primary border and Brain icon
+  - **Detailed Analysis**: Markdown-formatted comprehensive insights displayed at bottom with recommendations
+  - Claude generates both in single response using "SUMMARY:" and "ANALYSIS:" markers
+  - Frontend separates and displays each appropriately for optimal UX
+- **Robust Partial Failure Handling**: System gracefully handles API endpoint failures
+  - Continues analysis even when some API calls fail (e.g., missing client endpoint)
+  - Collects partial results from successful API calls
+  - Passes API status (completed/error with reasons) to Claude for context-aware analysis
+  - Claude acknowledges limitations and provides insights based on available data
+  - **Example**: `/venues/clients/query` endpoint 404 → still analyzes venues, APs, and events data
+- **Improved JSON Parsing**: Enhanced Claude response parsing to handle complex multi-line responses
+  - Sanitizes newlines in JSON string fields before parsing
+  - Brace-balancing extraction to isolate JSON from explanatory text
+  - Handles Claude's natural tendency to add context around structured responses
+- **UI Layout Optimization**: Clear visual hierarchy for AI responses
+  1. Current Query (with Processing badge)
+  2. AI Summary (prominent, primary-bordered card)
+  3. Agent Activity + API Timeline (side-by-side execution details)
+  4. Device Data (raw API results)
+  5. AI Analysis (detailed insights at bottom)
+
 ### October 16, 2025 - Conversational AI Troubleshooting System ✅
 - **Two-Phase Architecture**: Transformed from API executor to intelligent troubleshooting assistant
   - **Phase 1 - Data Collection**: Claude identifies which APIs to call, system executes

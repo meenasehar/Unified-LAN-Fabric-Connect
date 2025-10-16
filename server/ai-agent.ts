@@ -432,14 +432,22 @@ export async function processDeviceOnboarding(
           steps[currentStepIdx].status = "error";
           steps[currentStepIdx].errorReason = apiError.message;
         }
+        
+        // For partial results, still keep what we have
+        if (allResults.length > 0) {
+          executionResult = allResults.length === 1 ? allResults[0] : allResults;
+          logs[3].details = `Partial results: ${allResults.length} API call(s) succeeded, some failed`;
+        }
       }
     }
 
     // Step 5: AI Analysis Phase
     let aiAnalysis = "";
     let aiSummary = "";
+    const hasPartialResults = executionResult && allResults.length > 0;
+    const hasError = logs[3].details?.includes("Error");
     
-    if (executionResult && !logs[3].details?.includes("Error")) {
+    if (hasPartialResults || (!hasError && executionResult)) {
       const analysisLog: ActivityLog = {
         id: "5",
         action: "Analyze: Claude interpreting results",
@@ -453,21 +461,31 @@ export async function processDeviceOnboarding(
         console.log("\n🧠 Phase 2: Claude Analysis");
         console.log(`Sending ${Array.isArray(executionResult) ? executionResult.length : 1} result(s) to Claude for analysis`);
         
+        // Collect information about which API calls succeeded/failed
+        const apiStatus = plan.apiCalls.map((call: any, i: number) => {
+          const stepStatus = steps[i]?.status || 'unknown';
+          const errorReason = steps[i]?.errorReason || '';
+          return `${i + 1}. ${call.method} ${call.endpoint} - ${call.purpose} [${stepStatus}${errorReason ? ': ' + errorReason : ''}]`;
+        }).join('\n');
+        
         const analysisPrompt = `You are a network troubleshooting expert. The user asked: "${request.prompt}"
 
-I've executed the following API calls and retrieved data:
-${plan.apiCalls.map((call: any, i: number) => `${i + 1}. ${call.method} ${call.endpoint} - ${call.purpose}`).join('\n')}
+I've executed the following API calls:
+${apiStatus}
 
-Here are the API results:
+${hasPartialResults && hasError ? 'Note: Some API calls failed, but I have partial results from successful calls.' : ''}
+
+Here are the available API results:
 ${JSON.stringify(executionResult, null, 2)}
 
 Provide TWO responses:
 
-1. **SUMMARY** (1-2 sentences): A direct, concise answer to the user's question
+1. **SUMMARY** (1-2 sentences): A direct, concise answer to the user's question based on available data
 2. **DETAILED ANALYSIS** (markdown formatted): Comprehensive insights with:
    - What the data shows
    - Analysis and patterns
    - Recommendations or next steps
+   ${hasPartialResults && hasError ? '- Note any limitations due to missing data from failed API calls' : ''}
 
 Format your response as:
 SUMMARY: [your 1-2 sentence summary here]
@@ -475,7 +493,7 @@ SUMMARY: [your 1-2 sentence summary here]
 ANALYSIS:
 [your detailed markdown analysis here]
 
-Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights.`;
+Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. If some data is missing due to API failures, acknowledge it and work with what's available.`;
 
         const analysisResponse = await anthropic.messages.create({
           model: "claude-3-5-sonnet-20241022",
