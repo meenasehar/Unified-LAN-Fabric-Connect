@@ -213,10 +213,9 @@ export async function processDeviceOnboarding(
             logs[3].details = `API Call: ${apiEndpoint} → Discovered ${executionResult.length} Ruckus APs`;
           }
           
-          // Mark steps as completed - complete the API call step too
-          steps.forEach((step, idx) => {
-            if (idx < 3) step.status = "completed";
-            else if (idx === 3) step.status = "current";
+          // Mark all steps as completed since the main API call succeeded
+          steps.forEach((step) => {
+            step.status = "completed";
           });
         } else if (prompt.includes("onboard") || prompt.includes("add") || prompt.includes("provision")) {
           // Device onboarding
@@ -254,10 +253,9 @@ export async function processDeviceOnboarding(
           logs[3].status = "success";
           logs[3].details = `API Call: ${apiEndpoint} → Health check completed - ${devices.length} devices operational`;
           
-          // Mark all steps completed for health check
-          steps.forEach((step, idx) => {
-            if (idx < steps.length - 1) step.status = "completed";
-            else step.status = "current";
+          // Mark all steps as completed since operation succeeded
+          steps.forEach((step) => {
+            step.status = "completed";
           });
         } else {
           // Default: device discovery based on type
@@ -274,10 +272,9 @@ export async function processDeviceOnboarding(
           logs[3].status = "success";
           logs[3].details = `API Call: ${apiEndpoint} → Found ${executionResult.length} devices`;
           
-          // Mark steps as completed - complete the API call step too
-          steps.forEach((step, idx) => {
-            if (idx < 3) step.status = "completed";
-            else if (idx === 3) step.status = "current";
+          // Mark all steps as completed since operation succeeded
+          steps.forEach((step) => {
+            step.status = "completed";
           });
         }
       } catch (apiError: any) {
