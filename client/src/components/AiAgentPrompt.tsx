@@ -3,20 +3,22 @@ import { Sparkles, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 interface AiAgentPromptProps {
   onSubmit: (prompt: string) => Promise<void>;
   isProcessing: boolean;
+  currentQuery?: string;
 }
 
-export function AiAgentPrompt({ onSubmit, isProcessing }: AiAgentPromptProps) {
+export function AiAgentPrompt({ onSubmit, isProcessing, currentQuery }: AiAgentPromptProps) {
   const [prompt, setPrompt] = useState("");
 
   const handleSubmit = async () => {
     if (!prompt.trim() || isProcessing) return;
     const currentPrompt = prompt;
-    setPrompt("");
     await onSubmit(currentPrompt);
+    setPrompt("");
   };
 
   const suggestions = [
@@ -32,6 +34,19 @@ export function AiAgentPrompt({ onSubmit, isProcessing }: AiAgentPromptProps) {
         <h3 className="text-lg font-semibold">AI Agent</h3>
       </div>
       <div className="space-y-4">
+        {currentQuery && (
+          <div className="p-4 rounded-md bg-muted" data-testid="current-query-display">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1">
+                <div className="text-xs text-muted-foreground mb-1">Current Query</div>
+                <div className="text-sm">{currentQuery}</div>
+              </div>
+              {isProcessing && (
+                <Badge variant="secondary" className="text-xs">Processing...</Badge>
+              )}
+            </div>
+          </div>
+        )}
         <div className="relative">
           <Textarea
             placeholder="Ask the AI agent to onboard devices, scan infrastructure, or check status..."

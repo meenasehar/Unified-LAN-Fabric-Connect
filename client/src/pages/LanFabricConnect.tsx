@@ -12,6 +12,7 @@ import { AiAgentPrompt } from "@/components/AiAgentPrompt";
 import { AgentActivityLog } from "@/components/AgentActivityLog";
 import { ApiExecutionTimeline } from "@/components/ApiExecutionTimeline";
 import { DeviceDataDisplay } from "@/components/DeviceDataDisplay";
+import { QueryHistory } from "@/components/QueryHistory";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -169,17 +170,43 @@ export default function LanFabricConnect() {
   const [aiSteps, setAiSteps] = useState<any[]>([]);
   const [deviceData, setDeviceData] = useState<any>(null);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
+  const [currentQuery, setCurrentQuery] = useState<string>("");
+  const [queryHistory, setQueryHistory] = useState<Array<{
+    id: string;
+    query: string;
+    timestamp: Date;
+    logs: any[];
+    steps: any[];
+    deviceData: any;
+  }>>([]);
 
   const handleAiSubmit = async (prompt: string) => {
     setIsAiProcessing(true);
+    setCurrentQuery(prompt);
     console.log("Submitting AI prompt:", prompt);
     try {
       const res = await apiRequest("POST", "/api/ai-agent/onboard", { prompt });
       const response = await res.json();
       console.log("AI response received:", response);
-      setAiLogs(response.logs || []);
-      setAiSteps(response.steps || []);
-      setDeviceData(response.deviceData || null);
+      
+      const logs = response.logs || [];
+      const steps = response.steps || [];
+      const deviceData = response.deviceData || null;
+      
+      setAiLogs(logs);
+      setAiSteps(steps);
+      setDeviceData(deviceData);
+      
+      // Add to history
+      setQueryHistory(prev => [{
+        id: Date.now().toString(),
+        query: prompt,
+        timestamp: new Date(),
+        logs,
+        steps,
+        deviceData
+      }, ...prev]);
+      
       toast({
         title: response.success ? "Success" : "Error",
         description: response.message || "Onboarding request processed",
@@ -196,6 +223,17 @@ export default function LanFabricConnect() {
       console.log("Setting isAiProcessing to false");
       setIsAiProcessing(false);
     }
+  };
+
+  const handleSelectHistory = (item: typeof queryHistory[0]) => {
+    setCurrentQuery(item.query);
+    setAiLogs(item.logs);
+    setAiSteps(item.steps);
+    setDeviceData(item.deviceData);
+    toast({
+      title: "History loaded",
+      description: "Previous query results restored",
+    });
   };
 
   const { data: integrations = [], isLoading } = useQuery<VendorIntegration[]>({
@@ -373,7 +411,11 @@ export default function LanFabricConnect() {
             </p>
           </div>
 
-          <AiAgentPrompt onSubmit={handleAiSubmit} isProcessing={isAiProcessing} />
+          <AiAgentPrompt 
+            onSubmit={handleAiSubmit} 
+            isProcessing={isAiProcessing}
+            currentQuery={currentQuery}
+          />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <AgentActivityLog logs={aiLogs} />
@@ -381,6 +423,11 @@ export default function LanFabricConnect() {
           </div>
 
           <DeviceDataDisplay deviceData={deviceData} />
+
+          <QueryHistory 
+            history={queryHistory}
+            onSelectHistory={handleSelectHistory}
+          />
 
           <Card>
             <CardHeader>

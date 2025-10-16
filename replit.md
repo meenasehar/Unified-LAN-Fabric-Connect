@@ -10,6 +10,19 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 16, 2025 - Query Visibility and History ✅
+- **Query Persistence**: Submitted questions now stay visible after submission
+  - Current query displays in highlighted box above input field
+  - Shows "Processing..." badge during AI execution
+  - Updates when new query submitted or history item selected
+- **Query History**: Complete history of all queries and results
+  - Displays all past queries with timestamps (e.g., "2 minutes ago")
+  - Shows result count, step count, and error status for each query
+  - Click any history item to instantly restore that query and its complete results
+  - History includes: query text, logs, steps, and device data
+  - Most recent queries appear first
+- **Improved UX**: No more disappearing questions, easy result comparison
+
 ### October 16, 2025 - Wireless Networks Discovery Working ✅
 - **Network vs AP Distinction**: Fixed detection logic to properly distinguish wireless networks from access points
   - Queries containing "network", "ssid", or "wlan" now route to `POST /wifiNetworks/query` (wireless networks endpoint)
