@@ -10,32 +10,31 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### October 16, 2025 - Dynamic API Execution with LLM ✅
-- **Truly Agentic System**: AI agent now dynamically constructs API calls instead of using hardcoded patterns
-  - Claude analyzes natural language questions
-  - Consults Ruckus API documentation (stored in codebase)
-  - Returns exact API specifications (method, endpoint, payload, path params)
-  - System executes API calls dynamically based on Claude's instructions
+### October 16, 2025 - Conversational AI Troubleshooting System ✅
+- **Two-Phase Architecture**: Transformed from API executor to intelligent troubleshooting assistant
+  - **Phase 1 - Data Collection**: Claude identifies which APIs to call, system executes
+  - **Phase 2 - AI Analysis (NEW)**: Claude analyzes API results and provides natural language insights
 - **How It Works**:
   1. User asks question in natural language
-  2. Claude receives API documentation in system prompt
-  3. Claude analyzes question and returns JSON with API specification
-  4. Dynamic executor (`executeDynamicAPI()`) makes the exact API call
-  5. Results are intelligently processed and filtered
-- **Benefits**:
-  - No hardcoded patterns or if/else logic
-  - Can handle novel queries without code changes
-  - Claude decides which APIs to call based on question
-  - Supports multi-step API workflows (e.g., find AP, then get its networks)
-  - Works with any Ruckus Cloud API endpoint from documentation
-- **API Documentation**: Comprehensive Ruckus Cloud API docs in `server/ruckus-api-docs.ts`
-  - APs, Switches, Wireless Networks, Venues, Events
-  - **Client Management**: Wireless clients (`/venues/clients/query`) and Switch clients (`/venues/switches/clients/query`)
-  - Query patterns for filtering by switch, AP, SSID, port
-- **Intelligent Result Processing**: System detects query type and applies appropriate filtering
-  - AP wireless networks: Filters networks by AP's venue/group
-  - Venue queries: Filters venues to only those with APs/switches
-  - Client display: Automatically shows table format for client data
+  2. **Phase 1**: Claude identifies needed APIs → System executes → Collects raw data
+  3. **Phase 2**: System sends raw data back to Claude → Claude analyzes → Returns insights
+  4. User sees both raw data AND conversational analysis with recommendations
+- **Conversational Capabilities**:
+  - Root cause analysis ("Why is AP down?")
+  - Predictive insights ("Which devices will fail soon?")
+  - Capacity planning ("Are we approaching capacity?")
+  - Health monitoring with explanations
+  - Natural language troubleshooting dialogues
+- **Frontend Enhancements**:
+  - New `AiAnalysisDisplay` component with markdown rendering
+  - Displays Claude's analysis prominently above raw data
+  - Formatted insights with recommendations and next steps
+  - Analysis included in query history for reference
+- **Technical Implementation**:
+  - Added `analysis` field to API response structure
+  - Second Claude API call analyzes results (max 2000 tokens)
+  - React-markdown for rich formatting of insights
+  - Filtering logic for AP networks, venues, and clients
 
 ### October 16, 2025 - Query Visibility and History ✅
 - **Query Persistence**: Submitted questions now stay visible after submission
