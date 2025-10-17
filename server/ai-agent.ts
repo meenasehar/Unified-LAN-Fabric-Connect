@@ -1,12 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createRuckusClient, RuckusAPIClient } from "./ruckus-api";
 import { RUCKUS_API_DOCUMENTATION } from "./ruckus-api-docs";
+import { MerakiAPIClient } from "./meraki-api";
+import { merakiApiDocumentation } from "./meraki-api-docs";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
 let ruckusClient: RuckusAPIClient | null = null;
+let merakiClient: MerakiAPIClient | null = null;
 
 try {
   if (process.env.RUCKUS_CLIENT_ID && process.env.RUCKUS_API_KEY && process.env.RUCKUS_CONTROLLER_URL && process.env.RUCKUS_TENANT_ID) {
@@ -15,6 +18,17 @@ try {
   }
 } catch (error) {
   console.warn("⚠️ Ruckus API client not available:", error);
+}
+
+try {
+  if (process.env.MERAKI_API_KEY) {
+    merakiClient = new MerakiAPIClient({
+      apiKey: process.env.MERAKI_API_KEY,
+    });
+    console.log("✅ Meraki API client initialized");
+  }
+} catch (error) {
+  console.warn("⚠️ Meraki API client not available:", error);
 }
 
 export interface DeviceOnboardingRequest {
@@ -50,20 +64,28 @@ export interface OnboardingResult {
   summary?: string; // Short, concise answer to the user's question
 }
 
-const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in LAN device management. Your role is to dynamically construct API calls based on user requests.
+const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in multi-vendor LAN device management. Your role is to dynamically construct API calls based on user requests.
 
-You have access to the complete Ruckus Cloud API documentation below. Analyze the user's question and determine the exact API call(s) needed.
+You have access to API documentation for multiple vendors. Analyze the user's question to determine which vendor they're referring to, then use the appropriate API documentation.
+
+## RUCKUS CLOUD API DOCUMENTATION
 
 ${RUCKUS_API_DOCUMENTATION}
 
+## MERAKI DASHBOARD API DOCUMENTATION
+
+${merakiApiDocumentation}
+
 INSTRUCTIONS:
 1. Analyze the user's natural language request
-2. Identify what information they're seeking or action they want to perform
-3. Consult the API documentation above
-4. Return the EXACT API specification needed to fulfill the request
+2. Determine which vendor the request is for (Ruckus, Meraki, or infer from context)
+3. Identify what information they're seeking or action they want to perform
+4. Consult the appropriate API documentation above
+5. Return the EXACT API specification needed to fulfill the request
 
 Return a JSON object with:
 {
+  "vendor": "Ruckus|Meraki",
   "requestType": "query|onboarding|action",
   "description": "Brief description of what this will do",
   "apiCalls": [
@@ -78,10 +100,11 @@ Return a JSON object with:
   "resultProcessing": "How to process/filter the results (if needed)"
 }
 
-EXAMPLES:
+EXAMPLES (RUCKUS):
 
-User: "list all access points"
+User: "list all access points in ruckus"
 → {
+  "vendor": "Ruckus",
   "requestType": "query",
   "description": "Retrieve all access points",
   "apiCalls": [
@@ -90,6 +113,38 @@ User: "list all access points"
       "endpoint": "/venues/aps/query",
       "payload": {},
       "purpose": "Query all APs in the system"
+    }
+  ]
+}
+
+EXAMPLES (MERAKI):
+
+User: "show meraki organizations"
+→ {
+  "vendor": "Meraki",
+  "requestType": "query",
+  "description": "List all Meraki organizations",
+  "apiCalls": [
+    {
+      "method": "GET",
+      "endpoint": "/organizations",
+      "payload": {},
+      "purpose": "Get all organizations accessible by API key"
+    }
+  ]
+}
+
+User: "list devices in meraki network N_123456"
+→ {
+  "vendor": "Meraki",
+  "requestType": "query",
+  "description": "Get devices in network N_123456",
+  "apiCalls": [
+    {
+      "method": "GET",
+      "endpoint": "/networks/N_123456/devices",
+      "payload": {},
+      "purpose": "List all devices in the specified network"
     }
   ]
 }
@@ -312,7 +367,10 @@ export async function processDeviceOnboarding(
     const allResults: any[] = [];
     
     // Execute API calls dynamically using Claude's specifications
-    if (ruckusClient) {
+    const vendor = plan.vendor || 'Ruckus';
+    const apiClient = vendor === 'Meraki' ? merakiClient : ruckusClient;
+    
+    if (apiClient) {
       try {
         // Execute each API call specified by Claude
         for (let i = 0; i < plan.apiCalls.length; i++) {
@@ -327,7 +385,11 @@ export async function processDeviceOnboarding(
           }
           
           // Execute the API call dynamically
-          const result = await ruckusClient.executeDynamicAPI(apiCall);
+          const result = await apiClient.executeDynamicAPI(
+            apiCall.method,
+            apiCall.endpoint,
+            apiCall.payload
+          );
           allResults.push(result);
           
           // Mark step as completed

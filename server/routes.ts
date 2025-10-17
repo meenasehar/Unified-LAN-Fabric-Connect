@@ -62,6 +62,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      if (process.env.MERAKI_API_KEY) {
+        vendorList.push({
+          name: "Meraki",
+          endpoint: "https://api.meraki.com/api/v1",
+        });
+      }
+      
       const result = await processDeviceOnboarding({
         prompt,
         vendorIntegrations: vendorList,
