@@ -2,13 +2,35 @@
 
 ## Overview
 
-This project is an enterprise network management platform that integrates Palo Alto Networks' Strata Cloud Manager with AI-powered LAN device onboarding. Its primary purpose is to enable zero-touch provisioning of network infrastructure (switches, access points) across multiple branch locations. The platform uses agentic AI to automatically detect, identify, and integrate devices from various vendors (with a focus on Ruckus) into the SD-WAN ecosystem. It provides real-time network topology visibility, device health monitoring, automated API workflow execution, and degraded experience detection in distributed enterprise environments.
+This project is an enterprise network management platform that integrates Palo Alto Networks' Strata Cloud Manager with AI-powered multi-vendor LAN device management. Its primary purpose is to enable zero-touch provisioning of network infrastructure (switches, access points) across multiple branch locations. The platform uses agentic AI to automatically detect, identify, and integrate devices from various vendors (Ruckus, Meraki, Aruba) into the SD-WAN ecosystem. It provides real-time network topology visibility, device health monitoring, automated API workflow execution, and degraded experience detection in distributed enterprise environments.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
+
+### October 17, 2025 - Meraki API Integration ✅
+- **Multi-Vendor Support Expansion**: Added Cisco Meraki Dashboard API integration
+  - Created `MerakiAPIClient` class with authentication using X-Cisco-Meraki-API-Key header
+  - Implemented core endpoints: organizations, networks, devices, clients, wireless SSIDs
+  - Dynamic API execution support for GET/POST/PUT/DELETE/PATCH methods
+  - Comprehensive error handling with detailed error messages
+- **AI Agent Enhancement**: Updated Claude system prompt to support multi-vendor queries
+  - AI now detects vendor from user query ("show meraki organizations" vs "list ruckus APs")
+  - Added `vendor` field to API plan structure (Ruckus/Meraki)
+  - Routing logic automatically selects appropriate API client based on vendor
+  - Complete Meraki API documentation integrated into Claude's context
+- **Meraki API Documentation**: Created comprehensive reference guide
+  - Organization, network, and device management endpoints
+  - Client querying at network and device level
+  - Wireless SSID configuration endpoints
+  - Product types: appliance (MX), switch (MS), wireless (MR), camera (MV)
+  - Rate limiting: 10 calls/second per organization
+- **Secure Configuration**: Meraki API key stored in Replit Secrets
+  - Auto-detected and initialized on startup
+  - Added to vendor list for AI agent context
+  - Endpoint: https://api.meraki.com/api/v1
 
 ### October 16, 2025 - Fixed AI Analysis for Filtered Results ✅
 - **Root Cause**: Backend filtered results but didn't tell Claude filtering was applied
