@@ -241,6 +241,9 @@ export async function processDeviceOnboarding(
                     // Remove multi-line comments: /* comment */
                     jsonStr = jsonStr.replace(/\/\*[\s\S]*?\*\//g, '');
                     
+                    // Remove JavaScript/Python-style line continuations: \ followed by newline
+                    jsonStr = jsonStr.replace(/\\\s*\n\s*/g, ' ');
+                    
                     // Clean up control characters in JSON strings
                     // This handles cases where Claude includes literal newlines in string values
                     jsonStr = jsonStr.replace(/"([^"\\]*(\\.[^"\\]*)*)"/g, (match) => {
