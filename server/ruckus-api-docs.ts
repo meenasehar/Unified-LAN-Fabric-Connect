@@ -144,6 +144,32 @@ Authentication: OAuth 2.0 Bearer Token
 - Endpoint: PATCH /venues/{venueId}/aps/{serialNumber}/clients/{macAddress}
 - Used to block specific clients
 
+## Network Management
+
+### Create Wireless Network
+- Endpoint: POST /wifiNetworks
+- **IMPORTANT**: Must include "type" field at root level indicating authentication type
+- Payload structure:
+{
+  "type": "{{authenticationType}}",  // REQUIRED: "DPSK", "PSK", "OPEN", "ENTERPRISE", etc.
+  "name": "{{networkName}}",
+  "ssid": "{{ssidName}}",
+  "vlan": {{vlanId}},
+  "enabled": true,
+  "broadcastSsid": true,
+  // Additional fields based on type:
+  // For PSK: include "passphrase"
+  // For DPSK: include "dpskEnabled": true
+  // For OPEN: minimal fields needed
+  // For ENTERPRISE: include radius configuration
+}
+
+### Common Network Types:
+- **DPSK** (Dynamic Pre-Shared Key): For corporate networks with unique per-user keys
+- **PSK** (Pre-Shared Key): For standard WPA2/WPA3 with shared passphrase  
+- **OPEN**: For open/guest networks (often with captive portal)
+- **ENTERPRISE**: For 802.1X/RADIUS authentication
+
 ## Query Construction Guidelines
 
 1. **Listing/Discovery Queries**: Use POST endpoints with empty payload {}
