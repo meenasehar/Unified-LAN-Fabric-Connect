@@ -234,6 +234,13 @@ export async function processDeviceOnboarding(
                   braceCount--;
                   if (braceCount === 0) {
                     let jsonStr = responseText.substring(firstBrace, i + 1);
+                    
+                    // Strip JavaScript-style comments from JSON (Claude sometimes adds them)
+                    // Remove single-line comments: // comment
+                    jsonStr = jsonStr.replace(/\/\/[^\n]*/g, '');
+                    // Remove multi-line comments: /* comment */
+                    jsonStr = jsonStr.replace(/\/\*[\s\S]*?\*\//g, '');
+                    
                     // Clean up control characters in JSON strings
                     // This handles cases where Claude includes literal newlines in string values
                     jsonStr = jsonStr.replace(/"([^"\\]*(\\.[^"\\]*)*)"/g, (match) => {
