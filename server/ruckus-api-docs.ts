@@ -99,20 +99,20 @@ Authentication: OAuth 2.0 Bearer Token
 
 ## Client Management
 
-### List All Clients (Wireless)
-- Endpoint: POST /venues/clients/query
+### List All Wireless Clients (Connected to APs)
+- Endpoint: POST /venues/aps/clients/query
 - Payload: {} (empty for all wireless clients)
-- Returns: Array of client objects with macAddress, ipAddress, username, ssid, apSerial, manufacturer, vlan, rssi
+- Returns: Array of client objects with macAddress, ipAddress, username, ssid, apSerial, apName, venueName, manufacturer, vlan, rssi
 
 ### List Clients Connected to Specific AP
-- Endpoint: POST /venues/clients/query
+- Endpoint: POST /venues/aps/clients/query
 - Payload:
 {
   "filters": {"apSerial": ["{{apSerialNumber}}"]}
 }
 
 ### List Clients on Specific SSID
-- Endpoint: POST /venues/clients/query
+- Endpoint: POST /venues/aps/clients/query
 - Payload:
 {
   "filters": {"ssid": ["{{ssidName}}"]}
@@ -172,17 +172,17 @@ Authentication: OAuth 2.0 Bearer Token
 → POST /wifiNetworks/query with payload: {}
 
 **"List all clients"** or **"Show connected clients"**
-→ POST /venues/clients/query with payload: {} (for wireless clients)
+→ POST /venues/aps/clients/query with payload: {} (for wireless clients)
 → POST /venues/switches/clients/query with payload: {} (for wired/switch clients)
 
 **"What clients are connected to switch X"**
 → POST /venues/switches/clients/query with payload: {"filters": {"switchSerial": ["X"]}}
 
-**"Show clients on AP Y"**
-→ POST /venues/clients/query with payload: {"filters": {"apSerial": ["Y"]}}
+**"Show clients on AP Y"** or **"Clients connected to access point Y"**
+→ POST /venues/aps/clients/query with payload: {"filters": {"apSerial": ["Y"]}}
 
-**"List clients on SSID Z"**
-→ POST /venues/clients/query with payload: {"filters": {"ssid": ["Z"]}}
+**"List clients on SSID Z"** or **"Who is connected to wireless network Z"**
+→ POST /venues/aps/clients/query with payload: {"filters": {"ssid": ["Z"]}}
 
 **"Show switches"**
 → POST /venues/switches/query with payload: {}
