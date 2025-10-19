@@ -148,27 +148,31 @@ Authentication: OAuth 2.0 Bearer Token
 
 ### Create Wireless Network
 - Endpoint: POST /wifiNetworks
-- **IMPORTANT**: Must include "type" field at root level indicating authentication type
+- **CRITICAL**: Must include "type" field at root level indicating authentication type
+- **IMPORTANT**: Type values are case-sensitive and MUST be lowercase
+- **Valid type values**: "dpsk", "psk", "open", "guest", "aaa", "hotspot20"
 - Payload structure:
 {
-  "type": "{{authenticationType}}",  // REQUIRED: "DPSK", "PSK", "OPEN", "ENTERPRISE", etc.
+  "type": "{{authenticationType}}",  // REQUIRED lowercase value: "dpsk", "psk", "open", "guest", "aaa", or "hotspot20"
   "name": "{{networkName}}",
   "ssid": "{{ssidName}}",
   "vlan": {{vlanId}},
   "enabled": true,
   "broadcastSsid": true,
   // Additional fields based on type:
-  // For PSK: include "passphrase"
-  // For DPSK: include "dpskEnabled": true
-  // For OPEN: minimal fields needed
-  // For ENTERPRISE: include radius configuration
+  // For "psk": include "passphrase"
+  // For "dpsk": include "dpskEnabled": true
+  // For "open" or "guest": minimal fields needed
+  // For "aaa": include radius configuration
 }
 
-### Common Network Types:
-- **DPSK** (Dynamic Pre-Shared Key): For corporate networks with unique per-user keys
-- **PSK** (Pre-Shared Key): For standard WPA2/WPA3 with shared passphrase  
-- **OPEN**: For open/guest networks (often with captive portal)
-- **ENTERPRISE**: For 802.1X/RADIUS authentication
+### Common Network Types (type field must be lowercase):
+- **dpsk** (Dynamic Pre-Shared Key): For corporate networks with unique per-user keys. Set "dpskEnabled": true
+- **psk** (Pre-Shared Key): For standard WPA2/WPA3 with shared passphrase. Include "passphrase" field
+- **open**: For open networks without authentication
+- **guest**: For guest networks (often with captive portal)
+- **aaa**: For 802.1X/RADIUS authentication
+- **hotspot20**: For Hotspot 2.0/Passpoint networks
 
 ## Query Construction Guidelines
 
