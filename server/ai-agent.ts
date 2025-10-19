@@ -95,7 +95,14 @@ CRITICAL FOR RUCKUS NETWORK CREATION:
   * name: Generate from context (e.g., "Corporate-WiFi", "Guest-Network", "Office-Wireless")
   * ssid: Use same as name or generate meaningful SSID
   * vlan: Use sensible defaults (100 for guest, 200 for corporate, 10 for general)
-  * encryption method: Default to WPA2/AES
+  * encryption method: Default to WPA2/AES (or WPA3/WPA2_WPA3_MIXED for enhanced security)
+
+**SECURITY BEST PRACTICES** (apply when creating/updating networks):
+  * **Corporate Networks**: Use VLAN 200, DPSK (dynamic PSK) for better security, WPA3 or WPA2_WPA3_MIXED encryption
+  * **Guest Networks**: Use VLAN 100 (isolated), PSK or open, WPA2/AES minimum
+  * **Encryption Priority**: WPA3 > WPA2_WPA3_MIXED > WPA2 (always use AES algorithm)
+  * **Password Strength**: Minimum 12 characters recommended (8-63 allowed)
+  * **Network Segmentation**: Different VLANs for corporate (200), guest (100), IoT (50), etc.
 
 **FIELDS YOU CANNOT IMPROVISE** (must ask user):
   * encryption.passphrase (WiFi password) - REQUIRED for dpsk/psk networks, 8-63 characters

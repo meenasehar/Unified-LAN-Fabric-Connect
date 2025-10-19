@@ -146,6 +146,38 @@ Authentication: OAuth 2.0 Bearer Token
 
 ## Network Management
 
+### Update WiFi Network
+- Endpoint: PATCH /wifiNetworks/{id}
+- Used to modify existing network configuration
+- **Required Path Parameter**: id (network ID from query results)
+- **Payload**: Include only the fields you want to update
+- **Common Updates**: 
+  - VLAN assignment: {"vlan": 200}
+  - Security settings: {"wlan": {"encryption": {"method": "WPA3"}}}
+  - Enable/disable: {"enabled": true/false}
+  - SSID broadcast: {"broadcastSsid": true/false}
+
+**Example - Update VLAN:**
+PATCH /wifiNetworks/5a2f9b8c-1234-5678-90ab-cdef12345678
+Payload: {"vlan": 200}
+
+**Example - Upgrade Security to WPA3:**
+PATCH /wifiNetworks/5a2f9b8c-1234-5678-90ab-cdef12345678
+Payload: {
+  "wlan": {
+    "encryption": {
+      "method": "WPA3",
+      "algorithm": "AES"
+    }
+  }
+}
+
+### Delete WiFi Network
+- Endpoint: DELETE /wifiNetworks/{id}
+- **Required Path Parameter**: id (network ID)
+- No payload required
+- Use with caution - permanently removes the network
+
 ### Create Wireless Network
 - Endpoint: POST /wifiNetworks
 - **CRITICAL**: Type values are case-sensitive and MUST be lowercase
