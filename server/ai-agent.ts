@@ -464,6 +464,84 @@ export async function processDeviceOnboarding(
       throw new Error("AI agent failed to generate valid API specification");
     }
 
+    // BACKEND VALIDATION: Check for missing required fields in network creation
+    for (const apiCall of plan.apiCalls) {
+      if (apiCall.method === 'POST' && apiCall.endpoint === '/wifiNetworks') {
+        const payload = apiCall.payload || {};
+        const missingFields: any[] = [];
+        
+        // Check for required fields
+        if (!payload.name) {
+          missingFields.push({
+            field: "name",
+            description: "Network name",
+            required: true
+          });
+        }
+        if (!payload.ssid) {
+          missingFields.push({
+            field: "ssid",
+            description: "Network SSID (broadcast name)",
+            required: true
+          });
+        }
+        if (!payload.vlan && payload.vlan !== 0) {
+          missingFields.push({
+            field: "vlan",
+            description: "VLAN ID for network segmentation",
+            required: true
+          });
+        }
+        
+        // Check for security-specific required fields
+        const securityType = payload.type?.toLowerCase();
+        if (securityType === 'dpsk' || securityType === 'psk') {
+          if (!payload.wlan || !payload.wlan.encryption) {
+            missingFields.push({
+              field: "wlan.encryption",
+              description: "Encryption configuration (WPA2/AES)",
+              required: true
+            });
+          }
+          if (!payload.encryption || !payload.encryption.passphrase) {
+            missingFields.push({
+              field: "passphrase",
+              description: "WiFi password (8-63 characters) - required for DPSK/PSK security",
+              required: true
+            });
+          }
+        }
+        
+        // If missing fields, return needs_information
+        if (missingFields.length > 0) {
+          console.log("🛑 Backend validation failed - missing required fields:", missingFields.map(f => f.field).join(', '));
+          
+          logs[0].status = "success";
+          logs[0].details = "Analyzed request - missing required information";
+          
+          logs.push({
+            id: "2",
+            action: "Validation: Missing required fields",
+            status: "pending",
+            timestamp: new Date().toISOString(),
+            details: `Need: ${missingFields.map(f => f.field).join(', ')}`,
+          });
+
+          const networkName = payload.name || payload.ssid || "the network";
+          return {
+            steps: [],
+            logs,
+            success: false,
+            message: "needs_information",
+            summary: `To create ${networkName}, I need the WiFi password (8-63 characters).`,
+            analysis: `**Missing Required Information:**\n\n${missingFields.map((info: any) => 
+                `- **${info.field}**: ${info.description}${info.required ? ' (required)' : ''}`
+              ).join('\n')}\n\nPlease provide the missing information to create this network.`,
+          };
+        }
+      }
+    }
+
     logs[0].status = "success";
     logs[0].details = `Analyzed: ${plan.description || request.prompt}`;
 
