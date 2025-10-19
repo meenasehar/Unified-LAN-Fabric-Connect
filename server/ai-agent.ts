@@ -80,10 +80,11 @@ INSTRUCTIONS:
 1. Analyze the user's natural language request
 2. Determine which vendor the request is for (Ruckus, Meraki, or infer from context)
 3. **STOP AND CHECK**: Does the user's request require creating/modifying resources?
-4. **CRITICAL RULE - IMPROVISE FIELDS**: You are SMART and CREATIVE - generate meaningful defaults for ALL fields except passwords
-5. **ONLY ASK FOR PASSWORDS**: Never ask for names, SSIDs, or VLANs - generate them intelligently from context
-6. **IF PASSWORD PROVIDED**: Immediately proceed with API call using improvised names/SSIDs/VLANs
-7. **IF PASSWORD MISSING (dpsk/psk only)**: Only then return requestType="needs_information"
+4. **DUPLICATE CHECK FOR NETWORK CREATION**: If creating a wireless network, ALWAYS query existing networks FIRST
+5. **CRITICAL RULE - IMPROVISE FIELDS**: You are SMART and CREATIVE - generate meaningful defaults for ALL fields except passwords
+6. **ONLY ASK FOR PASSWORDS**: Never ask for names, SSIDs, or VLANs - generate them intelligently from context
+7. **IF PASSWORD PROVIDED**: First check for duplicates, then proceed with API call using improvised names/SSIDs/VLANs
+8. **IF PASSWORD MISSING (dpsk/psk only)**: Only then return requestType="needs_information"
 
 CRITICAL FOR RUCKUS NETWORK CREATION:
 - When creating Ruckus wireless networks (POST /wifiNetworks), the "type" field MUST be lowercase
@@ -315,8 +316,14 @@ User: "create corporate wifi on vlan 200 with password Test123!"
 → {
   "vendor": "Ruckus",
   "requestType": "onboarding",
-  "description": "Create corporate DPSK network with improvised naming",
+  "description": "Check for duplicates then create corporate DPSK network",
   "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/wifiNetworks/query",
+      "payload": {},
+      "purpose": "Query existing networks to check for duplicate names"
+    },
     {
       "method": "POST",
       "endpoint": "/wifiNetworks",
@@ -340,9 +347,10 @@ User: "create corporate wifi on vlan 200 with password Test123!"
           "passphrase": "Test123!"
         }
       },
-      "purpose": "Create corporate network with AI-generated name"
+      "purpose": "Create corporate network with unique name (will be adjusted if duplicate found)"
     }
-  ]
+  ],
+  "resultProcessing": "If network name already exists, append number (e.g., Corporate-WiFi-2, Corporate-WiFi-3) to make it unique"
 }
 
 IMPORTANT:
@@ -612,6 +620,50 @@ export async function processDeviceOnboarding(
           // Mark current step as in progress
           if (steps[i]) {
             steps[i].status = "current";
+          }
+          
+          // DUPLICATE CHECK: If this is a network creation call and we have previous query results
+          if (apiCall.method === 'POST' && 
+              apiCall.endpoint === '/wifiNetworks' && 
+              allResults.length > 0 &&
+              plan.apiCalls[i - 1]?.endpoint === '/wifiNetworks/query') {
+            
+            console.log('🔍 Checking for duplicate network names...');
+            const existingNetworks = allResults[i - 1]?.data || allResults[i - 1] || [];
+            const proposedName = apiCall.payload?.name;
+            
+            if (proposedName && Array.isArray(existingNetworks)) {
+              const existingNames = existingNetworks.map((net: any) => net.name).filter(Boolean);
+              console.log(`   Existing networks: ${existingNames.join(', ')}`);
+              
+              // Check if proposed name already exists
+              let finalName = proposedName;
+              let counter = 2;
+              
+              while (existingNames.includes(finalName)) {
+                finalName = `${proposedName}-${counter}`;
+                counter++;
+              }
+              
+              if (finalName !== proposedName) {
+                console.log(`   ⚠️  Network "${proposedName}" already exists!`);
+                console.log(`   ✅ Using unique name: "${finalName}"`);
+                
+                // Update the payload with unique name
+                apiCall.payload.name = finalName;
+                apiCall.payload.ssid = finalName;
+                if (apiCall.payload.wlan) {
+                  apiCall.payload.wlan.ssid = finalName;
+                }
+                
+                // Update the step label
+                if (steps[i]) {
+                  steps[i].label = `${steps[i].label} (renamed to ${finalName})`;
+                }
+              } else {
+                console.log(`   ✅ Network name "${proposedName}" is unique`);
+              }
+            }
           }
           
           // Execute the API call dynamically
