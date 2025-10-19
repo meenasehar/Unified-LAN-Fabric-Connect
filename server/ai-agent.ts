@@ -385,11 +385,7 @@ export async function processDeviceOnboarding(
           }
           
           // Execute the API call dynamically
-          const result = await apiClient.executeDynamicAPI(
-            apiCall.method,
-            apiCall.endpoint,
-            apiCall.payload
-          );
+          const result = await apiClient.executeDynamicAPI(apiCall);
           allResults.push(result);
           
           // Mark step as completed

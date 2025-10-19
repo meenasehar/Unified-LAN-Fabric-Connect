@@ -100,42 +100,56 @@ export class MerakiAPIClient {
     }
   }
 
-  async executeDynamicAPI(method: string, endpoint: string, payload?: any): Promise<any> {
+  async executeDynamicAPI(apiSpec: {
+    method: string;
+    endpoint: string;
+    pathParams?: Record<string, string>;
+    payload?: any;
+  }): Promise<any> {
     try {
-      console.log(`🔧 Dynamic Meraki API Call: ${method} ${endpoint}`);
-      if (payload) {
-        console.log('  Payload:', JSON.stringify(payload, null, 2));
+      let endpoint = apiSpec.endpoint;
+      
+      // Replace path parameters if provided
+      if (apiSpec.pathParams) {
+        Object.entries(apiSpec.pathParams).forEach(([key, value]) => {
+          endpoint = endpoint.replace(`{${key}}`, value);
+        });
+      }
+
+      console.log(`🔧 Dynamic Meraki API Call: ${apiSpec.method} ${endpoint}`);
+      if (apiSpec.payload) {
+        console.log('  Payload:', JSON.stringify(apiSpec.payload, null, 2));
       }
 
       let response;
       const url = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
 
-      switch (method.toUpperCase()) {
+      switch (apiSpec.method.toUpperCase()) {
         case 'GET':
-          response = await this.client.get(url, { params: payload });
+          response = await this.client.get(url, { params: apiSpec.payload });
           break;
         case 'POST':
-          response = await this.client.post(url, payload);
+          response = await this.client.post(url, apiSpec.payload);
           break;
         case 'PUT':
-          response = await this.client.put(url, payload);
+          response = await this.client.put(url, apiSpec.payload);
           break;
         case 'DELETE':
-          response = await this.client.delete(url, { data: payload });
+          response = await this.client.delete(url, { data: apiSpec.payload });
           break;
         case 'PATCH':
-          response = await this.client.patch(url, payload);
+          response = await this.client.patch(url, apiSpec.payload);
           break;
         default:
-          throw new Error(`Unsupported HTTP method: ${method}`);
+          throw new Error(`Unsupported HTTP method: ${apiSpec.method}`);
       }
 
       console.log('✅ API call successful');
       return response.data;
     } catch (error: any) {
       console.error('❌ Dynamic Meraki API call failed:');
-      console.error('  URL:', endpoint);
-      console.error('  Method:', method);
+      console.error('  URL:', apiSpec.endpoint);
+      console.error('  Method:', apiSpec.method);
       console.error('  Status:', error.response?.status);
       console.error('  Response:', JSON.stringify(error.response?.data, null, 2));
       
