@@ -2,6 +2,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CheckCircle, AlertCircle, Clock, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { toZonedTime } from "date-fns-tz";
 
 interface LogEntry {
   id: string;
@@ -16,6 +18,15 @@ interface AgentActivityLogProps {
 }
 
 export function AgentActivityLog({ logs }: AgentActivityLogProps) {
+  const formatTimestampPST = (timestamp: string) => {
+    try {
+      const date = new Date(timestamp);
+      const pstDate = toZonedTime(date, 'America/Los_Angeles');
+      return format(pstDate, 'h:mm:ss a') + ' PST';
+    } catch (error) {
+      return timestamp;
+    }
+  };
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "success":
@@ -39,18 +50,22 @@ export function AgentActivityLog({ logs }: AgentActivityLogProps) {
     return variants[status] || variants.pending;
   };
 
+  // Create a unique key based on the first log's timestamp to trigger animation on new queries
+  const logsKey = logs.length > 0 ? logs[0].timestamp : 'empty';
+
   return (
-    <Card>
-      <CardHeader>
+    <Card key={logsKey} className="animate-in fade-in-50 duration-300 border-2 border-primary/20">
+      <CardHeader className="bg-primary/5">
         <CardTitle className="text-base">Agent Activity</CardTitle>
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[300px]">
           <div className="space-y-3">
-            {logs.map((log) => (
+            {logs.map((log, index) => (
               <div
                 key={log.id}
-                className="flex items-start gap-3 p-3 rounded-md hover-elevate border border-border"
+                className="flex items-start gap-3 p-3 rounded-md hover-elevate border border-border animate-in fade-in-50 slide-in-from-left-2"
+                style={{ animationDelay: `${index * 50}ms` }}
                 data-testid={`log-${log.id}`}
               >
                 {getStatusIcon(log.status)}
@@ -67,8 +82,8 @@ export function AgentActivityLog({ logs }: AgentActivityLogProps) {
                   {log.details && (
                     <p className="text-xs text-muted-foreground">{log.details}</p>
                   )}
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {log.timestamp}
+                  <p className="text-xs text-muted-foreground mt-1 font-mono">
+                    {formatTimestampPST(log.timestamp)}
                   </p>
                 </div>
               </div>
