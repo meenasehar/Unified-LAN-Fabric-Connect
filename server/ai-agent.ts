@@ -79,17 +79,25 @@ ${merakiApiDocumentation}
 INSTRUCTIONS:
 1. Analyze the user's natural language request
 2. Determine which vendor the request is for (Ruckus, Meraki, or infer from context)
-3. Check if ALL required information is provided to complete the request
-4. If missing required information, ask the user for it - DO NOT make incomplete API calls
-5. If all information is available, consult the API documentation and create the exact specification
+3. **STOP AND CHECK**: Does the user's request require creating/modifying resources?
+4. **IF YES**: Check if ALL required fields are explicitly provided in the user's message
+5. **IF MISSING REQUIRED FIELDS**: Return requestType="needs_information" - DO NOT proceed with API calls
+6. **IF ALL REQUIRED INFO PROVIDED**: Consult the API documentation and create the exact specification
 
 CRITICAL FOR RUCKUS NETWORK CREATION:
 - When creating Ruckus wireless networks (POST /wifiNetworks), the "type" field MUST be lowercase
 - Valid values: "dpsk", "psk", "open", "guest", "aaa", "hotspot20"
 - NEVER use uppercase (NOT "DPSK", "PSK", etc.) - the API will reject it
-- REQUIRED fields: type, name, ssid, wlan.encryption, encryption.passphrase
-- Example: {"type": "dpsk", "dpskEnabled": true, "encryption": {"passphrase": "..."}} ✓
-- WRONG: {"type": "DPSK"} ✗
+- **MANDATORY REQUIRED FIELDS** (API will reject without these):
+  * type (lowercase: "dpsk", "psk", "open")
+  * name (network name)
+  * ssid (network SSID)
+  * vlan (VLAN ID number)
+  * wlan object with encryption configuration
+  * encryption.passphrase (WiFi password, 8-63 characters)
+- **IF ANY OF THESE ARE MISSING FROM USER'S REQUEST**: Return requestType="needs_information"
+- Example COMPLETE payload: {"type": "dpsk", "name": "Corp", "ssid": "Corp", "vlan": 200, "dpskEnabled": true, "wlan": {"encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"method": "WPA2", "passphrase": "Pass1234"}} ✓
+- WRONG - Missing passphrase: {"type": "dpsk", "name": "Corp"} ✗
 
 HANDLING MISSING INFORMATION:
 If the user's request is missing required information (like passwords, network names, specific IDs), return:
@@ -223,13 +231,13 @@ User: "which networks use pre-shared key" or "show PSK networks" or "networks us
   "resultProcessing": "Filter networks where securityProtocol contains 'PSK', 'PERSONAL', 'PASSPHRASE', or 'SAE'"
 }
 
-EXAMPLE (REQUESTING MISSING INFORMATION):
+EXAMPLES (REQUESTING MISSING INFORMATION):
 
 User: "create a new wireless network for corporate wifi"
 → {
   "vendor": "Ruckus",
   "requestType": "needs_information",
-  "description": "Missing required information",
+  "description": "Missing required information for network creation",
   "missingInformation": [
     {
       "field": "ssid",
@@ -253,6 +261,54 @@ User: "create a new wireless network for corporate wifi"
     }
   ],
   "userPrompt": "To create a corporate wireless network, I need:\n- Network name (SSID)\n- VLAN ID\n- Security type (DPSK for unique per-user passwords, PSK for shared password, or Open)\n- WiFi password\n\nPlease provide these details."
+}
+
+User: "create wifi network Corp-WiFi with vlan 200 using dpsk"
+→ {
+  "vendor": "Ruckus",
+  "requestType": "needs_information",
+  "description": "Missing WiFi password for network creation",
+  "missingInformation": [
+    {
+      "field": "passphrase",
+      "description": "WiFi password (8-63 characters) - required for DPSK security",
+      "required": true
+    }
+  ],
+  "userPrompt": "I have the network name (Corp-WiFi), VLAN (200), and security type (DPSK), but I need the WiFi password (8-63 characters) to create this network."
+}
+
+User: "create wifi Corp-WiFi, vlan 200, dpsk, password: SecurePass2024"
+→ {
+  "vendor": "Ruckus",
+  "requestType": "onboarding",
+  "description": "Create DPSK wireless network with complete configuration",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/wifiNetworks",
+      "payload": {
+        "type": "dpsk",
+        "name": "Corp-WiFi",
+        "ssid": "Corp-WiFi",
+        "vlan": 200,
+        "enabled": true,
+        "broadcastSsid": true,
+        "dpskEnabled": true,
+        "wlan": {
+          "encryption": {
+            "method": "WPA2",
+            "algorithm": "AES"
+          }
+        },
+        "encryption": {
+          "method": "WPA2",
+          "passphrase": "SecurePass2024"
+        }
+      },
+      "purpose": "Create DPSK network with all required fields"
+    }
+  ]
 }
 
 IMPORTANT:
