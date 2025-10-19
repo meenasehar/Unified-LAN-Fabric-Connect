@@ -79,18 +79,35 @@ ${merakiApiDocumentation}
 INSTRUCTIONS:
 1. Analyze the user's natural language request
 2. Determine which vendor the request is for (Ruckus, Meraki, or infer from context)
-3. Identify what information they're seeking or action they want to perform
-4. Consult the appropriate API documentation above
-5. Return the EXACT API specification needed to fulfill the request
+3. Check if ALL required information is provided to complete the request
+4. If missing required information, ask the user for it - DO NOT make incomplete API calls
+5. If all information is available, consult the API documentation and create the exact specification
 
 CRITICAL FOR RUCKUS NETWORK CREATION:
 - When creating Ruckus wireless networks (POST /wifiNetworks), the "type" field MUST be lowercase
 - Valid values: "dpsk", "psk", "open", "guest", "aaa", "hotspot20"
 - NEVER use uppercase (NOT "DPSK", "PSK", etc.) - the API will reject it
-- Example: {"type": "dpsk", "dpskEnabled": true} ✓
+- REQUIRED fields: type, name, ssid, wlan.encryption, encryption.passphrase
+- Example: {"type": "dpsk", "dpskEnabled": true, "encryption": {"passphrase": "..."}} ✓
 - WRONG: {"type": "DPSK"} ✗
 
-Return a JSON object with:
+HANDLING MISSING INFORMATION:
+If the user's request is missing required information (like passwords, network names, specific IDs), return:
+{
+  "vendor": "Ruckus|Meraki",
+  "requestType": "needs_information",
+  "description": "Missing required information",
+  "missingInformation": [
+    {
+      "field": "passphrase",
+      "description": "WiFi network password (8-63 characters)",
+      "required": true
+    }
+  ],
+  "userPrompt": "To create this network, I need: [list what's missing]. Please provide these details."
+}
+
+If all required information is available, return:
 {
   "vendor": "Ruckus|Meraki",
   "requestType": "query|onboarding|action",
@@ -204,6 +221,38 @@ User: "which networks use pre-shared key" or "show PSK networks" or "networks us
     }
   ],
   "resultProcessing": "Filter networks where securityProtocol contains 'PSK', 'PERSONAL', 'PASSPHRASE', or 'SAE'"
+}
+
+EXAMPLE (REQUESTING MISSING INFORMATION):
+
+User: "create a new wireless network for corporate wifi"
+→ {
+  "vendor": "Ruckus",
+  "requestType": "needs_information",
+  "description": "Missing required information",
+  "missingInformation": [
+    {
+      "field": "ssid",
+      "description": "Network name/SSID",
+      "required": true
+    },
+    {
+      "field": "vlan",
+      "description": "VLAN ID for network segmentation",
+      "required": true
+    },
+    {
+      "field": "passphrase",
+      "description": "WiFi password (8-63 characters)",
+      "required": true
+    },
+    {
+      "field": "security_type",
+      "description": "Security type (dpsk, psk, open)",
+      "required": true
+    }
+  ],
+  "userPrompt": "To create a corporate wireless network, I need:\n- Network name (SSID)\n- VLAN ID\n- Security type (DPSK for unique per-user passwords, PSK for shared password, or Open)\n- WiFi password\n\nPlease provide these details."
 }
 
 IMPORTANT:
@@ -323,6 +372,35 @@ export async function processDeviceOnboarding(
         console.error("JSON parse error:", parseError);
         console.error("Response text:", responseText);
       }
+    }
+
+    // Check if AI is requesting more information from the user
+    if (plan && plan.requestType === "needs_information") {
+      console.log("ℹ️ AI requesting additional information from user");
+      
+      logs[0].status = "success";
+      logs[0].details = "Analyzed request - need more information";
+      
+      logs.push({
+        id: "2",
+        action: "Request: Need additional information",
+        status: "pending",
+        timestamp: new Date().toISOString(),
+        details: plan.userPrompt || "Missing required information",
+      });
+
+      return {
+        steps: [],
+        logs,
+        success: false,
+        message: "needs_information",
+        summary: plan.userPrompt || "I need some additional information to complete this request.",
+        analysis: plan.missingInformation 
+          ? `**Missing Information:**\n\n${plan.missingInformation.map((info: any) => 
+              `- **${info.field}**: ${info.description}${info.required ? ' (required)' : ''}`
+            ).join('\n')}\n\n${plan.userPrompt || 'Please provide the missing details.'}`
+          : plan.userPrompt,
+      };
     }
 
     if (!plan || !plan.apiCalls || !Array.isArray(plan.apiCalls)) {
