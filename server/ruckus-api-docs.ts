@@ -148,31 +148,61 @@ Authentication: OAuth 2.0 Bearer Token
 
 ### Create Wireless Network
 - Endpoint: POST /wifiNetworks
-- **CRITICAL**: Must include "type" field at root level indicating authentication type
-- **IMPORTANT**: Type values are case-sensitive and MUST be lowercase
+- **CRITICAL**: Type values are case-sensitive and MUST be lowercase
 - **Valid type values**: "dpsk", "psk", "open", "guest", "aaa", "hotspot20"
-- Payload structure:
+- **CRITICAL REQUIRED FIELDS**:
+  - type (lowercase string)
+  - name (network name)
+  - ssid (SSID name)
+  - wlan (object with encryption configuration)
+  - For DPSK: encryption object with method/algorithm + passphrase
+
+**Complete DPSK Network Payload Example:**
 {
-  "type": "{{authenticationType}}",  // REQUIRED lowercase value: "dpsk", "psk", "open", "guest", "aaa", or "hotspot20"
-  "name": "{{networkName}}",
-  "ssid": "{{ssidName}}",
-  "vlan": {{vlanId}},
+  "type": "dpsk",
+  "name": "Corporate-WiFi",
+  "ssid": "Corporate-WiFi", 
+  "vlan": 200,
   "enabled": true,
   "broadcastSsid": true,
-  // Additional fields based on type:
-  // For "psk": include "passphrase"
-  // For "dpsk": include "dpskEnabled": true
-  // For "open" or "guest": minimal fields needed
-  // For "aaa": include radius configuration
+  "dpskEnabled": true,
+  "wlan": {
+    "encryption": {
+      "method": "WPA2",
+      "algorithm": "AES"
+    }
+  },
+  "encryption": {
+    "method": "WPA2",
+    "passphrase": "TempPass123456"
+  }
 }
 
-### Common Network Types (type field must be lowercase):
-- **dpsk** (Dynamic Pre-Shared Key): For corporate networks with unique per-user keys. Set "dpskEnabled": true
-- **psk** (Pre-Shared Key): For standard WPA2/WPA3 with shared passphrase. Include "passphrase" field
-- **open**: For open networks without authentication
-- **guest**: For guest networks (often with captive portal)
-- **aaa**: For 802.1X/RADIUS authentication
-- **hotspot20**: For Hotspot 2.0/Passpoint networks
+**Complete PSK Network Payload Example:**
+{
+  "type": "psk",
+  "name": "Guest-WiFi",
+  "ssid": "Guest-WiFi",
+  "vlan": 100,
+  "enabled": true,
+  "broadcastSsid": true,
+  "wlan": {
+    "encryption": {
+      "method": "WPA2",
+      "algorithm": "AES"
+    }
+  },
+  "encryption": {
+    "passphrase": "GuestPassword123"
+  }
+}
+
+### Network Type Requirements:
+- **dpsk**: Requires wlan.encryption + encryption.passphrase (initial/temp password) + dpskEnabled: true
+- **psk**: Requires wlan.encryption + encryption.passphrase
+- **open**: Minimal fields (type, name, ssid, enabled)
+- **Encryption methods**: "WPA2", "WPA3", "WPA2_WPA3_MIXED"
+- **Encryption algorithms**: "AES" (standard), "TKIP" (legacy)
 
 ## Query Construction Guidelines
 
