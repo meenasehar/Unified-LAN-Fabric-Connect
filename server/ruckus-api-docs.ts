@@ -147,26 +147,31 @@ Authentication: OAuth 2.0 Bearer Token
 ## Network Management
 
 ### Update WiFi Network
-- Endpoint: PATCH /wifiNetworks/{id}
+- Endpoint: PUT /wifiNetworks/{id}
+- **IMPORTANT**: Ruckus API uses PUT (not PATCH) for updates
 - Used to modify existing network configuration
 - **Required Path Parameter**: id (network ID from query results)
-- **Payload**: Include only the fields you want to update
+- **Payload**: Include the COMPLETE network configuration with updated fields
 - **Common Updates**: 
-  - VLAN assignment: {"vlan": 200}
-  - Security settings: {"wlan": {"encryption": {"method": "WPA3"}}}
-  - Enable/disable: {"enabled": true/false}
-  - SSID broadcast: {"broadcastSsid": true/false}
+  - VLAN assignment: Include full config with updated vlan field
+  - Security settings: Include full config with updated wlan.encryption
+  - Enable/disable: Include full config with enabled: true/false
+- **CRITICAL**: Must include ALL required fields (type, name, ssid, wlan.ssid, etc.) even if not changing them
 
 **Example - Update VLAN:**
-PATCH /wifiNetworks/5a2f9b8c-1234-5678-90ab-cdef12345678
-Payload: {"vlan": 200}
-
-**Example - Upgrade Security to WPA3:**
-PATCH /wifiNetworks/5a2f9b8c-1234-5678-90ab-cdef12345678
+PUT /wifiNetworks/5a2f9b8c-1234-5678-90ab-cdef12345678
 Payload: {
+  "type": "dpsk",
+  "name": "Corporate-WiFi",
+  "ssid": "Corporate-WiFi",
+  "vlan": 200,
+  "enabled": true,
+  "broadcastSsid": true,
+  "dpskEnabled": true,
   "wlan": {
+    "ssid": "Corporate-WiFi",
     "encryption": {
-      "method": "WPA3",
+      "method": "WPA2",
       "algorithm": "AES"
     }
   }

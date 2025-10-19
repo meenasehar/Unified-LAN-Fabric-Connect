@@ -360,6 +360,28 @@ User: "create corporate wifi on vlan 200 with password Test123!"
   "resultProcessing": "If network name already exists, append number (e.g., Corporate-WiFi-2, Corporate-WiFi-3) to make it unique"
 }
 
+User: "update corporate wifi to use VLAN 200"
+→ {
+  "vendor": "Ruckus",
+  "requestType": "action",
+  "description": "Update corporate network VLAN to 200",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/wifiNetworks/query",
+      "payload": {},
+      "purpose": "Find corporate network by searching all networks (filter by name pattern in resultProcessing)"
+    },
+    {
+      "method": "PUT",
+      "endpoint": "/wifiNetworks/{id}",
+      "payload": "MERGE_WITH_QUERY_RESULT",
+      "purpose": "Update network with new VLAN - PUT requires complete network object"
+    }
+  ],
+  "resultProcessing": "Find network where name contains 'corporate' (case-insensitive), extract its full config, merge vlan: 200 into it, use in PUT request"
+}
+
 IMPORTANT:
 - Always use the exact endpoint paths from the documentation
 - Include proper payload structure for POST/PATCH requests
@@ -669,6 +691,56 @@ export async function processDeviceOnboarding(
                 }
               } else {
                 console.log(`   ✅ Network name "${proposedName}" is unique`);
+              }
+            }
+          }
+          
+          // PUT REQUEST HANDLING: Merge with query results for network updates
+          if (apiCall.method === 'PUT' && 
+              apiCall.endpoint.includes('/wifiNetworks/{id}') &&
+              plan.resultProcessing && 
+              plan.resultProcessing.toLowerCase().includes('corporate')) {
+            
+            console.log('🔄 Preparing PUT request with query result merge...');
+            const allNetworks = allResults[i - 1]?.data || allResults[i - 1] || [];
+            
+            if (Array.isArray(allNetworks)) {
+              // Find corporate network (case-insensitive)
+              const corpNetwork = allNetworks.find((net: any) => 
+                net.name && net.name.toLowerCase().includes('corporate')
+              );
+              
+              if (corpNetwork) {
+                console.log(`   ✅ Found network: "${corpNetwork.name}" (ID: ${corpNetwork.id})`);
+                
+                // Replace {id} in endpoint with actual ID
+                apiCall.endpoint = apiCall.endpoint.replace('{id}', corpNetwork.id);
+                
+                // Merge payload: take full network config and update specific fields
+                const updatedPayload = { ...corpNetwork };
+                
+                // Apply updates from resultProcessing hints
+                if (plan.resultProcessing.includes('vlan: 200') || plan.resultProcessing.includes('VLAN 200')) {
+                  updatedPayload.vlan = 200;
+                  console.log(`   📝 Updating VLAN to 200`);
+                }
+                if (plan.resultProcessing.includes('WPA3')) {
+                  if (!updatedPayload.wlan) updatedPayload.wlan = {};
+                  if (!updatedPayload.wlan.encryption) updatedPayload.wlan.encryption = {};
+                  updatedPayload.wlan.encryption.method = "WPA3";
+                  updatedPayload.wlan.encryption.algorithm = "AES";
+                  console.log(`   🔒 Upgrading to WPA3/AES`);
+                }
+                if (plan.resultProcessing.includes('dpsk') || plan.resultProcessing.includes('DPSK')) {
+                  updatedPayload.type = "dpsk";
+                  updatedPayload.dpskEnabled = true;
+                  console.log(`   🔑 Enabling DPSK`);
+                }
+                
+                apiCall.payload = updatedPayload;
+                console.log(`   ✅ PUT payload prepared with ${Object.keys(updatedPayload).length} fields`);
+              } else {
+                console.log(`   ⚠️  No corporate network found in query results`);
               }
             }
           }
