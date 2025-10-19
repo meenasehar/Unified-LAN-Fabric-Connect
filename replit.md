@@ -10,6 +10,23 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 19, 2025 - AI Improvisation & UX Enhancements ✅
+- **Intelligent Field Improvisation**: AI now auto-generates meaningful defaults for non-critical fields
+  - **Only passwords are required** - AI improvises sensible names, SSIDs, and VLANs from context
+  - Example: "create corporate wifi, password Test123!" → generates name="Corporate-WiFi", ssid="Corporate-WiFi", vlan=200
+  - Improvisation examples: "Guest-Network" for guest wifi, "Engineering-WiFi" for engineering teams
+  - Backend validation only checks for critical security fields (passwords for DPSK/PSK networks)
+  - User gets helpful prompt: "I can create the network with sensible defaults, just need the password"
+- **PST Timezone Display**: All Agent Activity timestamps now show Pacific Standard Time
+  - Format: `4:06:12 PM PST` (previously showed ISO timestamps)
+  - Monospace font for timestamps for better readability
+  - Uses `date-fns-tz` for accurate timezone conversion
+- **Visual Transition Effects**: Clear indication when new query replaces old Agent Activity
+  - Card-level fade-in animation with primary-colored border highlight
+  - Subtle background tint on header during new queries
+  - Staggered log entry animations (slide-in from left with 50ms delays)
+  - Makes query transitions visually obvious to users
+
 ### October 17, 2025 - Meraki API Integration ✅
 - **Multi-Vendor Support Expansion**: Added Cisco Meraki Dashboard API integration
   - Created `MerakiAPIClient` class with authentication using X-Cisco-Meraki-API-Key header

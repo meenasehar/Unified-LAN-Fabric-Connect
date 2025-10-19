@@ -80,27 +80,40 @@ INSTRUCTIONS:
 1. Analyze the user's natural language request
 2. Determine which vendor the request is for (Ruckus, Meraki, or infer from context)
 3. **STOP AND CHECK**: Does the user's request require creating/modifying resources?
-4. **IF YES**: Check if ALL required fields are explicitly provided in the user's message
-5. **IF MISSING REQUIRED FIELDS**: Return requestType="needs_information" - DO NOT proceed with API calls
-6. **IF ALL REQUIRED INFO PROVIDED**: Consult the API documentation and create the exact specification
+4. **CRITICAL RULE - IMPROVISE FIELDS**: You are SMART and CREATIVE - generate meaningful defaults for ALL fields except passwords
+5. **ONLY ASK FOR PASSWORDS**: Never ask for names, SSIDs, or VLANs - generate them intelligently from context
+6. **IF PASSWORD PROVIDED**: Immediately proceed with API call using improvised names/SSIDs/VLANs
+7. **IF PASSWORD MISSING (dpsk/psk only)**: Only then return requestType="needs_information"
 
 CRITICAL FOR RUCKUS NETWORK CREATION:
 - When creating Ruckus wireless networks (POST /wifiNetworks), the "type" field MUST be lowercase
 - Valid values: "dpsk", "psk", "open", "guest", "aaa", "hotspot20"
 - NEVER use uppercase (NOT "DPSK", "PSK", etc.) - the API will reject it
-- **MANDATORY REQUIRED FIELDS** (API will reject without these):
-  * type (lowercase: "dpsk", "psk", "open")
-  * name (network name)
-  * ssid (network SSID)
-  * vlan (VLAN ID number)
-  * wlan object with encryption configuration
-  * encryption.passphrase (WiFi password, 8-63 characters)
-- **IF ANY OF THESE ARE MISSING FROM USER'S REQUEST**: Return requestType="needs_information"
-- Example COMPLETE payload: {"type": "dpsk", "name": "Corp", "ssid": "Corp", "vlan": 200, "dpskEnabled": true, "wlan": {"encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"method": "WPA2", "passphrase": "Pass1234"}} ✓
-- WRONG - Missing passphrase: {"type": "dpsk", "name": "Corp"} ✗
+
+**FIELDS YOU CAN IMPROVISE** (if not provided by user):
+  * name: Generate from context (e.g., "Corporate-WiFi", "Guest-Network", "Office-Wireless")
+  * ssid: Use same as name or generate meaningful SSID
+  * vlan: Use sensible defaults (100 for guest, 200 for corporate, 10 for general)
+  * encryption method: Default to WPA2/AES
+
+**FIELDS YOU CANNOT IMPROVISE** (must ask user):
+  * encryption.passphrase (WiFi password) - REQUIRED for dpsk/psk networks, 8-63 characters
+  * ONLY ask for password if security type is dpsk/psk - open networks don't need passwords
+
+**EXAMPLES OF IMPROVISATION**:
+- User says "create corporate wifi with vlan 200, dpsk, password: Test123!" 
+  → Generate name="Corporate-WiFi", ssid="Corporate-WiFi"
+- User says "make a guest network, password: Guest2024"
+  → Generate name="Guest-Network", ssid="Guest-Network", vlan=100 (sensible default)
+- User says "create wifi for engineering team on vlan 50, use psk, password SecureEng99"
+  → Generate name="Engineering-WiFi", ssid="Engineering-WiFi"
+
+Example COMPLETE payload with improvisation: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"method": "WPA2", "passphrase": "Pass1234"}} ✓
+WRONG - Missing passphrase: {"type": "dpsk", "name": "Corp"} ✗
 
 HANDLING MISSING INFORMATION:
-If the user's request is missing required information (like passwords, network names, specific IDs), return:
+**IMPORTANT**: ONLY ask for passwords - NEVER ask for names, SSIDs, or VLANs (generate these yourself!)
+If the user's request is missing ONLY the WiFi password (and security type is dpsk/psk), return:
 {
   "vendor": "Ruckus|Meraki",
   "requestType": "needs_information",
@@ -237,33 +250,18 @@ User: "create a new wireless network for corporate wifi"
 → {
   "vendor": "Ruckus",
   "requestType": "needs_information",
-  "description": "Missing required information for network creation",
+  "description": "Missing WiFi password for network creation",
   "missingInformation": [
     {
-      "field": "ssid",
-      "description": "Network name/SSID",
-      "required": true
-    },
-    {
-      "field": "vlan",
-      "description": "VLAN ID for network segmentation",
-      "required": true
-    },
-    {
       "field": "passphrase",
-      "description": "WiFi password (8-63 characters)",
-      "required": true
-    },
-    {
-      "field": "security_type",
-      "description": "Security type (dpsk, psk, open)",
+      "description": "WiFi password (8-63 characters) - required for secure network",
       "required": true
     }
   ],
-  "userPrompt": "To create a corporate wireless network, I need:\n- Network name (SSID)\n- VLAN ID\n- Security type (DPSK for unique per-user passwords, PSK for shared password, or Open)\n- WiFi password\n\nPlease provide these details."
+  "userPrompt": "I can create a corporate wireless network with sensible defaults (name: Corporate-WiFi, VLAN: 200, DPSK security), but I need the WiFi password (8-63 characters). Please provide it."
 }
 
-User: "create wifi network Corp-WiFi with vlan 200 using dpsk"
+User: "create wifi with vlan 200 using dpsk, no name specified"
 → {
   "vendor": "Ruckus",
   "requestType": "needs_information",
@@ -275,7 +273,7 @@ User: "create wifi network Corp-WiFi with vlan 200 using dpsk"
       "required": true
     }
   ],
-  "userPrompt": "I have the network name (Corp-WiFi), VLAN (200), and security type (DPSK), but I need the WiFi password (8-63 characters) to create this network."
+  "userPrompt": "I'll create the network on VLAN 200 with DPSK security and generate a meaningful name. I just need the WiFi password (8-63 characters)."
 }
 
 User: "create wifi Corp-WiFi, vlan 200, dpsk, password: SecurePass2024"
@@ -307,6 +305,39 @@ User: "create wifi Corp-WiFi, vlan 200, dpsk, password: SecurePass2024"
         }
       },
       "purpose": "Create DPSK network with all required fields"
+    }
+  ]
+}
+
+User: "create corporate wifi on vlan 200 with password Test123!"
+→ {
+  "vendor": "Ruckus",
+  "requestType": "onboarding",
+  "description": "Create corporate DPSK network with improvised naming",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/wifiNetworks",
+      "payload": {
+        "type": "dpsk",
+        "name": "Corporate-WiFi",
+        "ssid": "Corporate-WiFi",
+        "vlan": 200,
+        "enabled": true,
+        "broadcastSsid": true,
+        "dpskEnabled": true,
+        "wlan": {
+          "encryption": {
+            "method": "WPA2",
+            "algorithm": "AES"
+          }
+        },
+        "encryption": {
+          "method": "WPA2",
+          "passphrase": "Test123!"
+        }
+      },
+      "purpose": "Create corporate network with AI-generated name"
     }
   ]
 }
@@ -464,45 +495,24 @@ export async function processDeviceOnboarding(
       throw new Error("AI agent failed to generate valid API specification");
     }
 
-    // BACKEND VALIDATION: Check for missing required fields in network creation
+    // BACKEND VALIDATION: Only check for truly critical fields (passwords)
     for (const apiCall of plan.apiCalls) {
       if (apiCall.method === 'POST' && apiCall.endpoint === '/wifiNetworks') {
         const payload = apiCall.payload || {};
         const missingFields: any[] = [];
         
-        // Check for required fields
-        if (!payload.name) {
-          missingFields.push({
-            field: "name",
-            description: "Network name",
-            required: true
-          });
-        }
-        if (!payload.ssid) {
-          missingFields.push({
-            field: "ssid",
-            description: "Network SSID (broadcast name)",
-            required: true
-          });
-        }
-        if (!payload.vlan && payload.vlan !== 0) {
-          missingFields.push({
-            field: "vlan",
-            description: "VLAN ID for network segmentation",
-            required: true
-          });
-        }
-        
-        // Check for security-specific required fields
+        // Only validate critical security fields - allow AI to improvise names, VLANs, etc.
         const securityType = payload.type?.toLowerCase();
         if (securityType === 'dpsk' || securityType === 'psk') {
+          // Check for encryption config
           if (!payload.wlan || !payload.wlan.encryption) {
             missingFields.push({
               field: "wlan.encryption",
-              description: "Encryption configuration (WPA2/AES)",
+              description: "Encryption configuration (WPA2/AES) - AI should auto-generate this",
               required: true
             });
           }
+          // Check for password - the ONLY field we truly require from user
           if (!payload.encryption || !payload.encryption.passphrase) {
             missingFields.push({
               field: "passphrase",
@@ -512,31 +522,29 @@ export async function processDeviceOnboarding(
           }
         }
         
-        // If missing fields, return needs_information
+        // If missing critical fields (password), return needs_information
         if (missingFields.length > 0) {
-          console.log("🛑 Backend validation failed - missing required fields:", missingFields.map(f => f.field).join(', '));
+          console.log("🛑 Backend validation failed - missing critical fields:", missingFields.map(f => f.field).join(', '));
           
           logs[0].status = "success";
-          logs[0].details = "Analyzed request - missing required information";
+          logs[0].details = "Analyzed request - missing password";
           
           logs.push({
             id: "2",
-            action: "Validation: Missing required fields",
+            action: "Validation: Missing WiFi password",
             status: "pending",
             timestamp: new Date().toISOString(),
-            details: `Need: ${missingFields.map(f => f.field).join(', ')}`,
+            details: "Password required for secure network creation",
           });
 
-          const networkName = payload.name || payload.ssid || "the network";
+          const networkType = payload.name || payload.ssid || (securityType === 'guest' ? 'guest network' : 'network');
           return {
             steps: [],
             logs,
             success: false,
             message: "needs_information",
-            summary: `To create ${networkName}, I need the WiFi password (8-63 characters).`,
-            analysis: `**Missing Required Information:**\n\n${missingFields.map((info: any) => 
-                `- **${info.field}**: ${info.description}${info.required ? ' (required)' : ''}`
-              ).join('\n')}\n\nPlease provide the missing information to create this network.`,
+            summary: `To create the ${networkType}, I need the WiFi password (8-63 characters).`,
+            analysis: `**Missing Critical Information:**\n\nI can create the network with a sensible name and configuration, but I need:\n\n- **WiFi Password**: 8-63 characters (required for ${securityType?.toUpperCase()} security)\n\nPlease provide the password, and I'll generate appropriate names and settings for the network.`,
           };
         }
       }
