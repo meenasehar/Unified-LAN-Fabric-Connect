@@ -102,13 +102,14 @@ CRITICAL FOR RUCKUS NETWORK CREATION:
 
 **EXAMPLES OF IMPROVISATION**:
 - User says "create corporate wifi with vlan 200, dpsk, password: Test123!" 
-  → Generate name="Corporate-WiFi", ssid="Corporate-WiFi"
+  → Generate name="Corporate-WiFi", ssid="Corporate-WiFi", wlan.ssid="Corporate-WiFi"
 - User says "make a guest network, password: Guest2024"
-  → Generate name="Guest-Network", ssid="Guest-Network", vlan=100 (sensible default)
+  → Generate name="Guest-Network", ssid="Guest-Network", wlan.ssid="Guest-Network", vlan=100 (sensible default)
 - User says "create wifi for engineering team on vlan 50, use psk, password SecureEng99"
-  → Generate name="Engineering-WiFi", ssid="Engineering-WiFi"
+  → Generate name="Engineering-WiFi", ssid="Engineering-WiFi", wlan.ssid="Engineering-WiFi"
 
-Example COMPLETE payload with improvisation: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"method": "WPA2", "passphrase": "Pass1234"}} ✓
+Example COMPLETE payload with improvisation: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"ssid": "Corporate-WiFi", "encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"method": "WPA2", "passphrase": "Pass1234"}} ✓
+WRONG - Missing wlan.ssid: {"type": "dpsk", "name": "Corp", "ssid": "Corp", "wlan": {"encryption": {...}}} ✗
 WRONG - Missing passphrase: {"type": "dpsk", "name": "Corp"} ✗
 
 HANDLING MISSING INFORMATION:
@@ -294,6 +295,7 @@ User: "create wifi Corp-WiFi, vlan 200, dpsk, password: SecurePass2024"
         "broadcastSsid": true,
         "dpskEnabled": true,
         "wlan": {
+          "ssid": "Corp-WiFi",
           "encryption": {
             "method": "WPA2",
             "algorithm": "AES"
@@ -327,6 +329,7 @@ User: "create corporate wifi on vlan 200 with password Test123!"
         "broadcastSsid": true,
         "dpskEnabled": true,
         "wlan": {
+          "ssid": "Corporate-WiFi",
           "encryption": {
             "method": "WPA2",
             "algorithm": "AES"

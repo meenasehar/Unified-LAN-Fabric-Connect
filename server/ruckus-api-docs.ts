@@ -153,9 +153,10 @@ Authentication: OAuth 2.0 Bearer Token
 - **CRITICAL REQUIRED FIELDS**:
   - type (lowercase string)
   - name (network name)
-  - ssid (SSID name)
-  - wlan (object with encryption configuration)
-  - For DPSK: encryption object with method/algorithm + passphrase
+  - ssid (SSID name - top level)
+  - wlan.ssid (SSID name inside wlan object - MUST match top-level ssid)
+  - wlan.encryption (encryption configuration with method and algorithm)
+  - For DPSK/PSK: encryption.passphrase (WiFi password, 8-63 characters)
 
 **Complete DPSK Network Payload Example:**
 {
@@ -167,6 +168,7 @@ Authentication: OAuth 2.0 Bearer Token
   "broadcastSsid": true,
   "dpskEnabled": true,
   "wlan": {
+    "ssid": "Corporate-WiFi",
     "encryption": {
       "method": "WPA2",
       "algorithm": "AES"
@@ -187,6 +189,7 @@ Authentication: OAuth 2.0 Bearer Token
   "enabled": true,
   "broadcastSsid": true,
   "wlan": {
+    "ssid": "Guest-WiFi",
     "encryption": {
       "method": "WPA2",
       "algorithm": "AES"
@@ -198,9 +201,10 @@ Authentication: OAuth 2.0 Bearer Token
 }
 
 ### Network Type Requirements:
-- **dpsk**: Requires wlan.encryption + encryption.passphrase (initial/temp password) + dpskEnabled: true
-- **psk**: Requires wlan.encryption + encryption.passphrase
+- **dpsk**: Requires wlan.ssid + wlan.encryption + encryption.passphrase (initial/temp password) + dpskEnabled: true
+- **psk**: Requires wlan.ssid + wlan.encryption + encryption.passphrase
 - **open**: Minimal fields (type, name, ssid, enabled)
+- **IMPORTANT**: wlan.ssid MUST match the top-level ssid field
 - **Encryption methods**: "WPA2", "WPA3", "WPA2_WPA3_MIXED"
 - **Encryption algorithms**: "AES" (standard), "TKIP" (legacy)
 
