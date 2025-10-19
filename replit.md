@@ -41,3 +41,28 @@ Preferred communication style: Simple, everyday language.
 **UI Component Libraries**: Radix UI, shadcn/ui, Lucide React.
 **Development Tools**: Replit-specific Vite plugins (cartographer, dev-banner, runtime-error-modal), TSX, ESbuild.
 **Utility Libraries**: date-fns, class-variance-authority, clsx, cmdk.
+
+## Recent Changes
+
+### October 19, 2025 - Network Update Capability & API Fixes ✅
+- **Fixed Ruckus Network Update API**: Corrected HTTP method from PATCH to PUT
+  - Ruckus API requires PUT (not PATCH) for network modifications
+  - Implemented query-result merging: GET current config → modify fields → PUT complete object
+  - Case-insensitive network name search (finds "corporate wifi", "Corporate-WiFi", etc.)
+  - Automatic ID resolution: replaces `{id}` path parameters with actual network IDs from queries
+- **Security Best Practices Integration**: Enhanced network configuration with enterprise standards
+  - **Encryption Priority**: WPA3 > WPA2_WPA3_MIXED > WPA2 (always with AES algorithm)
+  - **Corporate Networks**: VLAN 200, DPSK for dynamic authentication, WPA3 encryption
+  - **Guest Networks**: VLAN 100 (isolated), PSK or open, WPA2/AES minimum
+  - **Network Segmentation**: Documented VLAN standards (Corporate: 200, Guest: 100, IoT: 50)
+  - AI now auto-applies these practices when updating networks
+- **Intelligent PUT Request Handling**: Backend preprocesses updates before API execution
+  - Detects PUT to /wifiNetworks/{id} and searches for matching network by name pattern
+  - Merges update fields (VLAN, encryption, DPSK) into complete network configuration
+  - Logs detailed update process: found network, applied changes, field count
+  - Example: "Update corporate wifi to VLAN 200" → finds network, merges vlan: 200, executes PUT
+- **Duplicate Network Name Prevention**: Automatic detection and resolution of duplicate network names
+  - AI always queries existing networks before creating new ones
+  - If proposed name already exists, system auto-generates unique name by appending number
+  - Example: If "Corporate-WiFi" exists, creates "Corporate-WiFi-2", then "Corporate-WiFi-3", etc.
+  - Process visible in step labels: "Create network (renamed to Corporate-WiFi-2)"
