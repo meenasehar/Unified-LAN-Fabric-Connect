@@ -83,6 +83,13 @@ INSTRUCTIONS:
 4. Consult the appropriate API documentation above
 5. Return the EXACT API specification needed to fulfill the request
 
+CRITICAL FOR RUCKUS NETWORK CREATION:
+- When creating Ruckus wireless networks (POST /wifiNetworks), the "type" field MUST be lowercase
+- Valid values: "dpsk", "psk", "open", "guest", "aaa", "hotspot20"
+- NEVER use uppercase (NOT "DPSK", "PSK", etc.) - the API will reject it
+- Example: {"type": "dpsk", "dpskEnabled": true} ✓
+- WRONG: {"type": "DPSK"} ✗
+
 Return a JSON object with:
 {
   "vendor": "Ruckus|Meraki",
