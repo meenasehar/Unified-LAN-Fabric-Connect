@@ -776,6 +776,60 @@ export async function processDeviceOnboarding(
           if (steps[i]) {
             steps[i].status = "completed";
           }
+          
+          // VLAN FIX: Ruckus API ignores VLAN during POST, so we auto-update via PUT if VLAN was specified
+          if (apiCall.method === 'POST' && 
+              apiCall.endpoint === '/wifiNetworks' && 
+              apiCall.payload?.vlan && 
+              apiCall.payload.vlan !== 1 &&
+              result?.response?.id) {
+            
+            const specifiedVlan = apiCall.payload.vlan;
+            const networkId = result.response.id;
+            const networkName = apiCall.payload.name;
+            
+            console.log(`\n🔧 AUTO-FIX: Applying VLAN ${specifiedVlan} to newly created network "${networkName}"`);
+            console.log(`   Network ID: ${networkId}`);
+            console.log(`   Reason: Ruckus API ignores VLAN during POST, requires PUT update`);
+            
+            // Query the network to get its full current configuration
+            console.log(`   Step 1: Querying network to get current config...`);
+            const queryResult = await apiClient.executeDynamicAPI({
+              method: 'POST',
+              endpoint: '/wifiNetworks/query',
+              payload: {}
+            });
+            
+            const allNetworks = queryResult?.data || [];
+            const createdNetwork = allNetworks.find((net: any) => net.id === networkId);
+            
+            if (createdNetwork) {
+              console.log(`   Step 2: Found network config with ${Object.keys(createdNetwork).length} fields`);
+              
+              // Merge VLAN into full config
+              const updatedConfig = { 
+                ...createdNetwork,
+                vlan: specifiedVlan
+              };
+              
+              console.log(`   Step 3: Updating via PUT with VLAN ${specifiedVlan}...`);
+              
+              const updateResult = await apiClient.executeDynamicAPI({
+                method: 'PUT',
+                endpoint: `/wifiNetworks/${networkId}`,
+                payload: updatedConfig
+              });
+              
+              console.log(`   ✅ VLAN ${specifiedVlan} applied successfully!`);
+              
+              // Update the result to reflect the VLAN change
+              if (result.response) {
+                result.response.vlan = specifiedVlan;
+              }
+            } else {
+              console.log(`   ⚠️  Could not find network in query results`);
+            }
+          }
         }
         
         // Process and combine results
