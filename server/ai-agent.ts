@@ -473,6 +473,14 @@ export async function processDeviceOnboarding(
                   if (braceCount === 0) {
                     let jsonStr = responseText.substring(firstBrace, i + 1);
                     
+                    // Convert JavaScript template literals (backticks) to JSON strings (double quotes)
+                    // Match: "fieldName": `content` and convert to "fieldName": "content"
+                    jsonStr = jsonStr.replace(/:\s*`([^`]*)`/g, (match, content) => {
+                      // Escape double quotes inside the content
+                      const escaped = content.replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+                      return `: "${escaped}"`;
+                    });
+                    
                     // Strip JavaScript-style comments from JSON (Claude sometimes adds them)
                     // Remove single-line comments: // comment
                     jsonStr = jsonStr.replace(/\/\/[^\n]*/g, '');
