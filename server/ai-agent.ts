@@ -792,27 +792,56 @@ export async function processDeviceOnboarding(
             console.log(`   Network ID: ${networkId}`);
             console.log(`   Reason: Ruckus API ignores VLAN during POST, requires PUT update`);
             
-            // Query the network to get its full current configuration
+            // Query the network to get its full current configuration (with retry for API propagation delay)
             console.log(`   Step 1: Querying network to get current config...`);
-            const queryResult = await apiClient.executeDynamicAPI({
-              method: 'POST',
-              endpoint: '/wifiNetworks/query',
-              payload: {}
-            });
             
-            const allNetworks = queryResult?.data || [];
-            const createdNetwork = allNetworks.find((net: any) => net.id === networkId);
+            let createdNetwork = null;
+            const maxRetries = 5;  // Increased from 3 to 5 attempts
+            const retryDelay = 3000;  // Increased from 2s to 3s delay
+            
+            for (let retry = 0; retry < maxRetries; retry++) {
+              if (retry > 0) {
+                // Wait before retrying to allow API propagation
+                console.log(`   Retry ${retry}/${maxRetries - 1}: Waiting ${retryDelay/1000}s for API propagation...`);
+                await new Promise(resolve => setTimeout(resolve, retryDelay));
+              }
+              
+              const queryResult = await apiClient.executeDynamicAPI({
+                method: 'POST',
+                endpoint: '/wifiNetworks/query',
+                payload: {}
+              });
+              
+              const allNetworks = queryResult?.data || [];
+              createdNetwork = allNetworks.find((net: any) => net.id === networkId);
+              
+              if (createdNetwork) {
+                console.log(`   ✅ Found network in query results (attempt ${retry + 1})`);
+                break;
+              } else {
+                console.log(`   ⏳ Network not yet visible in query results (attempt ${retry + 1})`);
+              }
+            }
             
             if (createdNetwork) {
               console.log(`   Step 2: Found network config with ${Object.keys(createdNetwork).length} fields`);
               
-              // Merge VLAN into full config
+              // Merge VLAN into full config - preserve critical fields from original payload
               const updatedConfig = { 
                 ...createdNetwork,
+                type: apiCall.payload.type,  // Ensure type is preserved from original payload
                 vlan: specifiedVlan
               };
               
+              // Remove fields that shouldn't be in PUT request
+              delete updatedConfig.id;
+              delete updatedConfig.crtTime;
+              delete updatedConfig.lastUpdTime;
+              delete updatedConfig.apCount;
+              delete updatedConfig.clientCount;
+              
               console.log(`   Step 3: Updating via PUT with VLAN ${specifiedVlan}...`);
+              console.log(`   PUT payload keys: ${Object.keys(updatedConfig).join(', ')}`);
               
               const updateResult = await apiClient.executeDynamicAPI({
                 method: 'PUT',
@@ -827,7 +856,7 @@ export async function processDeviceOnboarding(
                 result.response.vlan = specifiedVlan;
               }
             } else {
-              console.log(`   ⚠️  Could not find network in query results`);
+              console.log(`   ⚠️  Could not find network in query results after ${maxRetries} attempts`);
             }
           }
         }
