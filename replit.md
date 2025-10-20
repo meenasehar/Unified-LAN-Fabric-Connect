@@ -44,15 +44,22 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### October 20, 2025 - Automatic VLAN Application Fix ✅
+### October 20, 2025 - Automatic VLAN Application Fix with Enhanced Retry ✅
 - **Ruckus API VLAN Quirk Resolved**: API accepts `vlan` during POST but silently ignores it
   - Networks created with `vlan: 200` would appear with `vlan: 1` (default)
-  - Implemented automatic POST-then-PUT strategy for VLAN application
+  - Implemented automatic POST-then-PUT strategy with intelligent retry mechanism
   - System now detects when VLAN is specified during creation
   - Automatically queries newly created network and issues PUT to apply correct VLAN
   - Process is seamless: user specifies VLAN once, system handles POST+PUT automatically
   - Example: "Create corporate network with VLAN 200" → POST creates network → AUTO PUT updates VLAN 200
+- **Intelligent Retry Mechanism**: Handles API propagation delays
+  - **Problem**: Newly created networks take 3-15 seconds to appear in query results
+  - **Solution**: Retry logic with 5 attempts, 3-second delays (up to 15 seconds total wait)
+  - **Process**: POST network → wait → query for network → retry if not found → PUT when found
+  - **Field Handling**: Preserves required `type` field, removes read-only fields (id, timestamps, counts)
+  - **Logging**: Detailed step-by-step logs show query attempts, retries, and VLAN application success
 - **User Experience**: Single command now correctly applies custom VLANs without manual intervention
+  - **Note**: Networks created before Oct 20, 2025 still have VLAN 1 and need manual update via "update [name] to VLAN [number]"
 
 ### October 20, 2025 - JSON Parsing Robustness Enhancement ✅
 - **Fixed AI Response Parser**: Enhanced JSON extraction to handle JavaScript template literals
