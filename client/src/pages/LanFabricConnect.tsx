@@ -10,10 +10,10 @@ import { DeviceFilter, type Filter } from "@/components/DeviceFilter";
 import { Button } from "@/components/ui/button";
 import { AiAgentPrompt } from "@/components/AiAgentPrompt";
 import { AgentActivityLog } from "@/components/AgentActivityLog";
-import { ApiExecutionTimeline } from "@/components/ApiExecutionTimeline";
 import { DeviceDataDisplay } from "@/components/DeviceDataDisplay";
 import { QueryHistory } from "@/components/QueryHistory";
 import { AiAnalysisDisplay } from "@/components/AiAnalysisDisplay";
+import { NextStepsRecommendations } from "@/components/NextStepsRecommendations";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -465,12 +465,12 @@ export default function LanFabricConnect() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <AgentActivityLog logs={aiLogs} />
-            <ApiExecutionTimeline steps={aiSteps} />
+            <NextStepsRecommendations steps={aiSteps} summary={aiSummary} />
           </div>
 
           <DeviceDataDisplay deviceData={deviceData} />
 
-          <AiAnalysisDisplay analysis={aiAnalysis} />
+          <AiAnalysisDisplay analysis={aiAnalysis} steps={aiSteps} />
 
           <QueryHistory 
             history={queryHistory}
