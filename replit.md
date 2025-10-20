@@ -44,6 +44,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 20, 2025 - Automatic VLAN Application Fix ✅
+- **Ruckus API VLAN Quirk Resolved**: API accepts `vlan` during POST but silently ignores it
+  - Networks created with `vlan: 200` would appear with `vlan: 1` (default)
+  - Implemented automatic POST-then-PUT strategy for VLAN application
+  - System now detects when VLAN is specified during creation
+  - Automatically queries newly created network and issues PUT to apply correct VLAN
+  - Process is seamless: user specifies VLAN once, system handles POST+PUT automatically
+  - Example: "Create corporate network with VLAN 200" → POST creates network → AUTO PUT updates VLAN 200
+- **User Experience**: Single command now correctly applies custom VLANs without manual intervention
+
 ### October 20, 2025 - JSON Parsing Robustness Enhancement ✅
 - **Fixed AI Response Parser**: Enhanced JSON extraction to handle JavaScript template literals
   - Claude AI sometimes uses backticks (`` ` ``) for multi-line strings (valid in JavaScript, not JSON)
