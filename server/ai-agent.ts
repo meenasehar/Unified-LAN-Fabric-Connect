@@ -729,10 +729,12 @@ export async function processDeviceOnboarding(
             if (Array.isArray(allNetworks) && plan.resultProcessing) {
               // Extract network name and VLAN from resultProcessing
               const nameMatch = plan.resultProcessing.match(/Corporate-WiFi[-\d]*/i) || 
+                               plan.resultProcessing.match(/Guest-WiFi[-\d]*/i) ||
                                plan.resultProcessing.match(/name.*?['"]([^'"]+)['"]/i);
               const vlanMatch = plan.resultProcessing.match(/vlan.*?(\d+)/i);
               
-              const networkName = nameMatch ? nameMatch[0] : null;
+              // Use capture group [1] if it exists (from the quotes pattern), otherwise use [0]
+              const networkName = nameMatch ? (nameMatch[1] || nameMatch[0]) : null;
               const targetVlan = vlanMatch ? parseInt(vlanMatch[1]) : null;
               
               console.log(`   Looking for network: "${networkName}"`);
