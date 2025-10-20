@@ -721,49 +721,85 @@ export async function processDeviceOnboarding(
           // PUT REQUEST HANDLING: Merge with query results for network updates
           if (apiCall.method === 'PUT' && 
               apiCall.endpoint.includes('/wifiNetworks/{id}') &&
-              plan.resultProcessing && 
-              plan.resultProcessing.toLowerCase().includes('corporate')) {
+              apiCall.payload === 'MERGE_WITH_QUERY_RESULT') {
             
             console.log('🔄 Preparing PUT request with query result merge...');
             const allNetworks = allResults[i - 1]?.data || allResults[i - 1] || [];
             
-            if (Array.isArray(allNetworks)) {
-              // Find corporate network (case-insensitive)
-              const corpNetwork = allNetworks.find((net: any) => 
-                net.name && net.name.toLowerCase().includes('corporate')
+            if (Array.isArray(allNetworks) && plan.resultProcessing) {
+              // Extract network name and VLAN from resultProcessing
+              const nameMatch = plan.resultProcessing.match(/Corporate-WiFi[-\d]*/i) || 
+                               plan.resultProcessing.match(/name.*?['"]([^'"]+)['"]/i);
+              const vlanMatch = plan.resultProcessing.match(/vlan.*?(\d+)/i);
+              
+              const networkName = nameMatch ? nameMatch[0] : null;
+              const targetVlan = vlanMatch ? parseInt(vlanMatch[1]) : null;
+              
+              console.log(`   Looking for network: "${networkName}"`);
+              if (targetVlan) console.log(`   Target VLAN: ${targetVlan}`);
+              
+              // Find the network (case-insensitive)
+              const targetNetwork = allNetworks.find((net: any) => 
+                net.name && networkName && net.name.toLowerCase() === networkName.toLowerCase()
               );
               
-              if (corpNetwork) {
-                console.log(`   ✅ Found network: "${corpNetwork.name}" (ID: ${corpNetwork.id})`);
+              if (targetNetwork) {
+                console.log(`   ✅ Found network: "${targetNetwork.name}" (ID: ${targetNetwork.id})`);
                 
                 // Replace {id} in endpoint with actual ID
-                apiCall.endpoint = apiCall.endpoint.replace('{id}', corpNetwork.id);
+                apiCall.endpoint = apiCall.endpoint.replace('{id}', targetNetwork.id);
                 
-                // Merge payload: take full network config and update specific fields
-                const updatedPayload = { ...corpNetwork };
+                // Start with full network config
+                const updatedPayload = { ...targetNetwork };
                 
-                // Apply updates from resultProcessing hints
-                if (plan.resultProcessing.includes('vlan: 200') || plan.resultProcessing.includes('VLAN 200')) {
-                  updatedPayload.vlan = 200;
-                  console.log(`   📝 Updating VLAN to 200`);
+                // Apply VLAN update if specified
+                if (targetVlan) {
+                  updatedPayload.vlan = targetVlan;
+                  console.log(`   📝 Updating VLAN to ${targetVlan}`);
                 }
+                
+                // Apply other updates from resultProcessing hints
                 if (plan.resultProcessing.includes('WPA3')) {
-                  if (!updatedPayload.wlan) updatedPayload.wlan = {};
-                  if (!updatedPayload.wlan.encryption) updatedPayload.wlan.encryption = {};
-                  updatedPayload.wlan.encryption.method = "WPA3";
-                  updatedPayload.wlan.encryption.algorithm = "AES";
-                  console.log(`   🔒 Upgrading to WPA3/AES`);
+                  updatedPayload.securityProtocol = "WPA3Personal";
+                  console.log(`   🔒 Upgrading to WPA3`);
                 }
                 if (plan.resultProcessing.includes('dpsk') || plan.resultProcessing.includes('DPSK')) {
-                  updatedPayload.type = "dpsk";
-                  updatedPayload.dpskEnabled = true;
+                  updatedPayload.nwSubType = "dpsk";
                   console.log(`   🔑 Enabling DPSK`);
+                }
+                
+                // Add required type field (from nwSubType)
+                if (updatedPayload.nwSubType) {
+                  updatedPayload.type = updatedPayload.nwSubType;
+                }
+                
+                // Remove read-only fields that shouldn't be in PUT request
+                delete updatedPayload.id;
+                delete updatedPayload.crtTime;
+                delete updatedPayload.lastUpdTime;
+                delete updatedPayload.apCount;
+                delete updatedPayload.clientCount;
+                
+                // WORKAROUND: Ruckus API requires 'wlan' object for DPSK/PSK networks
+                // but doesn't return it in queries (security). Create minimal wlan object.
+                if ((updatedPayload.nwSubType === 'dpsk' || updatedPayload.nwSubType === 'psk') && 
+                    !updatedPayload.wlan) {
+                  console.log(`   ⚠️  DPSK/PSK network requires 'wlan' object - creating minimal structure`);
+                  updatedPayload.wlan = {
+                    ssid: updatedPayload.ssid || updatedPayload.name,
+                    encryption: {
+                      method: updatedPayload.securityProtocol === 'WPA3Personal' ? 'WPA3' : 'WPA2',
+                      algorithm: 'AES',
+                      passphrase: "PRESERVED_FROM_EXISTING_CONFIG"  // Placeholder - API should preserve
+                    }
+                  };
                 }
                 
                 apiCall.payload = updatedPayload;
                 console.log(`   ✅ PUT payload prepared with ${Object.keys(updatedPayload).length} fields`);
+                console.log(`   Fields: ${Object.keys(updatedPayload).join(', ')}`);
               } else {
-                console.log(`   ⚠️  No corporate network found in query results`);
+                console.log(`   ⚠️  Network "${networkName}" not found in query results`);
               }
             }
           }
