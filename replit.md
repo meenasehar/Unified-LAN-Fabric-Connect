@@ -95,3 +95,26 @@ Preferred communication style: Simple, everyday language.
   - If proposed name already exists, system auto-generates unique name by appending number
   - Example: If "Corporate-WiFi" exists, creates "Corporate-WiFi-2", then "Corporate-WiFi-3", etc.
   - Process visible in step labels: "Create network (renamed to Corporate-WiFi-2)"
+
+### October 20, 2025 - Architecture Documentation ✅
+- **Comprehensive Architecture Diagram**: Created visual system architecture diagram
+  - Professional enterprise-style diagram showing all layers (Frontend, API Gateway, AI Agent, Multi-Vendor APIs, External Services)
+  - Data flow visualization from user query through AI processing to vendor API execution
+  - Located at: `attached_assets/generated_images/LAN_Fabric_Connect_Architecture_6f079a14.png`
+- **Complete Architecture Documentation**: Generated `ARCHITECTURE.md` with detailed technical specifications
+  - Full component breakdown (Frontend, Backend, AI Agent, Storage, External Services)
+  - Two-phase AI workflow explanation (API Generation → Execution → Analysis)
+  - Data flow diagrams for query execution and network update operations
+  - Design decisions with rationale and alternatives considered
+  - Security architecture (authentication, data protection, best practices)
+  - Performance optimizations (token caching, parallel calls, query merging)
+  - Error handling strategies (partial failure, JSON parsing, API recovery)
+  - Known limitations and workarounds (Ruckus VLAN/passphrase issue, propagation delays)
+  - Future enhancements roadmap (Strata integration, zero-touch provisioning, topology visualization)
+  - Complete technology stack summary
+  - Deployment architecture (development vs production)
+- **Critical Limitation Documented**: Ruckus API VLAN update limitation with DPSK/PSK networks
+  - **Issue**: API requires actual passphrase for VLAN updates but doesn't return it in queries (security)
+  - **Impact**: PUT requests with placeholder passphrase return 200 OK but don't persist VLAN change
+  - **Workarounds**: (1) Request passphrase from user, (2) Use Ruckus Cloud Manager UI, (3) Change to open network temporarily
+  - **Future Solution**: Implement secure passphrase vault with encryption
