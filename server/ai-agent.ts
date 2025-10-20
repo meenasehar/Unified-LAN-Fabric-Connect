@@ -253,6 +253,21 @@ User: "which networks use pre-shared key" or "show PSK networks" or "networks us
   "resultProcessing": "Filter networks where securityProtocol contains 'PSK', 'PERSONAL', 'PASSPHRASE', or 'SAE'"
 }
 
+User: "analyze the security of corporate wifi" or "security posture of guest network" or "check corporate wifi security"
+→ {
+  "requestType": "query",
+  "description": "Analyze security configuration of specific wireless network",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/wifiNetworks/query",
+      "payload": {},
+      "purpose": "Get all wireless networks to find and analyze the specific network"
+    }
+  ],
+  "resultProcessing": "Find network with name matching 'corporate wifi' (case-insensitive). Analyze ONLY that network's: 1) Security protocol (WPA2/WPA3/encryption), 2) Authentication type (PSK/DPSK), 3) VLAN assignment, 4) Encryption algorithm (AES/TKIP), 5) DPSK status. Compare against best practices: Corporate should use WPA3+DPSK+VLAN 200+AES. Flag any security gaps with specific recommendations."
+}
+
 EXAMPLES (REQUESTING MISSING INFORMATION):
 
 User: "create a new wireless network for corporate wifi"
