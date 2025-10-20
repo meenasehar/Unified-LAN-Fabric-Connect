@@ -44,6 +44,18 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 20, 2025 - JSON Parsing Robustness Enhancement ✅
+- **Fixed AI Response Parser**: Enhanced JSON extraction to handle JavaScript template literals
+  - Claude AI sometimes uses backticks (`` ` ``) for multi-line strings (valid in JavaScript, not JSON)
+  - Parser now converts: `"field": \`content\`` → `"field": "content"` before JSON.parse()
+  - Automatically escapes quotes, newlines, tabs in converted content
+  - Prevents "Unexpected token '`'" parsing errors
+  - Example: `resultProcessing` field with security checklist now parses correctly
+- **Test Coverage**: Verified security analysis queries complete successfully without JSON errors
+  - Submitted "analyze the security posture of corporate wifi network"
+  - Confirmed no "JSON parse error" or "failed to generate valid API specification" messages
+  - Agent activity logs and API execution timeline display correctly
+
 ### October 19, 2025 - Network Update Capability & API Fixes ✅
 - **Fixed Ruckus Network Update API**: Corrected HTTP method from PATCH to PUT
   - Ruckus API requires PUT (not PATCH) for network modifications
