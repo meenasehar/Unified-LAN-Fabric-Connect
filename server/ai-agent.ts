@@ -674,6 +674,58 @@ export async function processDeviceOnboarding(
             steps[i].status = "current";
           }
           
+          // AUTO-REPLACE PATH PARAMETERS: Extract from previous results
+          if (apiCall.endpoint.includes('{') && allResults.length > 0) {
+            console.log('🔍 Detecting path parameters in endpoint...');
+            
+            // Common patterns to replace
+            const pathParamPatterns = [
+              { pattern: '{organizationId}', extractFrom: (result: any) => {
+                // For Meraki: first result is usually organizations array
+                if (Array.isArray(result)) {
+                  return result[0]?.id;
+                }
+                return result?.id;
+              }},
+              { pattern: '{networkId}', extractFrom: (result: any) => {
+                if (Array.isArray(result)) {
+                  return result[0]?.id;
+                }
+                return result?.id;
+              }},
+              { pattern: '{id}', extractFrom: (result: any) => {
+                if (Array.isArray(result)) {
+                  return result[0]?.id;
+                }
+                return result?.id;
+              }}
+            ];
+            
+            // Try to replace each pattern
+            for (const { pattern, extractFrom } of pathParamPatterns) {
+              if (apiCall.endpoint.includes(pattern)) {
+                // Look through previous results for the value
+                for (const prevResult of allResults) {
+                  const value = extractFrom(prevResult);
+                  if (value) {
+                    console.log(`   ✅ Replacing ${pattern} with "${value}"`);
+                    apiCall.endpoint = apiCall.endpoint.replace(pattern, value);
+                    
+                    // Also add to pathParams for Meraki API client
+                    if (!apiCall.pathParams) {
+                      apiCall.pathParams = {};
+                    }
+                    const paramName = pattern.replace(/[{}]/g, '');
+                    apiCall.pathParams[paramName] = value;
+                    break;
+                  }
+                }
+              }
+            }
+            
+            console.log(`   Final endpoint: ${apiCall.endpoint}`);
+          }
+          
           // DUPLICATE CHECK: If this is a network creation call and we have previous query results
           if (apiCall.method === 'POST' && 
               apiCall.endpoint === '/wifiNetworks' && 
