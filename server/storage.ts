@@ -19,23 +19,28 @@ export class MemStorage implements IStorage {
     this.users = new Map();
     this.vendorIntegrations = new Map();
     
-    // Initialize with sample data
-    const merakiId = randomUUID();
-    const arubaId = randomUUID();
+    // Initialize with configured vendor integrations
     const now = new Date();
     
-    this.vendorIntegrations.set(merakiId, {
-      id: merakiId,
-      name: "Meraki",
-      apiKey: "meraki_api_key_sample_***",
-      endpoint: "https://api.meraki.com/api/v1",
-      createdAt: now,
-    });
+    // Cisco Meraki Wireless integration (from environment variable)
+    if (process.env.MERAKI_API_KEY) {
+      const merakiId = randomUUID();
+      this.vendorIntegrations.set(merakiId, {
+        id: merakiId,
+        name: "Cisco Meraki Wireless",
+        apiKey: process.env.MERAKI_API_KEY,
+        endpoint: "https://api.meraki.com/api/v1",
+        createdAt: now,
+      });
+      console.log("✅ Cisco Meraki Wireless integration configured");
+    }
     
+    // Aruba integration (placeholder for future)
+    const arubaId = randomUUID();
     this.vendorIntegrations.set(arubaId, {
       id: arubaId,
-      name: "Aruba",
-      apiKey: "aruba_api_key_sample_***",
+      name: "Aruba Networks",
+      apiKey: process.env.ARUBA_API_KEY || "aruba_api_key_placeholder_***",
       endpoint: "https://api.arubanetworks.com/v1",
       createdAt: now,
     });
