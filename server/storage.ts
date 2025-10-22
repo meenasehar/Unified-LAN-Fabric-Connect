@@ -22,13 +22,26 @@ export class MemStorage implements IStorage {
     // Initialize with configured vendor integrations
     const now = new Date();
     
+    // Ruckus Cloud integration (from environment variables)
+    if (process.env.RUCKUS_CLIENT_ID && process.env.RUCKUS_API_KEY && process.env.RUCKUS_CONTROLLER_URL) {
+      const ruckusId = randomUUID();
+      this.vendorIntegrations.set(ruckusId, {
+        id: ruckusId,
+        name: "Ruckus Cloud",
+        apiKey: `Client ID: ${process.env.RUCKUS_CLIENT_ID.substring(0, 8)}...`,
+        endpoint: process.env.RUCKUS_CONTROLLER_URL,
+        createdAt: now,
+      });
+      console.log("✅ Ruckus Cloud integration configured");
+    }
+    
     // Cisco Meraki Wireless integration (from environment variable)
     if (process.env.MERAKI_API_KEY) {
       const merakiId = randomUUID();
       this.vendorIntegrations.set(merakiId, {
         id: merakiId,
         name: "Cisco Meraki Wireless",
-        apiKey: process.env.MERAKI_API_KEY,
+        apiKey: `${process.env.MERAKI_API_KEY.substring(0, 8)}...`,
         endpoint: "https://api.meraki.com/api/v1",
         createdAt: now,
       });
@@ -40,7 +53,7 @@ export class MemStorage implements IStorage {
     this.vendorIntegrations.set(arubaId, {
       id: arubaId,
       name: "Aruba Networks",
-      apiKey: process.env.ARUBA_API_KEY || "aruba_api_key_placeholder_***",
+      apiKey: "Not configured",
       endpoint: "https://api.arubanetworks.com/v1",
       createdAt: now,
     });
