@@ -30,6 +30,8 @@ import { NextStepsRecommendations } from "@/components/NextStepsRecommendations"
 import { AiResultsAccordion } from "@/components/AiResultsAccordion";
 import { SecurityGapTable, type SecurityGap } from "@/components/SecurityGapTable";
 import { NetworkRemediationModal } from "@/components/NetworkRemediationModal";
+import { NextStepsWithRemediation } from "@/components/NextStepsWithRemediation";
+import { RemediationStep } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -217,6 +219,7 @@ export default function LanFabricConnect() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiSummary, setAiSummary] = useState<string>("");
   const [aiNextSteps, setAiNextSteps] = useState<string>("");
+  const [remediationSteps, setRemediationSteps] = useState<RemediationStep[]>([]);
   const [securityGaps, setSecurityGaps] = useState<SecurityGap[]>([]);
   const [selectedGap, setSelectedGap] = useState<SecurityGap | null>(null);
   const [isRemediationModalOpen, setIsRemediationModalOpen] = useState(false);
@@ -251,6 +254,7 @@ export default function LanFabricConnect() {
       const summary = response.summary || "";
       const nextSteps = response.nextSteps || "";
       const gaps = response.securityGaps || [];
+      const remediationStepsData = response.remediationSteps || [];
       
       setAiLogs(logs);
       setAiSteps(steps);
@@ -259,6 +263,7 @@ export default function LanFabricConnect() {
       setAiSummary(summary);
       setAiNextSteps(nextSteps);
       setSecurityGaps(gaps);
+      setRemediationSteps(remediationStepsData);
       
       // Add to history
       setQueryHistory(prev => [{
@@ -310,6 +315,29 @@ export default function LanFabricConnect() {
 
   const { data: integrations = [], isLoading } = useQuery<VendorIntegration[]>({
     queryKey: ["/api/vendor-integrations"],
+  });
+
+  const executeRemediationMutation = useMutation({
+    mutationFn: async (step: RemediationStep) => {
+      const res = await apiRequest("POST", "/api/ai-agent/execute-remediation", { step });
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      const successCount = data.summary?.succeeded || 0;
+      const failureCount = data.summary?.failed || 0;
+      
+      toast({
+        title: "Remediation executed",
+        description: `Successfully executed ${successCount} API call(s)${failureCount > 0 ? `, ${failureCount} failed` : ''}`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Remediation failed",
+        description: error instanceof Error ? error.message : "Failed to execute remediation",
+        variant: "destructive",
+      });
+    },
   });
 
   const createMutation = useMutation({
@@ -602,6 +630,15 @@ export default function LanFabricConnect() {
               onRemediate={(gap) => {
                 setSelectedGap(gap);
                 setIsRemediationModalOpen(true);
+              }}
+            />
+          )}
+
+          {remediationSteps.length > 0 && (
+            <NextStepsWithRemediation
+              steps={remediationSteps}
+              onExecute={async (step) => {
+                await executeRemediationMutation.mutateAsync(step);
               }}
             />
           )}

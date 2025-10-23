@@ -3,6 +3,7 @@ import { createRuckusClient, RuckusAPIClient } from "./ruckus-api";
 import { RUCKUS_API_DOCUMENTATION } from "./ruckus-api-docs";
 import { MerakiAPIClient } from "./meraki-api";
 import { merakiApiDocumentation } from "./meraki-api-docs";
+import { RemediationStep, remediationStepSchema } from "@shared/schema";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -76,7 +77,8 @@ export interface OnboardingResult {
   deviceData?: any;
   analysis?: string; // Claude's detailed natural language analysis and insights
   summary?: string; // Short, concise answer to the user's question
-  nextSteps?: string; // AI-generated context-specific next steps and recommendations
+  nextSteps?: string; // AI-generated context-specific next steps and recommendations (legacy text format)
+  remediationSteps?: RemediationStep[]; // Structured next steps with auto-remediation metadata
   securityGaps?: SecurityGap[]; // Detected security issues with remediation options
 }
 
@@ -1883,6 +1885,7 @@ export async function processDeviceOnboarding(
     let aiAnalysis = "";
     let aiSummary = "";
     let aiNextSteps = "";
+    let parsedNextSteps: any[] = [];
     const hasPartialResults = executionResult && allResults.length > 0;
     const hasError = logs[3].details?.includes("Error");
     
@@ -1974,7 +1977,7 @@ Provide THREE responses:
    - Client-specific problems (which clients/MACs are affected)
    - SSID-specific issues (which networks are degraded)
    - Root cause analysis for any detected problems
-3. **NEXT STEPS** (3-5 specific, actionable recommendations): Context-specific next steps based on what was queried/executed
+3. **NEXT STEPS** (3-5 specific, actionable recommendations with auto-remediation metadata): 
 
 Format your response as:
 SUMMARY: [your 1-2 sentence summary here]
@@ -1982,16 +1985,41 @@ SUMMARY: [your 1-2 sentence summary here]
 ANALYSIS:
 [your detailed markdown analysis here]
 
-NEXT_STEPS:
-- [specific actionable step 1]
-- [specific actionable step 2]
-- [specific actionable step 3]
-(add 1-2 more if relevant)
+NEXT_STEPS_JSON:
+[
+  {
+    "id": "step-1",
+    "title": "Brief title",
+    "description": "What needs to be done and why",
+    "remediable": "auto" | "manual" | "info",
+    "riskLevel": "low" | "medium" | "high",
+    "confidence": 85,
+    "scope": "e.g., 3 Meraki networks",
+    "vendor": "Meraki" or "Ruckus" or "All",
+    "apiCalls": [
+      {
+        "method": "PUT",
+        "endpoint": "/networks/{networkId}/wireless/ssids/{number}",
+        "payload": {"authMode": "psk", "encryptionMode": "wpa"},
+        "purpose": "Upgrade to WPA3"
+      }
+    ]
+  }
+]
+
+**CRITICAL NEXT_STEPS GUIDELINES**:
+- Set remediable="auto" ONLY if you can specify exact API calls that would fix the issue
+- Set remediable="manual" if human verification is required (e.g., physical access, manual testing)
+- Set remediable="info" if this is informational only (monitoring, checking logs)
+- For AUTO steps: Include complete API specifications from the vendor documentation
+- Risk level based on impact: low (config tweaks), medium (network changes), high (security/authentication changes)
+- Confidence based on how certain you are the fix will work (85-95% for standard fixes, 70-85% for complex scenarios)
+- Scope describes what will be affected (number of devices/networks/sites)
 
 Make NEXT_STEPS highly relevant to the specific query. For example:
 - If querying device health → suggest checking specific metrics, investigating issues found
 - If creating networks → suggest testing connectivity, verifying configuration
-- If analyzing security → suggest specific security improvements based on findings
+- If analyzing security → suggest specific security improvements (with auto-remediation APIs)
 - If viewing devices → suggest next queries or actions based on what was found
 
 Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. If some data is missing due to API failures, acknowledge it and work with what's available.`;
@@ -2012,13 +2040,46 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
           : "";
         
         // Parse summary, detailed analysis, and next steps from response
-        const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:|NEXT_STEPS:)[^\n]+)*)/i);
-        const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*?)(?=NEXT_STEPS:|$)/i);
-        const nextStepsMatch = fullResponse.match(/NEXT_STEPS:\s*([\s\S]*)/i);
+        const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:|NEXT_STEPS_JSON:)[^\n]+)*)/i);
+        const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*?)(?=NEXT_STEPS_JSON:|$)/i);
+        const nextStepsJSONMatch = fullResponse.match(/NEXT_STEPS_JSON:\s*(\[[\s\S]*?\])\s*$/im);
         
         aiSummary = summaryMatch ? summaryMatch[1].trim() : "";
         aiAnalysis = analysisMatch ? analysisMatch[1].trim() : fullResponse;
-        aiNextSteps = nextStepsMatch ? nextStepsMatch[1].trim() : "";
+        
+        // Parse structured next steps JSON
+        if (nextStepsJSONMatch) {
+          try {
+            const jsonText = nextStepsJSONMatch[1].trim();
+            const parsedJson = JSON.parse(jsonText);
+            
+            // Validate each step with the schema
+            if (Array.isArray(parsedJson)) {
+              const validatedSteps: RemediationStep[] = [];
+              
+              for (const step of parsedJson) {
+                const result = remediationStepSchema.safeParse(step);
+                if (result.success) {
+                  validatedSteps.push(result.data);
+                } else {
+                  console.error(`⚠️ Skipping invalid remediation step:`, result.error.errors);
+                }
+              }
+              
+              parsedNextSteps = validatedSteps;
+              console.log(`✅ Validated ${validatedSteps.length}/${parsedJson.length} structured next step(s)`);
+            }
+          } catch (parseError) {
+            console.error("Failed to parse NEXT_STEPS_JSON:", parseError);
+            // Fallback: try to extract text-based next steps
+            const textNextStepsMatch = fullResponse.match(/NEXT_STEPS:\s*([\s\S]*)/i);
+            aiNextSteps = textNextStepsMatch ? textNextStepsMatch[1].trim() : "";
+          }
+        } else {
+          // Fallback: try to extract text-based next steps
+          const textNextStepsMatch = fullResponse.match(/NEXT_STEPS:\s*([\s\S]*)/i);
+          aiNextSteps = textNextStepsMatch ? textNextStepsMatch[1].trim() : "";
+        }
         
         console.log("✅ Claude analysis complete");
         
@@ -2065,6 +2126,7 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
       analysis: aiAnalysis,
       summary: aiSummary,
       nextSteps: aiNextSteps || "",
+      remediationSteps: parsedNextSteps.length > 0 ? parsedNextSteps : [],
       securityGaps: securityGaps.length > 0 ? securityGaps : undefined,
       success: true,
       message: plan.description || "Query executed successfully",

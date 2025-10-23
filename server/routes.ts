@@ -205,7 +205,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else if (vendor === "Ruckus" && process.env.RUCKUS_CLIENT_ID) {
         const ruckusClient = new RuckusAPIClient({
           clientId: process.env.RUCKUS_CLIENT_ID,
-          apiKey: process.env.RUCKUS_API_KEY!,
+          clientSecret: process.env.RUCKUS_API_KEY!,
           controllerUrl: process.env.RUCKUS_CONTROLLER_URL!,
           tenantId: process.env.RUCKUS_TENANT_ID!
         });
@@ -302,6 +302,125 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Network remediation error:", error);
       res.status(500).json({ 
         error: "Failed to apply network remediation",
+        details: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  // Execute auto-remediation step from Next Steps
+  app.post("/api/ai-agent/execute-remediation", async (req, res) => {
+    try {
+      const { step } = req.body;
+      
+      // Validate the remediation step against schema
+      const { remediationStepSchema } = await import("@shared/schema");
+      const validationResult = remediationStepSchema.safeParse(step);
+      
+      if (!validationResult.success) {
+        console.error("❌ Invalid remediation step:", validationResult.error);
+        return res.status(400).json({ 
+          error: "Invalid remediation step",
+          details: validationResult.error.errors
+        });
+      }
+      
+      const validatedStep = validationResult.data;
+      
+      // Security check: Only allow auto-remediable steps
+      if (validatedStep.remediable !== "auto") {
+        console.error(`❌ Rejected non-auto remediation attempt: ${validatedStep.remediable}`);
+        return res.status(403).json({ 
+          error: "Only auto-remediable steps can be executed automatically",
+          remediableType: validatedStep.remediable
+        });
+      }
+      
+      if (!validatedStep.apiCalls || validatedStep.apiCalls.length === 0) {
+        return res.status(400).json({ error: "No API calls specified in remediation step" });
+      }
+
+      console.log(`\n🤖 Executing auto-remediation: ${validatedStep.title}`);
+      console.log(`   Scope: ${validatedStep.scope || 'N/A'}`);
+      console.log(`   Risk Level: ${validatedStep.riskLevel || 'N/A'}`);
+      console.log(`   API Calls: ${validatedStep.apiCalls.length}`);
+
+      const results = [];
+      const vendor = validatedStep.vendor || "Unknown";
+
+      // Get vendor API clients
+      const { MerakiAPIClient } = await import("./meraki-api");
+      const { RuckusAPIClient } = await import("./ruckus-api");
+
+      // Initialize the appropriate client
+      let apiClient: any = null;
+      
+      if (vendor === "Meraki" && process.env.MERAKI_API_KEY) {
+        apiClient = new MerakiAPIClient(process.env.MERAKI_API_KEY);
+      } else if (vendor === "Ruckus" && process.env.RUCKUS_CLIENT_ID) {
+        apiClient = new RuckusAPIClient({
+          clientId: process.env.RUCKUS_CLIENT_ID,
+          clientSecret: process.env.RUCKUS_API_KEY!,
+          controllerUrl: process.env.RUCKUS_CONTROLLER_URL!,
+          tenantId: process.env.RUCKUS_TENANT_ID!
+        });
+      } else {
+        return res.status(400).json({ error: `Vendor ${vendor} not configured` });
+      }
+
+      // Execute each API call in sequence
+      for (let i = 0; i < validatedStep.apiCalls.length; i++) {
+        const apiCall = validatedStep.apiCalls[i];
+        
+        try {
+          console.log(`\n   API Call ${i + 1}/${validatedStep.apiCalls.length}:`);
+          console.log(`   ${apiCall.method} ${apiCall.endpoint}`);
+          console.log(`   Purpose: ${apiCall.purpose}`);
+          
+          let result;
+          if (vendor === "Meraki") {
+            result = await apiClient.executeDynamicAPI(apiCall);
+          } else if (vendor === "Ruckus") {
+            result = await apiClient.executeDynamicAPI(apiCall);
+          }
+          
+          results.push({
+            apiCall: `${apiCall.method} ${apiCall.endpoint}`,
+            purpose: apiCall.purpose,
+            success: true,
+            result
+          });
+          
+          console.log(`   ✅ Success`);
+        } catch (error) {
+          console.error(`   ❌ Failed:`, error);
+          results.push({
+            apiCall: `${apiCall.method} ${apiCall.endpoint}`,
+            purpose: apiCall.purpose,
+            success: false,
+            error: error instanceof Error ? error.message : "API call failed"
+          });
+        }
+      }
+
+      const successCount = results.filter(r => r.success).length;
+      const failureCount = results.filter(r => !r.success).length;
+
+      console.log(`\n✅ Remediation complete: ${successCount} succeeded, ${failureCount} failed`);
+
+      res.json({
+        success: successCount > 0,
+        message: `Executed ${step.apiCalls.length} API call(s)`,
+        results,
+        summary: {
+          total: results.length,
+          succeeded: successCount,
+          failed: failureCount
+        }
+      });
+    } catch (error) {
+      console.error("Execute remediation error:", error);
+      res.status(500).json({ 
+        error: "Failed to execute remediation",
         details: error instanceof Error ? error.message : "Unknown error",
       });
     }
