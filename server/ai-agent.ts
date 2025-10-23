@@ -1833,6 +1833,13 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
     }
     
     logs.push(finalLog);
+    
+    // Mark all steps as completed before returning
+    steps.forEach(step => {
+      if (step.status !== "error") {
+        step.status = "completed";
+      }
+    });
 
     return {
       steps,
