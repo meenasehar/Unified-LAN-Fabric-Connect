@@ -163,7 +163,7 @@ export function NetworkTopology({
   const wanUptime = wanStatus === "critical" ? "92.3%" : wanStatus === "degraded" ? "97.5%" : "99.9%";
   const wanIncidents = wanStatus === "critical" ? 2 : wanStatus === "degraded" ? 1 : 0;
 
-  // Calculate connection lines after render and when layout changes
+  // Calculate connection lines after render and when layout changes (horizontal layout)
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -184,10 +184,11 @@ export function NetworkTopology({
 
           const apRect = apEl.getBoundingClientRect();
 
+          // Horizontal layout: from switch right edge to AP left edge
           newConnections.push({
             from: {
-              x: switchRect.x - containerRect.x + switchRect.width / 2,
-              y: switchRect.y - containerRect.y + switchRect.height,
+              x: switchRect.x - containerRect.x + switchRect.width,
+              y: switchRect.y - containerRect.y + switchRect.height / 2,
               width: switchRect.width,
               height: switchRect.height,
               top: switchRect.top,
@@ -197,8 +198,8 @@ export function NetworkTopology({
               toJSON: switchRect.toJSON,
             } as DOMRect,
             to: {
-              x: apRect.x - containerRect.x + apRect.width / 2,
-              y: apRect.y - containerRect.y,
+              x: apRect.x - containerRect.x,
+              y: apRect.y - containerRect.y + apRect.height / 2,
               width: apRect.width,
               height: apRect.height,
               top: apRect.top,
@@ -257,7 +258,7 @@ export function NetworkTopology({
       <Card className={`overflow-hidden transition-all duration-300 ${selectedDevice ? 'flex-1' : 'w-full'}`}>
         <CardContent className="p-6">
           <div className="relative" ref={containerRef}>
-            {/* SVG Layer for Connection Lines */}
+            {/* SVG Layer for Connection Lines - Horizontal */}
             <svg
               className="absolute inset-0 w-full h-full pointer-events-none"
               style={{ zIndex: 0 }}
@@ -268,13 +269,13 @@ export function NetworkTopology({
                 const endX = conn.to.x;
                 const endY = conn.to.y;
 
-                // Control point for smooth curve
-                const controlY = startY + (endY - startY) * 0.5;
+                // Control point for smooth horizontal curve
+                const controlX = startX + (endX - startX) * 0.5;
 
                 return (
                   <path
                     key={idx}
-                    d={`M ${startX} ${startY} Q ${startX} ${controlY}, ${endX} ${endY}`}
+                    d={`M ${startX} ${startY} Q ${controlX} ${startY}, ${endX} ${endY}`}
                     stroke={getLineColor(conn.status)}
                     strokeWidth="1.5"
                     fill="none"
@@ -284,40 +285,33 @@ export function NetworkTopology({
               })}
             </svg>
 
-            {/* Content Layer */}
-            <div className="relative space-y-6" style={{ zIndex: 1 }}>
-              {/* WAN Edge */}
-              <div className="flex justify-center">
-                <div className="flex flex-col items-center gap-1.5">
-                  <button
-                    onClick={() => handleDeviceClick({
-                      id: "wan",
-                      name: "WAN Edge",
-                      type: "wan",
-                      status: wanStatus,
-                      uptime: wanUptime,
-                      incidents: wanIncidents,
-                      vendor: "Prisma SD-WAN",
-                    })}
-                    className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
-                    data-testid="topology-device-wan"
-                    data-device-id="wan"
-                  >
-                    <img src={prismaLogo} alt="Prisma SD-WAN" className="h-8 w-auto" />
-                  </button>
-                  <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">Prisma SD-WAN</span>
-                </div>
+            {/* Content Layer - Horizontal Layout */}
+            <div className="relative flex items-center gap-12 min-h-[500px]" style={{ zIndex: 1 }}>
+              {/* WAN Edge - Left Side */}
+              <div className="flex flex-col items-center justify-center gap-1.5">
+                <button
+                  onClick={() => handleDeviceClick({
+                    id: "wan",
+                    name: "WAN Edge",
+                    type: "wan",
+                    status: wanStatus,
+                    uptime: wanUptime,
+                    incidents: wanIncidents,
+                    vendor: "Prisma SD-WAN",
+                  })}
+                  className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                  data-testid="topology-device-wan"
+                  data-device-id="wan"
+                >
+                  <img src={prismaLogo} alt="Prisma SD-WAN" className="h-8 w-auto" />
+                </button>
+                <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">Prisma SD-WAN</span>
               </div>
 
-              {/* Connection Line to Switches */}
-              <div className="flex justify-center">
-                <div className="h-6 w-0.5 bg-border" />
-              </div>
-
-              {/* Switches with APs */}
-              <div className="grid gap-8" style={{ gridTemplateColumns: `repeat(${Math.min(switchCount, 3)}, 1fr)` }}>
+              {/* Switches - Middle Column (Vertical Stack) */}
+              <div className="flex flex-col gap-8 flex-1">
                 {switches.map((sw) => (
-                  <div key={sw.id} className="flex flex-col items-center gap-3">
+                  <div key={sw.id} className="flex items-center gap-8">
                     {/* Switch */}
                     <div className="flex flex-col items-center gap-1.5">
                       <button
@@ -339,14 +333,9 @@ export function NetworkTopology({
                       <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">HP</span>
                     </div>
 
-                    {/* Spacer for visual separation */}
-                    {sw.accessPoints.length > 0 && (
-                      <div className="h-8" />
-                    )}
-
-                    {/* Access Points under this switch */}
-                    <div className="flex flex-wrap gap-2 justify-center max-w-xs">
-                      {sw.accessPoints.map((ap, apIndex) => {
+                    {/* Access Points - Right of each switch */}
+                    <div className="flex flex-wrap gap-2 flex-1">
+                      {sw.accessPoints.map((ap) => {
                         const vendor = getApVendor(parseInt(ap.id.replace('ap', '')) - 1);
                         return (
                           <div key={ap.id} className="flex flex-col items-center gap-1">
@@ -379,24 +368,24 @@ export function NetworkTopology({
                   </div>
                 ))}
               </div>
+            </div>
 
-              {/* Legend */}
-              <div className="flex items-center justify-center gap-6 pt-4 border-t border-border text-xs text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-chart-1" />
-                  <span>Healthy</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-chart-3" />
-                  <span>Degraded</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-destructive" />
-                  <span>Critical</span>
-                </div>
-                <div className="text-muted-foreground/60">
-                  Click any device for details
-                </div>
+            {/* Legend */}
+            <div className="flex items-center justify-center gap-6 pt-4 border-t border-border text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-chart-1" />
+                <span>Healthy</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-chart-3" />
+                <span>Degraded</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-destructive" />
+                <span>Critical</span>
+              </div>
+              <div className="text-muted-foreground/60">
+                Click any device for details
               </div>
             </div>
           </div>
