@@ -1,16 +1,26 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, CheckCircle, Wifi, Network, Globe } from "lucide-react";
+import { AlertCircle, CheckCircle, Wifi, Network, Globe, Monitor, Printer, Video, Smartphone, Cpu } from "lucide-react";
 
-interface NetworkDevice {
+interface ClientCategory {
+  type: "laptop" | "printer" | "camera" | "phone" | "iot";
+  count: number;
+}
+
+interface AccessPoint {
   id: string;
   name: string;
-  type: "wan" | "switch" | "access-point";
   status: "healthy" | "degraded" | "critical";
-  connections: string[];
-  metrics?: {
-    clients?: number;
-    uptime?: string;
-  };
+  clients: ClientCategory[];
+  totalClients: number;
+  uptime: string;
+}
+
+interface Switch {
+  id: string;
+  name: string;
+  status: "healthy" | "degraded" | "critical";
+  uptime: string;
+  accessPoints: AccessPoint[];
 }
 
 interface NetworkTopologyProps {
@@ -22,10 +32,24 @@ interface NetworkTopologyProps {
 
 export function NetworkTopology({ 
   branchName, 
-  switches, 
-  accessPoints,
+  switches: switchCount, 
+  accessPoints: apCount,
   status 
 }: NetworkTopologyProps) {
+  // Guard against invalid counts
+  if (switchCount <= 0 || apCount <= 0) {
+    return (
+      <Card className="overflow-hidden">
+        <CardContent className="p-6">
+          <div className="text-center py-12 text-muted-foreground">
+            <p className="text-lg font-semibold mb-2">No network devices configured</p>
+            <p className="text-sm">This branch site has no switches or access points.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const getDeviceStatus = (deviceType: "wan" | "switch" | "access-point", index: number): "healthy" | "degraded" | "critical" => {
     if (status === "healthy") return "healthy";
     
@@ -38,68 +62,70 @@ export function NetworkTopology({
     if (status === "critical") {
       if (deviceType === "wan") return "critical";
       if (deviceType === "switch" && index === 0) return "degraded";
-      if (deviceType === "access-point" && index < Math.ceil(accessPoints / 3)) return "critical";
+      if (deviceType === "access-point" && index < Math.ceil(apCount / 3)) return "critical";
       return "healthy";
     }
     
     return "healthy";
   };
 
-  const getMetrics = (deviceType: "wan" | "switch" | "access-point", deviceStatus: "healthy" | "degraded" | "critical") => {
-    if (deviceType === "wan") {
-      if (deviceStatus === "critical") return { uptime: "92.3%" };
-      return { uptime: deviceStatus === "healthy" ? "99.9%" : "97.5%" };
+  const generateClientCategories = (apStatus: "healthy" | "degraded" | "critical"): ClientCategory[] => {
+    if (apStatus === "critical") {
+      return [
+        { type: "laptop", count: 0 },
+        { type: "printer", count: 0 },
+        { type: "camera", count: 0 },
+        { type: "phone", count: 0 },
+        { type: "iot", count: 0 },
+      ];
     }
-    if (deviceType === "switch") {
-      return { uptime: deviceStatus === "degraded" ? "95.2%" : "99.8%" };
-    }
-    return {
-      clients: deviceStatus === "critical" ? 0 : deviceStatus === "degraded" ? 8 : 24,
-      uptime: deviceStatus === "critical" ? "Disconnected" : deviceStatus === "degraded" ? "94.1%" : "99.5%"
-    };
+    
+    const baseClients = apStatus === "degraded" ? 8 : 24;
+    return [
+      { type: "laptop", count: Math.floor(baseClients * 0.35) },
+      { type: "phone", count: Math.floor(baseClients * 0.30) },
+      { type: "printer", count: Math.floor(baseClients * 0.15) },
+      { type: "camera", count: Math.floor(baseClients * 0.12) },
+      { type: "iot", count: Math.floor(baseClients * 0.08) },
+    ];
   };
 
-  const switchConnections = Array.from({ length: switches }, (_, i) => {
-    const apsPerSwitch = Math.floor(accessPoints / switches);
-    const remainder = accessPoints % switches;
-    const extraAp = i < remainder ? 1 : 0;
-    const startAp = i * apsPerSwitch + Math.min(i, remainder) + 1;
-    const endAp = startAp + apsPerSwitch + extraAp;
-    return Array.from({ length: endAp - startAp }, (_, j) => `ap${startAp + j}`);
+  const apsPerSwitch = Math.floor(apCount / switchCount);
+  const remainder = apCount % switchCount;
+
+  const switches: Switch[] = Array.from({ length: switchCount }, (_, switchIndex) => {
+    const apCountForSwitch = apsPerSwitch + (switchIndex < remainder ? 1 : 0);
+    const startApIndex = switchIndex * apsPerSwitch + Math.min(switchIndex, remainder);
+    
+    const switchStatus = getDeviceStatus("switch", switchIndex);
+    
+    const accessPoints: AccessPoint[] = Array.from({ length: apCountForSwitch }, (_, localApIndex) => {
+      const globalApIndex = startApIndex + localApIndex;
+      const apStatus = getDeviceStatus("access-point", globalApIndex);
+      const clients = generateClientCategories(apStatus);
+      const totalClients = clients.reduce((sum, cat) => sum + cat.count, 0);
+      
+      return {
+        id: `ap${globalApIndex + 1}`,
+        name: `${branchName} AP ${globalApIndex + 1}`,
+        status: apStatus,
+        clients,
+        totalClients,
+        uptime: apStatus === "critical" ? "Disconnected" : apStatus === "degraded" ? "94.1%" : "99.5%",
+      };
+    });
+
+    return {
+      id: `sw${switchIndex + 1}`,
+      name: `${branchName} Switch ${switchIndex + 1}`,
+      status: switchStatus,
+      uptime: switchStatus === "degraded" ? "95.2%" : "99.8%",
+      accessPoints,
+    };
   });
 
-  const devices: NetworkDevice[] = [
-    {
-      id: "wan",
-      name: "WAN Edge",
-      type: "wan",
-      status: getDeviceStatus("wan", 0),
-      connections: Array.from({ length: switches }, (_, i) => `sw${i + 1}`),
-      metrics: getMetrics("wan", getDeviceStatus("wan", 0)),
-    },
-    ...Array.from({ length: switches }, (_, i) => {
-      const deviceStatus = getDeviceStatus("switch", i);
-      return {
-        id: `sw${i + 1}`,
-        name: `${branchName} Switch ${i + 1}`,
-        type: "switch" as const,
-        status: deviceStatus,
-        connections: switchConnections[i],
-        metrics: getMetrics("switch", deviceStatus),
-      };
-    }),
-    ...Array.from({ length: accessPoints }, (_, i) => {
-      const deviceStatus = getDeviceStatus("access-point", i);
-      return {
-        id: `ap${i + 1}`,
-        name: `${branchName} AP ${i + 1}`,
-        type: "access-point" as const,
-        status: deviceStatus,
-        connections: [],
-        metrics: getMetrics("access-point", deviceStatus),
-      };
-    }),
-  ];
+  const wanStatus = status === "critical" ? "critical" : status === "degraded" ? "degraded" : "healthy";
+  const wanUptime = wanStatus === "critical" ? "92.3%" : wanStatus === "degraded" ? "97.5%" : "99.9%";
 
   const getStatusColor = (deviceStatus: string) => {
     switch (deviceStatus) {
@@ -120,164 +146,155 @@ export function NetworkTopology({
   };
 
   const getStatusIcon = (deviceStatus: string) => {
-    switch (deviceStatus) {
-      case "healthy": return CheckCircle;
-      case "degraded": return AlertCircle;
-      case "critical": return AlertCircle;
-      default: return CheckCircle;
-    }
+    return deviceStatus === "healthy" ? CheckCircle : AlertCircle;
   };
 
-  const getDeviceIcon = (type: string) => {
+  const getCategoryIcon = (type: string) => {
     switch (type) {
-      case "wan": return Globe;
-      case "switch": return Network;
-      case "access-point": return Wifi;
-      default: return Network;
+      case "laptop": return Monitor;
+      case "printer": return Printer;
+      case "camera": return Video;
+      case "phone": return Smartphone;
+      case "iot": return Cpu;
+      default: return Monitor;
     }
   };
 
-  const wanDevices = devices.filter(d => d.type === "wan");
-  const switchDevices = devices.filter(d => d.type === "switch");
-  const apDevices = devices.filter(d => d.type === "access-point");
-
-  const getDevicePosition = (device: NetworkDevice, index: number, total: number) => {
-    if (device.type === "wan") {
-      return { x: 50, y: 10 };
+  const getCategoryLabel = (type: string) => {
+    switch (type) {
+      case "laptop": return "Laptops";
+      case "printer": return "Printers";
+      case "camera": return "IP Cameras";
+      case "phone": return "Phones";
+      case "iot": return "IoT Devices";
+      default: return type;
     }
-    if (device.type === "switch") {
-      const spacing = 80 / (total + 1);
-      return { x: 10 + spacing * (index + 1), y: 35 };
-    }
-    const spacing = 90 / (total + 1);
-    return { x: 5 + spacing * (index + 1), y: 75 };
   };
 
   return (
     <Card className="overflow-hidden">
-      <CardContent className="p-0">
-        <div className="relative w-full h-[600px] bg-gradient-to-b from-black via-slate-950 to-black p-8">
-          <svg className="absolute inset-0 w-full h-full" style={{ zIndex: 0 }}>
-            {devices.map((device) => {
-              const devicePos = getDevicePosition(
-                device,
-                device.type === "switch" 
-                  ? switchDevices.indexOf(device) 
-                  : device.type === "access-point"
-                  ? apDevices.indexOf(device)
-                  : 0,
-                device.type === "switch"
-                  ? switchDevices.length
-                  : device.type === "access-point"
-                  ? apDevices.length
-                  : 1
-              );
+      <CardContent className="p-6">
+        <div className="space-y-8">
+          {/* WAN Edge */}
+          <div className="flex justify-center">
+            <div
+              className={`rounded-lg border-2 p-4 backdrop-blur-sm ${getStatusBg(wanStatus)} transition-all duration-200`}
+              data-testid="topology-device-wan"
+            >
+              <div className="flex items-center gap-3 min-w-[160px]">
+                <div className="relative">
+                  <Globe className={`h-8 w-8 ${getStatusColor(wanStatus)}`} />
+                  {(() => {
+                    const StatusIcon = getStatusIcon(wanStatus);
+                    return (
+                      <StatusIcon
+                        className={`absolute -top-1 -right-1 h-4 w-4 ${getStatusColor(wanStatus)}`}
+                      />
+                    );
+                  })()}
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">WAN Edge</p>
+                  <p className="text-xs text-muted-foreground">{wanUptime} uptime</p>
+                </div>
+              </div>
+            </div>
+          </div>
 
-              return device.connections.map((connId) => {
-                const connDevice = devices.find(d => d.id === connId);
-                if (!connDevice) return null;
+          {/* Connection Line */}
+          <div className="flex justify-center">
+            <div className="h-8 w-0.5 bg-border" />
+          </div>
 
-                const connPos = getDevicePosition(
-                  connDevice,
-                  connDevice.type === "switch"
-                    ? switchDevices.indexOf(connDevice)
-                    : apDevices.indexOf(connDevice),
-                  connDevice.type === "switch"
-                    ? switchDevices.length
-                    : apDevices.length
-                );
-
-                const isHighlighted = device.status !== "healthy" || connDevice.status !== "healthy";
-
-                return (
-                  <line
-                    key={`${device.id}-${connId}`}
-                    x1={`${devicePos.x}%`}
-                    y1={`${devicePos.y}%`}
-                    x2={`${connPos.x}%`}
-                    y2={`${connPos.y}%`}
-                    stroke={isHighlighted ? "rgb(245, 158, 11)" : "rgb(71, 85, 105)"}
-                    strokeWidth={isHighlighted ? "2" : "1.5"}
-                    strokeDasharray={isHighlighted ? "5,5" : "none"}
-                    opacity={isHighlighted ? "0.8" : "0.4"}
-                    data-testid={`connection-${device.id}-${connId}`}
-                  />
-                );
-              });
-            })}
-          </svg>
-
-          {devices.map((device, idx) => {
-            const position = getDevicePosition(
-              device,
-              device.type === "switch"
-                ? switchDevices.indexOf(device)
-                : device.type === "access-point"
-                ? apDevices.indexOf(device)
-                : 0,
-              device.type === "switch"
-                ? switchDevices.length
-                : device.type === "access-point"
-                ? apDevices.length
-                : 1
-            );
-
-            const StatusIcon = getStatusIcon(device.status);
-            const DeviceIcon = getDeviceIcon(device.type);
-
-            return (
-              <div
-                key={device.id}
-                className="absolute transform -translate-x-1/2 -translate-y-1/2"
-                style={{
-                  left: `${position.x}%`,
-                  top: `${position.y}%`,
-                  zIndex: 10,
-                }}
-                data-testid={`topology-device-${device.id}`}
-              >
-                <div className="flex flex-col items-center gap-2">
-                  <div
-                    className={`relative rounded-lg border-2 p-4 backdrop-blur-sm ${getStatusBg(
-                      device.status
-                    )} hover-elevate transition-all duration-200 cursor-pointer`}
-                  >
-                    <div className="flex flex-col items-center gap-2 min-w-[120px]">
-                      <div className="relative">
-                        <DeviceIcon className={`h-8 w-8 ${getStatusColor(device.status)}`} />
-                        <StatusIcon
-                          className={`absolute -top-1 -right-1 h-4 w-4 ${getStatusColor(
-                            device.status
-                          )}`}
-                        />
-                      </div>
-                      <div className="text-center">
-                        <p className="text-xs font-semibold text-white">
-                          {device.name}
-                        </p>
-                        {device.metrics && (
-                          <div className="mt-1 space-y-0.5">
-                            {device.metrics.clients !== undefined && (
-                              <p className="text-[10px] text-muted-foreground">
-                                {device.metrics.clients} clients
-                              </p>
-                            )}
-                            {device.metrics.uptime && (
-                              <p className="text-[10px] text-muted-foreground">
-                                {device.metrics.uptime}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
+          {/* Switches with APs */}
+          <div className="grid gap-6" style={{ gridTemplateColumns: `repeat(${Math.min(switchCount, 3)}, 1fr)` }}>
+            {switches.map((sw) => (
+              <div key={sw.id} className="flex flex-col items-center gap-4">
+                {/* Switch */}
+                <div
+                  className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(sw.status)} hover-elevate transition-all duration-200 cursor-pointer w-full`}
+                  data-testid={`topology-device-${sw.id}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <Network className={`h-6 w-6 ${getStatusColor(sw.status)}`} />
+                      {(() => {
+                        const StatusIcon = getStatusIcon(sw.status);
+                        return (
+                          <StatusIcon
+                            className={`absolute -top-1 -right-1 h-3 w-3 ${getStatusColor(sw.status)}`}
+                          />
+                        );
+                      })()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold truncate">{sw.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{sw.uptime}</p>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
 
-          <div className="absolute bottom-4 left-4 flex items-center gap-4 text-xs text-muted-foreground">
+                {/* Connection Line */}
+                {sw.accessPoints.length > 0 && (
+                  <div className="h-6 w-0.5 bg-border" />
+                )}
+
+                {/* Access Points under this switch */}
+                <div className="space-y-3 w-full">
+                  {sw.accessPoints.map((ap) => {
+                    const StatusIcon = getStatusIcon(ap.status);
+                    return (
+                      <div
+                        key={ap.id}
+                        className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate transition-all duration-200 cursor-pointer`}
+                        data-testid={`topology-device-${ap.id}`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <div className="relative">
+                              <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
+                              <StatusIcon
+                                className={`absolute -top-1 -right-1 h-3 w-3 ${getStatusColor(ap.status)}`}
+                              />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-semibold truncate">{ap.name}</p>
+                              <p className="text-[10px] text-muted-foreground">{ap.uptime}</p>
+                            </div>
+                            <div className="text-xs font-semibold text-muted-foreground">
+                              {ap.totalClients} clients
+                            </div>
+                          </div>
+
+                          {/* Client Categories */}
+                          {ap.totalClients > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pt-1 border-t border-border/50">
+                              {ap.clients.filter(c => c.count > 0).map((category) => {
+                                const CategoryIcon = getCategoryIcon(category.type);
+                                return (
+                                  <div
+                                    key={category.type}
+                                    className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-background/50 text-[10px]"
+                                  >
+                                    <CategoryIcon className="h-3 w-3 text-muted-foreground" />
+                                    <span className="text-muted-foreground">{category.count}</span>
+                                    <span className="text-muted-foreground/70">{getCategoryLabel(category.type)}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Legend */}
+          <div className="flex items-center justify-center gap-6 pt-4 border-t border-border text-xs text-muted-foreground">
             <div className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full bg-chart-1" />
               <span>Healthy</span>
