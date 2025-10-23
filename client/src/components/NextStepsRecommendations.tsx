@@ -1,6 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Lightbulb, CheckCircle2, ArrowRight } from "lucide-react";
-import ReactMarkdown from 'react-markdown';
+import { Lightbulb, ArrowRight } from "lucide-react";
 
 interface NextStepsRecommendationsProps {
   steps?: any[];
@@ -44,41 +43,26 @@ export function NextStepsRecommendations({ steps, summary, nextSteps }: NextStep
 
         {!hasErrors && completedSteps.length > 0 && (
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-ai-accent">
-              <CheckCircle2 className="h-4 w-4" />
-              <span>Operation Completed Successfully</span>
-            </div>
-
             {aiStepsList.length > 0 ? (
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">
-                  AI-suggested next steps based on your query:
-                </p>
-                <ul className="space-y-2">
-                  {aiStepsList.map((step, index) => (
-                    <li key={index} className="flex items-start gap-2 text-sm">
-                      <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
-                      <span>{step}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul className="space-y-2">
+                {aiStepsList.map((step, index) => (
+                  <li key={index} className="flex items-start gap-2 text-sm">
+                    <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">
-                  Consider these general next steps:
-                </p>
-                <ul className="space-y-2">
-                  <li className="flex items-start gap-2 text-sm">
-                    <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
-                    <span>Review the data displayed above for insights</span>
-                  </li>
-                  <li className="flex items-start gap-2 text-sm">
-                    <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
-                    <span>Try asking follow-up questions for deeper analysis</span>
-                  </li>
-                </ul>
-              </div>
+              <ul className="space-y-2">
+                <li className="flex items-start gap-2 text-sm">
+                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
+                  <span>Review the data displayed above for insights</span>
+                </li>
+                <li className="flex items-start gap-2 text-sm">
+                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
+                  <span>Try asking follow-up questions for deeper analysis</span>
+                </li>
+              </ul>
             )}
 
             <div className="pt-2 border-t">
