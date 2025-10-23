@@ -44,3 +44,29 @@ The system employs a two-phase AI workflow: API Generation → Execution → Ana
 **UI Component Libraries**: Radix UI, shadcn/ui, Lucide React.
 **Development Tools**: Replit-specific Vite plugins (cartographer, dev-banner, runtime-error-modal), TSX, ESbuild.
 **Utility Libraries**: date-fns, class-variance-authority, clsx, cmdk.
+
+## Recent Changes
+
+### October 23, 2025 - Signal Strength & Latency Metrics Enhancement ✅
+- **Added Wireless-Specific Health Metrics**: Health queries now include signal strength (RSSI/SNR) and latency data
+  - **New Meraki API Endpoints**:
+    - `/devices/{serial}/wireless/signalQualityHistory` - Per-AP RSSI/SNR time-series
+    - `/networks/{networkId}/wireless/clients/signalQualityHistory` - Per-client signal quality  
+    - `/networks/{networkId}/wireless/devices/latencyStats` - Per-AP latency distribution (0-32ms, 32-64ms, etc.)
+    - `/networks/{networkId}/wireless/clients/latencyStats` - Per-client latency statistics
+  - **Enhanced Health Query Template**: Now makes 6 API calls (added latency + signal endpoints)
+  - **AI Analysis Enhancements**: 
+    - Signal strength: Flags RSSI < -70 dBm or SNR < 20 dB as poor coverage
+    - Latency analysis: Flags APs with >10% traffic in MS_256+ buckets
+    - Cross-metric correlation: Identifies critical issues (offline + high latency + poor signal)
+  - **Device Filtering Fix**: Removed networkId filtering to fix 0 devices bug
+    - Meraki uses child network IDs (N_xxx) vs combined IDs (L_xxx) causing mismatch
+    - Now filters ONLY by `productType='wireless'` 
+    - Added debug logging for excluded devices
+
+### October 23, 2025 - Multi-AP Health Aggregation Fix ✅
+- **Fixed Health Result Aggregation**: All wireless APs now reported (was showing only 1 AP)
+  - Detects health queries via 'health', 'connection', or 'status' keywords
+  - Combines device statuses with connection stats from all API calls
+  - Returns structured output: `{ devices: [...], connectionStats: [...] }`
+  - Made organizationId/networkId extractors mutually exclusive to prevent cross-contamination

@@ -289,7 +289,7 @@ User: "show me the health of meraki access points" or "check meraki AP health" o
 → {
   "vendor": "Meraki",
   "requestType": "query",
-  "description": "Comprehensive health analysis of Meraki wireless access points",
+  "description": "Comprehensive health analysis of Meraki wireless access points including signal strength and latency",
   "apiCalls": [
     {
       "method": "GET",
@@ -304,16 +304,28 @@ User: "show me the health of meraki access points" or "check meraki AP health" o
     {
       "method": "GET",
       "endpoint": "/organizations/{organizationId}/devices/statuses",
-      "purpose": "Get device health status for all devices"
+      "purpose": "Get device health status for all devices (online/offline/alerting)"
     },
     {
       "method": "GET",
       "endpoint": "/networks/{networkId}/wireless/devices/connectionStats",
       "payload": {"timespan": 86400},
       "purpose": "Get per-AP connection stats (success/failure rates, last 24 hours)"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/networks/{networkId}/wireless/devices/latencyStats",
+      "payload": {"timespan": 86400},
+      "purpose": "Get per-AP latency distribution (identify high-latency APs)"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/networks/{networkId}/wireless/clients/signalQualityHistory",
+      "payload": {"timespan": 86400, "resolution": 3600},
+      "purpose": "Get signal quality (RSSI/SNR) for clients to identify coverage issues"
     }
   ],
-  "resultProcessing": "Filter to productType='wireless' only. Analyze: 1) Device status (online/offline/alerting), 2) Connection stats per AP (assoc/auth/dhcp/dns failures vs success), 3) High failure rates (>5% failures), 4) Offline or alerting APs. Report specific issues per AP with failure counts."
+  "resultProcessing": "Filter devices to productType='wireless' only. Comprehensive health analysis: 1) Device status (online/offline/alerting), 2) Connection failures per AP (assoc/auth/dhcp/dns >5% is concerning), 3) Latency issues (flag APs with >10% of traffic in MS_256+ buckets), 4) Signal strength problems (RSSI < -70 dBm or SNR < 20 dB indicates poor coverage), 5) Correlate issues across metrics (AP offline + high latency + poor signal = critical). Report specific problems per AP with actionable metrics."
 }
 
 User: "check health of ruckus access points" or "ruckus AP health"
@@ -1280,10 +1292,14 @@ export async function processDeviceOnboarding(
               
               console.log(`  → Target product type: "${targetProductType}"`);
               
-              // Filter devices by productType
+              // Filter devices by productType ONLY (don't filter by networkId - Meraki uses child network IDs)
               const filteredDevices = allDevices.filter((device: any) => {
                 const deviceType = (device.productType || '').toLowerCase();
-                return deviceType === targetProductType;
+                const matches = deviceType === targetProductType;
+                if (!matches && deviceType) {
+                  console.log(`    ✗ Excluding ${device.serial} - productType: ${device.productType}`);
+                }
+                return matches;
               });
               
               console.log(`  → Filtered devices (${targetProductType}): ${filteredDevices.length}`);

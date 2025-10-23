@@ -64,6 +64,47 @@ export const merakiApiDocumentation = `
 - Returns: Operational status and basic health metrics for AP
 - Response fields: basicServiceSets (SSIDs broadcasted), powerSaveStats
 
+### Get Device Signal Quality History (RSSI/SNR per AP)
+- Endpoint: GET /devices/{serial}/wireless/signalQualityHistory
+- Parameters:
+  - timespan (optional): Duration in seconds (max 2592000 - 30 days, default 86400)
+  - resolution (optional): Time resolution in seconds (default 300)
+  - t0, t1 (optional): Time range (ISO 8601)
+- Returns: Time-series signal quality data for the AP
+- Response fields: startTs, endTs, rssi (average RSSI in dBm), snr (average SNR in dB)
+- Use case: Monitor AP signal strength over time, detect degradation
+
+### Get Network Wireless Clients Signal Quality History (RSSI/SNR per client)
+- Endpoint: GET /networks/{networkId}/wireless/clients/signalQualityHistory
+- Parameters: Same as above (timespan, resolution, t0/t1)
+- Returns: Array of signal quality data grouped by client MAC
+- Response fields per client: mac, signalQualityOverTime array with startTs, endTs, rssi, snr
+- Use case: Identify clients with poor signal strength
+
+### Get Network Wireless Devices Latency Stats (Per-AP)
+- Endpoint: GET /networks/{networkId}/wireless/devices/latencyStats
+- Parameters:
+  - timespan (optional): Duration in seconds (max 2592000 - 30 days, default 86400)
+  - t0, t1 (optional): Time range (ISO 8601)
+  - band, ssid, vlan, apTag (optional): Filters
+- Returns: Array of latency statistics grouped by AP/device
+- Response fields per device: serial, latencyStats with backgroundTraffic and bestEffortTraffic buckets
+- Latency buckets: MS_0_32, MS_32_64, MS_64_128, MS_128_256, MS_256_512, MS_512_1024, MS_1024_2048, MS_2048_INF
+- Use case: Identify APs with high latency, track performance degradation
+
+### Get Device Wireless Latency Stats (Single AP)
+- Endpoint: GET /devices/{serial}/wireless/latencyStats
+- Parameters: Same as above (timespan, t0/t1, band, ssid, vlan, apTag)
+- Returns: Latency statistics for specific AP
+- Response fields: serial, latencyStats with backgroundTraffic and bestEffortTraffic buckets
+
+### Get Network Wireless Clients Latency Stats (Per-Client)
+- Endpoint: GET /networks/{networkId}/wireless/clients/latencyStats
+- Parameters: Same as above (timespan, t0/t1, band, ssid, vlan, apTag)
+- Returns: Array of latency statistics grouped by client MAC
+- Response fields per client: mac, latencyStats with backgroundTraffic and bestEffortTraffic buckets
+- Use case: Identify clients experiencing high latency
+
 ## Network Management
 
 ### Get Network Details
