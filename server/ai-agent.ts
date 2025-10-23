@@ -1023,6 +1023,12 @@ export async function processDeviceOnboarding(
           }
           
           console.log(`   ✅ ${vendorName} query completed successfully`);
+          
+          // Mark this vendor's step as completed
+          const vendorStepIndex = Object.keys(plan.vendorPlans || {}).indexOf(vendorName);
+          if (steps[vendorStepIndex]) {
+            steps[vendorStepIndex].status = "completed";
+          }
         } catch (error: any) {
           console.error(`   ❌ ${vendorName} query failed:`, error.message);
           multiVendorResults[vendorName] = {
@@ -1030,6 +1036,13 @@ export async function processDeviceOnboarding(
             configured: true,
             failed: true
           };
+          
+          // Mark this vendor's step as error
+          const vendorStepIndex = Object.keys(plan.vendorPlans || {}).indexOf(vendorName);
+          if (steps[vendorStepIndex]) {
+            steps[vendorStepIndex].status = "error";
+            steps[vendorStepIndex].errorReason = error.message;
+          }
         }
       }
       
