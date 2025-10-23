@@ -803,8 +803,17 @@ export async function processDeviceOnboarding(
                 return result?.id;
               }},
               { pattern: '{networkId}', extractFrom: (result: any) => {
+                // Look for networks specifically (they have organizationId field)
                 if (Array.isArray(result)) {
+                  // Find an element that looks like a network (has organizationId or productTypes)
+                  const network = result.find((item: any) => item.organizationId || item.productTypes);
+                  if (network) return network.id;
+                  // Fallback to first item
                   return result[0]?.id;
+                }
+                // Single result - check if it's a network
+                if (result?.organizationId || result?.productTypes) {
+                  return result.id;
                 }
                 return result?.id;
               }},
