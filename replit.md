@@ -119,9 +119,13 @@ The system employs a two-phase AI workflow: API Generation → Execution → Ana
   - Shows branch-specific device counts (switches + access points)
   - Displays incident count badge when branch has incidents
   - Subtitle updates to show branch name or "Enterprise-wide"
-- **Network Topology Visualization**: Juniper Mist-style hierarchical topology view for branch sites
-  - **Hierarchical Layout**: WAN edge at top → Switches in middle → Access points at bottom
-  - **SVG Connection Lines**: Visual connections between devices show network hierarchy
+- **Network Topology Visualization**: Clean columnar hierarchical topology view for branch sites
+  - **Columnar Grid Layout**: Uses CSS grid/flex instead of absolute positioning to prevent overlaps
+  - **Hierarchical Structure**: WAN edge at top → Switches in grid (up to 3 columns) → APs vertically under parent switch
+  - **Client Device Categorization**: Each AP shows connected clients grouped by device type
+    - **Categories**: Laptops, Printers, IP Cameras, Phones, IoT Devices
+    - **Visual Indicators**: Icons and counts for each category
+    - **Deterministic Metrics**: Client distribution based on AP status (healthy: 24 clients, degraded: 8, critical: 0)
   - **Status-Based Rendering**: Device status affects both node colors and connection line styling
   - **Deterministic Metrics**: All device metrics (clients, uptime) are deterministic based on branch status
   - **Full Device Rendering**: Renders ALL switches and access points from branch data (no arbitrary caps)
