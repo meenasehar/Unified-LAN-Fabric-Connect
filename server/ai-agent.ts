@@ -283,6 +283,8 @@ When users ask about "health" or "status" of devices/networks, they need COMPREH
 
 **HEALTH QUERY EXAMPLES:**
 
+**CRITICAL: For Meraki health queries, you MUST call /organizations/{organizationId}/networks BEFORE any /networks/{networkId} endpoints! The networkId is required and comes from the networks call.**
+
 User: "show me the health of meraki access points" or "check meraki AP health" or "meraki wireless health"
 → {
   "vendor": "Meraki",
@@ -292,12 +294,12 @@ User: "show me the health of meraki access points" or "check meraki AP health" o
     {
       "method": "GET",
       "endpoint": "/organizations",
-      "purpose": "Get organization ID"
+      "purpose": "Get organization ID (REQUIRED FIRST STEP)"
     },
     {
       "method": "GET",
       "endpoint": "/organizations/{organizationId}/networks",
-      "purpose": "Get networks to obtain networkId"
+      "purpose": "Get networkId - MANDATORY before any /networks/ calls"
     },
     {
       "method": "GET",
@@ -345,12 +347,12 @@ User: "are there any network issues" or "show me connection problems" or "what's
     {
       "method": "GET",
       "endpoint": "/organizations",
-      "purpose": "Get organization ID"
+      "purpose": "Get organization ID (REQUIRED FIRST)"
     },
     {
       "method": "GET",
       "endpoint": "/organizations/{organizationId}/networks",
-      "purpose": "Get networks to obtain networkId"
+      "purpose": "Get networkId - MANDATORY for /networks/ endpoints"
     },
     {
       "method": "GET",
