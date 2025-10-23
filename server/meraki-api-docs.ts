@@ -26,6 +26,44 @@ export const merakiApiDocumentation = `
 - Returns: All devices across all networks in organization
 - Response fields: serial, model, name, networkId, mac, lanIp, tags, firmware, productType
 
+### Get Organization Device Statuses (Health Check)
+- Endpoint: GET /organizations/{organizationId}/devices/statuses
+- Returns: Health status for all devices in organization
+- Response fields: name, serial, mac, productType, networkId, status, lastReportedAt, lanIp, publicIp, uplink, gateway, alerts
+- Status values: online, offline, alerting, dormant
+
+### Get Wireless Connection Stats
+- Endpoint: GET /organizations/{organizationId}/wireless/devices/connectionStats
+- Parameters:
+  - timespan (optional): Duration in seconds (max 2592000 - 30 days, default 86400 - 1 day)
+  - t0 (optional): Start time (ISO 8601 format)
+  - t1 (optional): End time (ISO 8601 format)
+  - networkIds[] (optional): Filter by network IDs
+  - serials[] (optional): Filter by device serials
+- Returns: Wireless connection statistics including success/failure rates and latency
+- Response fields: serial, connectionStats (assoc, auth, dhcp, dns, success), latency
+
+### Get Wireless Latency History
+- Endpoint: GET /organizations/{organizationId}/wireless/devices/latencyHistory
+- Parameters:
+  - timespan (optional): Duration in seconds (max 2592000 - 30 days, default 86400 - 1 day)
+  - t0, t1 (optional): Time range
+  - networkIds[], serials[] (optional): Filters
+- Returns: Historical latency metrics per access point
+- Response fields: serial, latencyBinsByCategory (background, bestEffort, video, voice)
+
+### Get Wireless Failed Connections
+- Endpoint: GET /organizations/{organizationId}/wireless/devices/failedConnections
+- Parameters: Same as connectionStats (timespan, t0/t1, filters)
+- Returns: Detailed breakdown of connection failures
+- Response fields: serial, clientMac, ssidNumber, type, vlan, reason, timestamp
+
+### Get Wireless Client Connection Stats
+- Endpoint: GET /organizations/{organizationId}/wireless/clients/connectionStats
+- Parameters: timespan, t0/t1, ssidNumber, vlan, apTag, band, filters
+- Returns: Per-client connection statistics
+- Response fields: mac, connectionStats (assoc, auth, dhcp, dns, success), latency
+
 ## Network Management
 
 ### Get Network Details

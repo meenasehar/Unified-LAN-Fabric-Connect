@@ -296,8 +296,9 @@ User: "show me the health of meraki access points" or "check meraki AP health" o
     },
     {
       "method": "GET",
-      "endpoint": "/organizations/{organizationId}/wireless/devices/connection/stats",
-      "purpose": "Get wireless connection stats including latency and success rates"
+      "endpoint": "/organizations/{organizationId}/wireless/devices/connectionStats",
+      "queryParams": {"timespan": "86400"},
+      "purpose": "Get wireless connection stats including latency and success rates (last 24 hours)"
     }
   ],
   "resultProcessing": "Filter to productType='wireless' only. Analyze: 1) Device status (online/offline/alerting), 2) Connection stats (latency, success rate), 3) Any devices with status != 'online', 4) Latency spikes >100ms, 5) Connection failure patterns. Report degraded APs and specific issues."
@@ -338,8 +339,9 @@ User: "are there any network issues" or "show me connection problems" or "what's
     },
     {
       "method": "GET",
-      "endpoint": "/organizations/{organizationId}/wireless/devices/connection/stats",
-      "purpose": "Get connection statistics to identify latency/failure issues"
+      "endpoint": "/organizations/{organizationId}/wireless/devices/connectionStats",
+      "queryParams": {"timespan": "86400"},
+      "purpose": "Get connection statistics to identify latency/failure issues (last 24 hours)"
     }
   ],
   "resultProcessing": "Identify ALL issues: 1) Offline devices, 2) Devices in 'alerting' state, 3) High latency connections (>100ms), 4) Low connection success rates (<95%), 5) Specific error patterns. Group by severity (critical/warning). List affected SSIDs/clients."
