@@ -36,6 +36,7 @@ interface DeviceDetails {
   type: "wan" | "switch" | "access-point";
   status: "healthy" | "degraded" | "critical";
   uptime: string;
+  vendor?: string;
   clients?: ClientCategory[];
   totalClients?: number;
   incidents?: number;
@@ -118,6 +119,9 @@ export function NetworkTopology({
   const apsPerSwitch = Math.floor(apCount / switchCount);
   const remainder = apCount % switchCount;
 
+  // Assign vendors to APs (alternate between Meraki and Ruckus)
+  const getApVendor = (index: number) => index % 2 === 0 ? "Meraki" : "Ruckus";
+  
   const switches: Switch[] = useMemo(() => Array.from({ length: switchCount }, (_, switchIndex) => {
     const apCountForSwitch = apsPerSwitch + (switchIndex < remainder ? 1 : 0);
     const startApIndex = switchIndex * apsPerSwitch + Math.min(switchIndex, remainder);
@@ -158,55 +162,63 @@ export function NetworkTopology({
   const wanUptime = wanStatus === "critical" ? "92.3%" : wanStatus === "degraded" ? "97.5%" : "99.9%";
   const wanIncidents = wanStatus === "critical" ? 2 : wanStatus === "degraded" ? 1 : 0;
 
-  // Calculate connection lines after render
+  // Calculate connection lines after render and when layout changes
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const newConnections: Array<{ from: DOMRect; to: DOMRect; status: string }> = [];
+    // Wait for CSS transition to complete (duration-300 = 300ms) before recalculating
+    const updateConnections = () => {
+      const newConnections: Array<{ from: DOMRect; to: DOMRect; status: string }> = [];
 
-    switches.forEach((sw) => {
-      const switchEl = containerRef.current?.querySelector(`[data-device-id="${sw.id}"]`);
-      if (!switchEl) return;
+      switches.forEach((sw) => {
+        const switchEl = containerRef.current?.querySelector(`[data-device-id="${sw.id}"]`);
+        if (!switchEl) return;
 
-      const switchRect = switchEl.getBoundingClientRect();
-      const containerRect = containerRef.current!.getBoundingClientRect();
+        const switchRect = switchEl.getBoundingClientRect();
+        const containerRect = containerRef.current!.getBoundingClientRect();
 
-      sw.accessPoints.forEach((ap) => {
-        const apEl = containerRef.current?.querySelector(`[data-device-id="${ap.id}"]`);
-        if (!apEl) return;
+        sw.accessPoints.forEach((ap) => {
+          const apEl = containerRef.current?.querySelector(`[data-device-id="${ap.id}"]`);
+          if (!apEl) return;
 
-        const apRect = apEl.getBoundingClientRect();
+          const apRect = apEl.getBoundingClientRect();
 
-        newConnections.push({
-          from: {
-            x: switchRect.x - containerRect.x + switchRect.width / 2,
-            y: switchRect.y - containerRect.y + switchRect.height,
-            width: switchRect.width,
-            height: switchRect.height,
-            top: switchRect.top,
-            right: switchRect.right,
-            bottom: switchRect.bottom,
-            left: switchRect.left,
-            toJSON: switchRect.toJSON,
-          } as DOMRect,
-          to: {
-            x: apRect.x - containerRect.x + apRect.width / 2,
-            y: apRect.y - containerRect.y,
-            width: apRect.width,
-            height: apRect.height,
-            top: apRect.top,
-            right: apRect.right,
-            bottom: apRect.bottom,
-            left: apRect.left,
-            toJSON: apRect.toJSON,
-          } as DOMRect,
-          status: ap.status,
+          newConnections.push({
+            from: {
+              x: switchRect.x - containerRect.x + switchRect.width / 2,
+              y: switchRect.y - containerRect.y + switchRect.height,
+              width: switchRect.width,
+              height: switchRect.height,
+              top: switchRect.top,
+              right: switchRect.right,
+              bottom: switchRect.bottom,
+              left: switchRect.left,
+              toJSON: switchRect.toJSON,
+            } as DOMRect,
+            to: {
+              x: apRect.x - containerRect.x + apRect.width / 2,
+              y: apRect.y - containerRect.y,
+              width: apRect.width,
+              height: apRect.height,
+              top: apRect.top,
+              right: apRect.right,
+              bottom: apRect.bottom,
+              left: apRect.left,
+              toJSON: apRect.toJSON,
+            } as DOMRect,
+            status: ap.status,
+          });
         });
       });
-    });
 
-    setConnections(newConnections);
-  }, [switches]);
+      setConnections(newConnections);
+    };
+
+    // Use timeout to wait for transition completion
+    const timeoutId = setTimeout(updateConnections, 350);
+    
+    return () => clearTimeout(timeoutId);
+  }, [switches, selectedDevice]);
 
   const getStatusColor = (deviceStatus: string) => {
     switch (deviceStatus) {
@@ -240,8 +252,8 @@ export function NetworkTopology({
   };
 
   return (
-    <>
-      <Card className="overflow-hidden">
+    <div className="flex gap-4">
+      <Card className={`overflow-hidden transition-all duration-300 ${selectedDevice ? 'flex-1' : 'w-full'}`}>
         <CardContent className="p-6">
           <div className="relative" ref={containerRef}>
             {/* SVG Layer for Connection Lines */}
@@ -275,21 +287,25 @@ export function NetworkTopology({
             <div className="relative space-y-6" style={{ zIndex: 1 }}>
               {/* WAN Edge */}
               <div className="flex justify-center">
-                <button
-                  onClick={() => handleDeviceClick({
-                    id: "wan",
-                    name: "WAN Edge",
-                    type: "wan",
-                    status: wanStatus,
-                    uptime: wanUptime,
-                    incidents: wanIncidents,
-                  })}
-                  className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
-                  data-testid="topology-device-wan"
-                  data-device-id="wan"
-                >
-                  <Globe className={`h-8 w-8 ${getStatusColor(wanStatus)}`} />
-                </button>
+                <div className="flex flex-col items-center gap-1.5">
+                  <button
+                    onClick={() => handleDeviceClick({
+                      id: "wan",
+                      name: "WAN Edge",
+                      type: "wan",
+                      status: wanStatus,
+                      uptime: wanUptime,
+                      incidents: wanIncidents,
+                      vendor: "Palo Alto",
+                    })}
+                    className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                    data-testid="topology-device-wan"
+                    data-device-id="wan"
+                  >
+                    <Globe className={`h-8 w-8 ${getStatusColor(wanStatus)}`} />
+                  </button>
+                  <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">Palo Alto</span>
+                </div>
               </div>
 
               {/* Connection Line to Switches */}
@@ -302,21 +318,25 @@ export function NetworkTopology({
                 {switches.map((sw) => (
                   <div key={sw.id} className="flex flex-col items-center gap-3">
                     {/* Switch */}
-                    <button
-                      onClick={() => handleDeviceClick({
-                        id: sw.id,
-                        name: sw.name,
-                        type: "switch",
-                        status: sw.status,
-                        uptime: sw.uptime,
-                        incidents: sw.incidents,
-                      })}
-                      className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(sw.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
-                      data-testid={`topology-device-${sw.id}`}
-                      data-device-id={sw.id}
-                    >
-                      <Network className={`h-6 w-6 ${getStatusColor(sw.status)}`} />
-                    </button>
+                    <div className="flex flex-col items-center gap-1.5">
+                      <button
+                        onClick={() => handleDeviceClick({
+                          id: sw.id,
+                          name: sw.name,
+                          type: "switch",
+                          status: sw.status,
+                          uptime: sw.uptime,
+                          incidents: sw.incidents,
+                          vendor: "HP",
+                        })}
+                        className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(sw.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                        data-testid={`topology-device-${sw.id}`}
+                        data-device-id={sw.id}
+                      >
+                        <Network className={`h-6 w-6 ${getStatusColor(sw.status)}`} />
+                      </button>
+                      <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">HP</span>
+                    </div>
 
                     {/* Spacer for visual separation */}
                     {sw.accessPoints.length > 0 && (
@@ -325,29 +345,35 @@ export function NetworkTopology({
 
                     {/* Access Points under this switch */}
                     <div className="flex flex-wrap gap-2 justify-center max-w-xs">
-                      {sw.accessPoints.map((ap) => (
-                        <button
-                          key={ap.id}
-                          onClick={() => handleDeviceClick({
-                            id: ap.id,
-                            name: ap.name,
-                            type: "access-point",
-                            status: ap.status,
-                            uptime: ap.uptime,
-                            clients: ap.clients,
-                            totalClients: ap.totalClients,
-                            incidents: ap.incidents,
-                            radioHealth: ap.radioHealth,
-                            connectionFailures: ap.connectionFailures,
-                            avgLatency: ap.avgLatency,
-                          })}
-                          className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
-                          data-testid={`topology-device-${ap.id}`}
-                          data-device-id={ap.id}
-                        >
-                          <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
-                        </button>
-                      ))}
+                      {sw.accessPoints.map((ap, apIndex) => {
+                        const vendor = getApVendor(parseInt(ap.id.replace('ap', '')) - 1);
+                        return (
+                          <div key={ap.id} className="flex flex-col items-center gap-1">
+                            <button
+                              onClick={() => handleDeviceClick({
+                                id: ap.id,
+                                name: ap.name,
+                                type: "access-point",
+                                status: ap.status,
+                                uptime: ap.uptime,
+                                vendor,
+                                clients: ap.clients,
+                                totalClients: ap.totalClients,
+                                incidents: ap.incidents,
+                                radioHealth: ap.radioHealth,
+                                connectionFailures: ap.connectionFailures,
+                                avgLatency: ap.avgLatency,
+                              })}
+                              className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                              data-testid={`topology-device-${ap.id}`}
+                              data-device-id={ap.id}
+                            >
+                              <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
+                            </button>
+                            <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{vendor}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
@@ -376,10 +402,12 @@ export function NetworkTopology({
         </CardContent>
       </Card>
 
-      <DeviceDetailsSidebar 
-        device={selectedDevice} 
-        onClose={() => setSelectedDevice(null)} 
-      />
-    </>
+      {selectedDevice && (
+        <DeviceDetailsSidebar 
+          device={selectedDevice} 
+          onClose={() => setSelectedDevice(null)} 
+        />
+      )}
+    </div>
   );
 }

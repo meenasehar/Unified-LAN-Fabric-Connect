@@ -15,6 +15,7 @@ interface DeviceDetails {
   type: "wan" | "switch" | "access-point";
   status: "healthy" | "degraded" | "critical";
   uptime: string;
+  vendor?: string;
   clients?: ClientCategory[];
   totalClients?: number;
   incidents?: number;
@@ -68,24 +69,22 @@ export function DeviceDetailsSidebar({ device, onClose }: DeviceDetailsSidebarPr
   };
 
   return (
-    <>
-      {/* Overlay */}
-      <div 
-        className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40"
-        onClick={onClose}
-        data-testid="sidebar-overlay"
-      />
-      
-      {/* Sidebar */}
-      <div 
-        className="fixed right-0 top-0 h-screen w-96 bg-background border-l border-border shadow-lg overflow-y-auto z-50"
-        onKeyDown={handleKeyDown}
-        tabIndex={-1}
-        data-testid="device-details-sidebar"
-      >
-      <div className="sticky top-0 bg-background border-b border-border p-4 flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">{device.name}</h2>
+    <div 
+      className="h-full w-80 bg-card border-l border-border overflow-y-auto"
+      onKeyDown={handleKeyDown}
+      tabIndex={-1}
+      data-testid="device-details-sidebar"
+    >
+      <div className="sticky top-0 bg-card border-b border-border p-3 flex items-center justify-between z-10">
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <h2 className="text-base font-semibold">{device.name}</h2>
+            {device.vendor && (
+              <span className="text-[10px] font-medium px-1.5 py-0.5 bg-primary/10 text-primary rounded">
+                {device.vendor}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-muted-foreground capitalize">{device.type.replace('-', ' ')}</p>
         </div>
         <Button 
@@ -93,148 +92,89 @@ export function DeviceDetailsSidebar({ device, onClose }: DeviceDetailsSidebarPr
           variant="ghost" 
           onClick={onClose}
           data-testid="button-close-sidebar"
+          className="h-7 w-7"
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </Button>
       </div>
 
-      <div className="p-4 space-y-4">
-        {/* Status */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2">
-              {device.status === "healthy" ? (
-                <CheckCircle className="h-5 w-5 text-chart-1" />
-              ) : (
-                <AlertTriangle className="h-5 w-5 text-chart-3" />
-              )}
-              <Badge variant={getStatusBadgeVariant(device.status)} className="capitalize">
-                {device.status}
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Uptime */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Uptime</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-muted-foreground" />
-              <span className="text-lg font-semibold">{device.uptime}</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Incidents */}
-        {device.incidents !== undefined && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Open Incidents</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
-                <span className="text-lg font-semibold">{device.incidents}</span>
-                <span className="text-sm text-muted-foreground">active alerts</span>
+      <div className="p-3 space-y-2">
+        {/* Status & Uptime - Combined */}
+        <div className="bg-muted/30 rounded-md p-2.5 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Status</span>
+            <Badge variant={getStatusBadgeVariant(device.status)} className="capitalize h-5 text-xs">
+              {device.status}
+            </Badge>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Uptime</span>
+            <span className="text-sm font-semibold">{device.uptime}</span>
+          </div>
+          {device.incidents !== undefined && (
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Open Incidents</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-semibold">{device.incidents}</span>
+                <span className="text-xs text-muted-foreground">alerts</span>
               </div>
-            </CardContent>
-          </Card>
-        )}
+            </div>
+          )}
+        </div>
 
         {/* Access Point Specific Metrics */}
         {device.type === "access-point" && (
           <>
-            {/* Radio Health */}
-            {device.radioHealth !== undefined && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium">Radio Health</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-2">
-                    <Wifi className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-lg font-semibold">{device.radioHealth}%</span>
-                    <div className="flex-1 ml-2">
-                      <div className="h-2 bg-muted rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full ${device.radioHealth >= 80 ? 'bg-chart-1' : device.radioHealth >= 50 ? 'bg-chart-3' : 'bg-destructive'}`}
-                          style={{ width: `${device.radioHealth}%` }}
-                        />
-                      </div>
-                    </div>
+            {/* Performance Metrics - Combined */}
+            <div className="bg-muted/30 rounded-md p-2.5 space-y-2">
+              {device.radioHealth !== undefined && (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">Radio Health</span>
+                    <span className="text-sm font-semibold">{device.radioHealth}%</span>
                   </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Connection Stats */}
-            {device.connectionFailures !== undefined && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium">Connection Failures</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-2">
-                    <Activity className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-lg font-semibold">{device.connectionFailures}%</span>
-                    <span className="text-sm text-muted-foreground">failure rate</span>
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full ${device.radioHealth >= 80 ? 'bg-chart-1' : device.radioHealth >= 50 ? 'bg-chart-3' : 'bg-destructive'}`}
+                      style={{ width: `${device.radioHealth}%` }}
+                    />
                   </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Average Latency */}
-            {device.avgLatency !== undefined && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium">Average Latency</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-2">
-                    <Activity className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-lg font-semibold">{device.avgLatency}ms</span>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+                </div>
+              )}
+              {device.connectionFailures !== undefined && (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">Connection Failures</span>
+                  <span className="text-sm font-semibold">{device.connectionFailures}%</span>
+                </div>
+              )}
+              {device.avgLatency !== undefined && (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">Avg Latency</span>
+                  <span className="text-sm font-semibold">{device.avgLatency}ms</span>
+                </div>
+              )}
+            </div>
 
             {/* Connected Clients */}
             {device.totalClients !== undefined && device.totalClients > 0 && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium">Connected Clients</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-2 mb-3">
-                    <Users className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-lg font-semibold">{device.totalClients}</span>
-                    <span className="text-sm text-muted-foreground">total devices</span>
-                  </div>
-                  
-                  <Separator className="my-3" />
-                  
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground mb-2">By Device Type</p>
-                    {device.clients?.filter(c => c.count > 0).map((category) => (
-                      <div key={category.type} className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground capitalize">{getCategoryLabel(category.type)}</span>
-                        <span className="font-semibold">{category.count}</span>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="bg-muted/30 rounded-md p-2.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">Connected Clients</span>
+                  <span className="text-sm font-semibold">{device.totalClients}</span>
+                </div>
+                <div className="space-y-1">
+                  {device.clients?.filter(c => c.count > 0).map((category) => (
+                    <div key={category.type} className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">{getCategoryLabel(category.type)}</span>
+                      <span className="font-medium">{category.count}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </>
         )}
       </div>
-      </div>
-    </>
+    </div>
   );
 }
