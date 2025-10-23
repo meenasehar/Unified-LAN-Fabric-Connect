@@ -645,9 +645,40 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
     let networks: any[] = [];
     
     if (Array.isArray(vendorData)) {
-      // Check if this is an array of SSIDs/networks
       const dataArray = vendorData as any[];
-      if (dataArray.length > 0) {
+      
+      // Check if this is a multi-vendor result (array of arrays from multiple API calls)
+      if (dataArray.length > 0 && Array.isArray(dataArray[0])) {
+        console.log(`   ${vendorName}: Multi-vendor result detected, searching ${dataArray.length} API result(s)...`);
+        
+        // Iterate through each API call's results
+        for (let i = 0; i < dataArray.length; i++) {
+          const apiResult = dataArray[i];
+          if (!Array.isArray(apiResult) || apiResult.length === 0) continue;
+          
+          // Check if this API result contains SSIDs/networks
+          const firstItem = apiResult[0];
+          
+          // Meraki SSIDs structure
+          if (firstItem.number !== undefined && firstItem.authMode !== undefined) {
+            networks = apiResult.filter((ssid: any) => ssid.enabled !== false);
+            console.log(`   ${vendorName}: Found ${networks.length} Meraki SSIDs in API result #${i + 1}`);
+            break; // Found SSIDs, stop searching
+          }
+          // Ruckus networks (if array of networks)
+          else if (firstItem.name && (firstItem.type || firstItem.encryption)) {
+            networks = apiResult;
+            console.log(`   ${vendorName}: Found ${networks.length} Ruckus networks in API result #${i + 1}`);
+            break; // Found networks, stop searching
+          }
+        }
+        
+        if (networks.length === 0) {
+          console.log(`   ${vendorName}: No SSID/network data found in any of the ${dataArray.length} API results`);
+        }
+      }
+      // Single array of SSIDs/networks
+      else if (dataArray.length > 0) {
         // Meraki SSIDs structure
         if (dataArray[0].number !== undefined && dataArray[0].authMode !== undefined) {
           networks = dataArray.filter((ssid: any) => ssid.enabled !== false);
@@ -659,7 +690,7 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
           console.log(`   ${vendorName}: Found ${networks.length} Ruckus networks`);
         }
         else {
-          console.log(`   ${vendorName}: Data structure not recognized:`, Object.keys(dataArray[0] || {}));
+          console.log(`   ${vendorName}: Data structure not recognized (first item keys):`, Object.keys(dataArray[0] || {}));
         }
       }
     } else {
@@ -1785,9 +1816,29 @@ export async function processDeviceOnboarding(
             console.log(`  → Total items across all results: ${totalItems}`);
             executionResult = extractedResults;
           } else {
-            // Default: use the last result
-            console.log(`  → Using default: returning last result (of ${allResults.length} total)`);
-            executionResult = allResults[allResults.length - 1];
+            // Default: use ALL results if we have multiple successful calls
+            // (don't default to last result which might be empty)
+            console.log(`  → Using default: returning all ${allResults.length} result(s)`);
+            
+            // Filter out empty results and use the first substantial one
+            const substantialResults = allResults.filter(r => {
+              if (Array.isArray(r)) return r.length > 0;
+              if (r && typeof r === 'object') return Object.keys(r).length > 0;
+              return r != null;
+            });
+            
+            if (substantialResults.length === 0) {
+              // All results were empty - use allResults anyway
+              executionResult = allResults.length === 1 ? allResults[0] : allResults;
+            } else if (substantialResults.length === 1) {
+              // Single substantial result
+              executionResult = substantialResults[0];
+              console.log(`     Selected single substantial result (filtered out ${allResults.length - 1} empty result(s))`);
+            } else {
+              // Multiple substantial results - combine them
+              executionResult = substantialResults;
+              console.log(`     Returning ${substantialResults.length} substantial results (filtered out ${allResults.length - substantialResults.length} empty result(s))`);
+            }
           }
         } else {
           // No processing needed - return results
