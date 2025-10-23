@@ -47,6 +47,25 @@ The system employs a two-phase AI workflow: API Generation → Execution → Ana
 
 ## Recent Changes
 
+### October 23, 2025 - Multi-Vendor Query Support ✅
+- **Implemented Multi-Vendor Query Capability**: Generic queries now automatically query ALL configured vendors
+  - **Feature**: When user asks generic questions (e.g., "what is radio health of APs") without specifying a vendor, system queries both Meraki AND Ruckus
+  - **Vendor Detection**: AI detects generic queries via keywords like "APs", "access points", "wireless", "health" without vendor name
+  - **Execution Flow**:
+    1. AI returns vendor="All" with vendorPlans structure containing API calls for each vendor
+    2. Backend executes API calls for each configured vendor (Meraki, Ruckus)
+    3. Results aggregated with vendor labels: `{ multiVendor: true, vendors: { Meraki: {...}, Ruckus: {...} } }`
+    4. Claude analyzes combined data and provides cross-vendor comparison
+  - **Health Query Support**: Multi-vendor health queries combine device status, connection stats, and latency data across all vendors
+  - **Analysis Enhancement**: Claude provides unified analysis with cross-vendor patterns, vendor-specific issues, and unified recommendations
+  - **Implementation Details**:
+    - Validation logic handles both single-vendor (apiCalls) and multi-vendor (vendorPlans) plan structures
+    - Each vendor executes independently with automatic path parameter replacement
+    - Health metrics aggregated per vendor, then combined for analysis
+    - Agent Activity logs show "Multi-vendor query" with per-vendor execution steps
+  - **Example Query**: "what is the radio health of APs" → Queries Meraki (5 API calls) + Ruckus (3 API calls) → Unified health report
+  - **E2E Testing**: Successfully tested with generic health queries showing cross-vendor analysis
+
 ### October 23, 2025 - Critical Health Query Aggregation Fix ✅
 - **Fixed Meraki Result Aggregation Bug**: Health query detection was failing due to singular vs plural word mismatch
   - **Root Cause**: Detection required "devices" (plural) but AI generated "Device Status: Filter..." (singular)
