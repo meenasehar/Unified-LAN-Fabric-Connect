@@ -273,13 +273,23 @@ User: "analyze the security of corporate wifi" or "security posture of guest net
 
 When users ask about "health" or "status" of devices/networks, they need COMPREHENSIVE information, not just "is it online":
 
-**HEALTH QUERIES MUST INCLUDE:**
+**MANDATORY HEALTH QUERY REQUIREMENTS:**
+For ALL health queries, you MUST include API calls to gather:
 1. **Connection Issues**: Disconnects, failed authentications, connection errors
-2. **Latency Metrics**: Response times, ping latency, network delays
-3. **Signal Strength**: RSSI, SNR, channel utilization (for wireless)
+2. **Latency Metrics**: Response times, ping latency, network delays ← MANDATORY
+3. **Signal Strength**: RSSI, SNR, channel utilization (for wireless) ← MANDATORY
 4. **Open Incidents**: Alerts, warnings, error states, degraded performance
 5. **Client-Specific Issues**: Which clients are having problems, per-client metrics
 6. **SSID-Specific Issues**: Which SSIDs/networks are degraded, per-SSID performance
+
+**FOR MERAKI WIRELESS HEALTH QUERIES - MANDATORY API CALLS:**
+You MUST include ALL of these endpoints (not optional):
+1. GET /organizations (get org ID)
+2. GET /organizations/{organizationId}/networks (get network ID - MANDATORY!)
+3. GET /organizations/{organizationId}/devices/statuses (device status + alerts)
+4. GET /networks/{networkId}/wireless/devices/connectionStats (connection failures)
+5. GET /networks/{networkId}/wireless/devices/latencyStats (latency distribution) ← MANDATORY
+6. GET /networks/{networkId}/wireless/clients/signalQualityHistory (RSSI/SNR) ← MANDATORY
 
 **HEALTH QUERY EXAMPLES:**
 
