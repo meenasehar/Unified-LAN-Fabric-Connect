@@ -257,6 +257,13 @@ export function NetworkTopology({
     <div className="flex gap-4">
       <Card className={`overflow-hidden transition-all duration-300 ${selectedDevice ? 'flex-1' : 'w-full'}`}>
         <CardContent className="p-6">
+          {/* Branch Name Header */}
+          <div className="mb-6 text-center">
+            <h3 className="text-lg font-semibold text-foreground" data-testid="topology-branch-name">
+              {branchName} Branch
+            </h3>
+          </div>
+          
           <div className="relative" ref={containerRef}>
             {/* SVG Layer for Connection Lines - Horizontal */}
             <svg
