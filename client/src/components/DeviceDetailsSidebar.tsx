@@ -1,8 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { X, AlertTriangle, CheckCircle, Clock, Wifi, Users, Activity } from "lucide-react";
+import { X, AlertTriangle, CheckCircle, Clock, Wifi, Users, Activity, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { IncidentsModal, generateMockIncidents } from "@/components/IncidentsModal";
+import { useState } from "react";
 
 interface ClientCategory {
   type: "laptop" | "printer" | "camera" | "phone" | "iot";
@@ -30,6 +32,8 @@ interface DeviceDetailsSidebarProps {
 }
 
 export function DeviceDetailsSidebar({ device, onClose }: DeviceDetailsSidebarProps) {
+  const [showIncidents, setShowIncidents] = useState(false);
+  
   if (!device) return null;
 
   // Handle escape key to close
@@ -38,6 +42,11 @@ export function DeviceDetailsSidebar({ device, onClose }: DeviceDetailsSidebarPr
       onClose();
     }
   };
+  
+  // Generate mock incidents based on device type and incident count
+  const mockIncidents = device.incidents && device.incidents > 0 
+    ? generateMockIncidents(device.type, device.name, device.incidents)
+    : [];
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -111,14 +120,19 @@ export function DeviceDetailsSidebar({ device, onClose }: DeviceDetailsSidebarPr
             <span className="text-xs font-medium text-muted-foreground">Uptime</span>
             <span className="text-sm font-semibold">{device.uptime}</span>
           </div>
-          {device.incidents !== undefined && (
-            <div className="flex items-center justify-between">
+          {device.incidents !== undefined && device.incidents > 0 && (
+            <button
+              onClick={() => setShowIncidents(true)}
+              className="flex items-center justify-between w-full hover-elevate active-elevate-2 rounded px-2 py-1.5 -mx-2 -my-1"
+              data-testid="button-view-incidents"
+            >
               <span className="text-xs font-medium text-muted-foreground">Open Incidents</span>
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-semibold">{device.incidents}</span>
                 <span className="text-xs text-muted-foreground">alerts</span>
+                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
-            </div>
+            </button>
           )}
         </div>
 
@@ -175,6 +189,15 @@ export function DeviceDetailsSidebar({ device, onClose }: DeviceDetailsSidebarPr
           </>
         )}
       </div>
+      
+      {/* Incidents Modal */}
+      <IncidentsModal
+        open={showIncidents}
+        onClose={() => setShowIncidents(false)}
+        deviceName={device.name}
+        deviceType={device.type}
+        incidents={mockIncidents}
+      />
     </div>
   );
 }
