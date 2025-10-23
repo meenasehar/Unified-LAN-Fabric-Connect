@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Network, MapPin, AlertTriangle, Plus, Trash2, Brain, ChevronDown } from "lucide-react";
+import { Network, MapPin, AlertTriangle, Plus, Trash2, Brain, ChevronDown, Building2 } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { EnterpriseMetricCard } from "@/components/EnterpriseMetricCard";
 import { WorldMap } from "@/components/WorldMap";
+import { NetworkTopology } from "@/components/NetworkTopology";
 import { DegradedExperienceTable } from "@/components/DegradedExperienceTable";
 import { DeviceTable } from "@/components/DeviceTable";
 import { DeviceFilter, type Filter } from "@/components/DeviceFilter";
@@ -48,10 +56,37 @@ import { useToast } from "@/hooks/use-toast";
 
 type InsertVendorIntegration = z.infer<typeof insertVendorIntegrationSchema>;
 
+interface BranchSite {
+  id: string;
+  name: string;
+  switches: number;
+  accessPoints: number;
+  status: "healthy" | "degraded" | "critical";
+  incidents: number;
+}
+
+const branchSites: BranchSite[] = [
+  { id: "1", name: "Santa Clara", switches: 5, accessPoints: 12, status: "healthy", incidents: 0 },
+  { id: "2", name: "New York", switches: 8, accessPoints: 18, status: "healthy", incidents: 0 },
+  { id: "3", name: "Austin", switches: 4, accessPoints: 10, status: "degraded", incidents: 2 },
+  { id: "4", name: "Seattle", switches: 6, accessPoints: 14, status: "healthy", incidents: 0 },
+  { id: "5", name: "London", switches: 7, accessPoints: 15, status: "healthy", incidents: 0 },
+  { id: "6", name: "Tokyo", switches: 9, accessPoints: 20, status: "critical", incidents: 5 },
+  { id: "7", name: "Singapore", switches: 5, accessPoints: 11, status: "healthy", incidents: 0 },
+  { id: "8", name: "Sydney", switches: 4, accessPoints: 9, status: "degraded", incidents: 1 },
+  { id: "9", name: "Mumbai", switches: 6, accessPoints: 13, status: "healthy", incidents: 0 },
+  { id: "10", name: "Frankfurt", switches: 5, accessPoints: 12, status: "healthy", incidents: 0 },
+];
+
 export default function LanFabricConnect() {
   const [filters, setFilters] = useState<Filter[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
   const { toast } = useToast();
+  
+  const selectedBranchData = selectedBranch 
+    ? branchSites.find(b => b.id === selectedBranch)
+    : null;
 
   const degradedDevices = [
     {
@@ -343,6 +378,12 @@ export default function LanFabricConnect() {
   const onSubmit = (data: InsertVendorIntegration) => {
     createMutation.mutate(data);
   };
+  
+  const filteredDegradedDevices = selectedBranchData
+    ? degradedDevices.filter(device => 
+        device.location.startsWith(selectedBranchData.name)
+      )
+    : degradedDevices;
 
   return (
     <div className="space-y-6">
@@ -372,16 +413,72 @@ export default function LanFabricConnect() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h2 className="text-xl font-semibold">
+                {selectedBranchData ? `${selectedBranchData.name} Branch` : "Enterprise Overview"}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {selectedBranchData 
+                  ? `Branch site infrastructure monitoring and management`
+                  : `Enterprise-wide LAN infrastructure monitoring`
+                }
+              </p>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Select 
+                value={selectedBranch || "enterprise"} 
+                onValueChange={(value) => setSelectedBranch(value === "enterprise" ? null : value)}
+              >
+                <SelectTrigger className="w-[200px]" data-testid="select-branch-filter">
+                  <Building2 className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Select branch site" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="enterprise" data-testid="option-enterprise">
+                    Enterprise View
+                  </SelectItem>
+                  {branchSites.map(site => (
+                    <SelectItem 
+                      key={site.id} 
+                      value={site.id}
+                      data-testid={`option-branch-${site.id}`}
+                    >
+                      {site.name}
+                      {site.incidents > 0 && ` (${site.incidents} incident${site.incidents > 1 ? 's' : ''})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
+              {selectedBranch && (
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setSelectedBranch(null)}
+                  data-testid="button-clear-filter"
+                >
+                  Clear Filter
+                </Button>
+              )}
+            </div>
+          </div>
+
           <div className="max-w-md">
             <EnterpriseMetricCard
               title="LAN Devices"
-              subtitle="Enterprise-wide"
-              value="234"
+              subtitle={selectedBranchData ? selectedBranchData.name : "Enterprise-wide"}
+              value={selectedBranchData 
+                ? (selectedBranchData.switches + selectedBranchData.accessPoints).toString()
+                : "234"
+              }
               icon={Network}
               deviceBreakdown={{
-                switches: 87,
-                accessPoints: 147,
+                switches: selectedBranchData ? selectedBranchData.switches : 87,
+                accessPoints: selectedBranchData ? selectedBranchData.accessPoints : 147,
               }}
+              incidents={selectedBranchData?.incidents}
               testId="metric-lan-devices"
             />
           </div>
@@ -389,7 +486,7 @@ export default function LanFabricConnect() {
           <Tabs defaultValue="map" className="space-y-4">
             <TabsList>
               <TabsTrigger value="map" data-testid="tab-map">
-                Network Map
+                {selectedBranchData ? "Network Topology" : "Network Map"}
               </TabsTrigger>
               <TabsTrigger value="degraded" data-testid="tab-degraded">
                 Degraded Experience
@@ -397,15 +494,31 @@ export default function LanFabricConnect() {
             </TabsList>
             
             <TabsContent value="map" className="space-y-4">
-              <WorldMap />
+              {selectedBranchData ? (
+                <NetworkTopology
+                  branchName={selectedBranchData.name}
+                  switches={selectedBranchData.switches}
+                  accessPoints={selectedBranchData.accessPoints}
+                  status={selectedBranchData.status}
+                />
+              ) : (
+                <WorldMap />
+              )}
             </TabsContent>
 
             <TabsContent value="degraded" className="space-y-4">
               <div>
                 <h2 className="text-lg font-semibold mb-4">
                   Devices with Degraded Performance
+                  {selectedBranchData && ` - ${selectedBranchData.name}`}
                 </h2>
-                <DegradedExperienceTable devices={degradedDevices} />
+                {filteredDegradedDevices.length > 0 ? (
+                  <DegradedExperienceTable devices={filteredDegradedDevices} />
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No degraded devices found{selectedBranchData && ` in ${selectedBranchData.name}`}
+                  </div>
+                )}
               </div>
             </TabsContent>
           </Tabs>
