@@ -1240,8 +1240,25 @@ export async function processDeviceOnboarding(
           } else if (isMerakiDeviceFilterQuery && allResults.length >= 1) {
             console.log("  → Detected Meraki device filtering query");
             
-            // Get all devices from the last result (after org query)
-            const allDevices = allResults[allResults.length - 1]?.data || allResults[allResults.length - 1] || [];
+            // Detect if this is a health query (checks device status + connection stats)
+            const isHealthQuery = plan.resultProcessing.toLowerCase().includes('health') ||
+                                 plan.resultProcessing.toLowerCase().includes('connection') ||
+                                 plan.resultProcessing.toLowerCase().includes('status');
+            
+            // Find the device statuses result (usually from /devices/statuses endpoint)
+            let deviceStatusesIndex = -1;
+            for (let i = 0; i < plan.apiCalls.length; i++) {
+              if (plan.apiCalls[i].endpoint.includes('/devices/statuses')) {
+                deviceStatusesIndex = i;
+                break;
+              }
+            }
+            
+            // Get devices from the correct result
+            const allDevices = deviceStatusesIndex >= 0 
+              ? (allResults[deviceStatusesIndex]?.data || allResults[deviceStatusesIndex] || [])
+              : (allResults[allResults.length - 1]?.data || allResults[allResults.length - 1] || []);
+              
             const totalDevices = Array.isArray(allDevices) ? allDevices.length : 0;
             console.log(`  → Total devices before filtering: ${totalDevices}`);
             
@@ -1271,8 +1288,31 @@ export async function processDeviceOnboarding(
               
               console.log(`  → Filtered devices (${targetProductType}): ${filteredDevices.length}`);
               
-              // Return filtered results
-              executionResult = filteredDevices;
+              // For health queries, combine filtered devices with all other results (connection stats)
+              if (isHealthQuery && allResults.length > 1) {
+                console.log(`  → Health query detected - combining device statuses with connection stats`);
+                
+                // Gather all non-device-status results (connection stats, network info, etc.)
+                const otherResults: any[] = [];
+                allResults.forEach((result: any, index: number) => {
+                  if (index !== deviceStatusesIndex && index !== 0 && index !== 1) {
+                    // Skip org and network queries (indices 0, 1)
+                    // Include connection stats and other health data
+                    otherResults.push(result?.data || result);
+                  }
+                });
+                
+                console.log(`  → Including ${otherResults.length} additional result(s) (connection stats)`);
+                
+                executionResult = {
+                  devices: filteredDevices,
+                  connectionStats: otherResults.length === 1 ? otherResults[0] : otherResults,
+                  summary: `${filteredDevices.length} ${targetProductType} device(s) with health metrics`
+                };
+              } else {
+                // Non-health query or single result - just return filtered devices
+                executionResult = filteredDevices;
+              }
             } else {
               executionResult = allDevices;
             }
