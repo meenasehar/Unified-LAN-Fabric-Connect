@@ -125,6 +125,15 @@ The system employs a two-phase AI workflow: API Generation → Execution → Ana
     - **Status Indicators**: Small CheckCircle/AlertCircle badges on icons
     - **Hierarchical Layout**: WAN at top → Switches in grid (up to 3 columns) → APs wrapped flexibly under each switch
     - **Interactive Buttons**: All devices are clickable with hover/active states
+  - **Tree View with Curved Connection Lines**: Visual representation of device relationships using SVG paths
+    - **SVG Layer**: Absolute positioned overlay with pointer-events:none (clicks pass through to devices)
+    - **Quadratic Bezier Curves**: Smooth curved lines connecting switches to their access points
+    - **Line Styling**: 1.5px stroke width, 0.4 opacity for subtle appearance
+    - **Color Coding**: Lines inherit AP status colors (green=healthy, amber=degraded, red=critical)
+    - **Connection Points**: Lines connect from bottom center of switch to top center of AP
+    - **Dynamic Calculation**: useEffect tracks device positions via data-device-id attributes
+    - **Performance**: Memoized switches array prevents infinite render loops
+    - **Scalability**: Tested with 20+ APs, no overlap or performance issues
   - **Device Details Sidebar**: Contextual information panel that opens when device is clicked
     - **Fixed Right Sidebar**: 396px wide, slides in from right with backdrop overlay
     - **All Devices Show**: Status badge, Uptime percentage, Open Incidents count
