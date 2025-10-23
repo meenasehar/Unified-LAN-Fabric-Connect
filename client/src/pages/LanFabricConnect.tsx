@@ -173,6 +173,7 @@ export default function LanFabricConnect() {
   const [deviceData, setDeviceData] = useState<any>(null);
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiSummary, setAiSummary] = useState<string>("");
+  const [aiNextSteps, setAiNextSteps] = useState<string>("");
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [currentQuery, setCurrentQuery] = useState<string>("");
   const [queryHistory, setQueryHistory] = useState<Array<{
@@ -184,6 +185,7 @@ export default function LanFabricConnect() {
     deviceData: any;
     analysis?: string;
     summary?: string;
+    nextSteps?: string;
   }>>([]);
 
   const handleAiSubmit = async (prompt: string) => {
@@ -200,12 +202,14 @@ export default function LanFabricConnect() {
       const deviceData = response.deviceData || null;
       const analysis = response.analysis || "";
       const summary = response.summary || "";
+      const nextSteps = response.nextSteps || "";
       
       setAiLogs(logs);
       setAiSteps(steps);
       setDeviceData(deviceData);
       setAiAnalysis(analysis);
       setAiSummary(summary);
+      setAiNextSteps(nextSteps);
       
       // Add to history
       setQueryHistory(prev => [{
@@ -216,7 +220,8 @@ export default function LanFabricConnect() {
         steps,
         deviceData,
         analysis,
-        summary
+        summary,
+        nextSteps
       }, ...prev]);
       
       // Only show toast on error
@@ -247,6 +252,7 @@ export default function LanFabricConnect() {
     setDeviceData(item.deviceData);
     setAiAnalysis(item.analysis || "");
     setAiSummary(item.summary || "");
+    setAiNextSteps(item.nextSteps || "");
     toast({
       title: "History loaded",
       description: "Previous query results restored",
@@ -465,7 +471,7 @@ export default function LanFabricConnect() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <AgentActivityLog logs={aiLogs} />
-            <NextStepsRecommendations steps={aiSteps} summary={aiSummary} />
+            <NextStepsRecommendations steps={aiSteps} summary={aiSummary} nextSteps={aiNextSteps} />
           </div>
 
           <DeviceDataDisplay deviceData={deviceData} />

@@ -62,6 +62,7 @@ export interface OnboardingResult {
   deviceData?: any;
   analysis?: string; // Claude's detailed natural language analysis and insights
   summary?: string; // Short, concise answer to the user's question
+  nextSteps?: string; // AI-generated context-specific next steps and recommendations
 }
 
 const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in multi-vendor LAN device management. Your role is to dynamically construct API calls based on user requests.
@@ -1142,6 +1143,7 @@ export async function processDeviceOnboarding(
     // Step 5: AI Analysis Phase
     let aiAnalysis = "";
     let aiSummary = "";
+    let aiNextSteps = "";
     const hasPartialResults = executionResult && allResults.length > 0;
     const hasError = logs[3].details?.includes("Error");
     
@@ -1188,20 +1190,32 @@ ${filteringContext}
 Here are the available API results:
 ${JSON.stringify(executionResult, null, 2)}
 
-Provide TWO responses:
+Provide THREE responses:
 
 1. **SUMMARY** (1-2 sentences): A direct, concise answer to the user's question based on available data
 2. **DETAILED ANALYSIS** (markdown formatted): Comprehensive insights with:
    - What the data shows
    - Analysis and patterns
-   - Recommendations or next steps
    ${hasPartialResults && hasError ? '- Note any limitations due to missing data from failed API calls' : ''}
+3. **NEXT STEPS** (3-5 specific, actionable recommendations): Context-specific next steps based on what was queried/executed
 
 Format your response as:
 SUMMARY: [your 1-2 sentence summary here]
 
 ANALYSIS:
 [your detailed markdown analysis here]
+
+NEXT_STEPS:
+- [specific actionable step 1]
+- [specific actionable step 2]
+- [specific actionable step 3]
+(add 1-2 more if relevant)
+
+Make NEXT_STEPS highly relevant to the specific query. For example:
+- If querying device health → suggest checking specific metrics, investigating issues found
+- If creating networks → suggest testing connectivity, verifying configuration
+- If analyzing security → suggest specific security improvements based on findings
+- If viewing devices → suggest next queries or actions based on what was found
 
 Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. If some data is missing due to API failures, acknowledge it and work with what's available.`;
 
@@ -1220,12 +1234,14 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
           ? analysisResponse.content[0].text 
           : "";
         
-        // Parse summary and detailed analysis from response
-        const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:)[^\n]+)*)/i);
-        const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*)/i);
+        // Parse summary, detailed analysis, and next steps from response
+        const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:|NEXT_STEPS:)[^\n]+)*)/i);
+        const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*?)(?=NEXT_STEPS:|$)/i);
+        const nextStepsMatch = fullResponse.match(/NEXT_STEPS:\s*([\s\S]*)/i);
         
         aiSummary = summaryMatch ? summaryMatch[1].trim() : "";
         aiAnalysis = analysisMatch ? analysisMatch[1].trim() : fullResponse;
+        aiNextSteps = nextStepsMatch ? nextStepsMatch[1].trim() : "";
         
         console.log("✅ Claude analysis complete");
         
@@ -1261,6 +1277,7 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
       deviceData: executionResult,
       analysis: aiAnalysis,
       summary: aiSummary,
+      nextSteps: aiNextSteps || "",
       success: true,
       message: plan.description || "Query executed successfully",
     };

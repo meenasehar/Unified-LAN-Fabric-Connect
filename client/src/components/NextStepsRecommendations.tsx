@@ -1,18 +1,23 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Lightbulb, CheckCircle2, ArrowRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import ReactMarkdown from 'react-markdown';
 
 interface NextStepsRecommendationsProps {
   steps?: any[];
   summary?: string;
+  nextSteps?: string;
 }
 
-export function NextStepsRecommendations({ steps, summary }: NextStepsRecommendationsProps) {
+export function NextStepsRecommendations({ steps, summary, nextSteps }: NextStepsRecommendationsProps) {
   if (!steps || steps.length === 0) return null;
 
-  // Extract recommendations from completed steps
   const completedSteps = steps.filter(step => step.status === "completed");
   const hasErrors = steps.some(step => step.status === "error");
+
+  // Parse AI-generated next steps (markdown list format)
+  const aiStepsList = nextSteps 
+    ? nextSteps.split('\n').filter(line => line.trim().startsWith('-')).map(line => line.trim().substring(1).trim())
+    : [];
 
   return (
     <Card data-testid="next-steps-recommendations">
@@ -44,30 +49,37 @@ export function NextStepsRecommendations({ steps, summary }: NextStepsRecommenda
               <span>Operation Completed Successfully</span>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">
-                Consider these next steps to optimize your network configuration:
-              </p>
-
-              <ul className="space-y-2">
-                <li className="flex items-start gap-2 text-sm">
-                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
-                  <span>Verify the changes are reflected in your network dashboard</span>
-                </li>
-                <li className="flex items-start gap-2 text-sm">
-                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
-                  <span>Test connectivity from client devices to ensure proper VLAN assignment</span>
-                </li>
-                <li className="flex items-start gap-2 text-sm">
-                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
-                  <span>Review security settings to ensure they align with your organization's policies</span>
-                </li>
-                <li className="flex items-start gap-2 text-sm">
-                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
-                  <span>Document the configuration changes for your network inventory</span>
-                </li>
-              </ul>
-            </div>
+            {aiStepsList.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  AI-suggested next steps based on your query:
+                </p>
+                <ul className="space-y-2">
+                  {aiStepsList.map((step, index) => (
+                    <li key={index} className="flex items-start gap-2 text-sm">
+                      <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  Consider these general next steps:
+                </p>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-2 text-sm">
+                    <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
+                    <span>Review the data displayed above for insights</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-sm">
+                    <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
+                    <span>Try asking follow-up questions for deeper analysis</span>
+                  </li>
+                </ul>
+              </div>
+            )}
 
             <div className="pt-2 border-t">
               <p className="text-xs text-muted-foreground italic">

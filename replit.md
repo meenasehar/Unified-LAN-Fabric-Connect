@@ -44,6 +44,25 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 23, 2025 - Dynamic AI-Generated Next Steps & Blue UI Accent ✅
+- **Fixed Static Recommendations Issue**: "Next Steps & Recommendations" widget now displays AI-generated, context-specific suggestions
+  - **Problem**: Component showed identical hardcoded recommendations for every query (VLAN testing, security review, etc.)
+  - **Solution**: AI now generates tailored next steps based on query type and results
+  - **Examples**: 
+    - Health queries → suggest investigating specific device issues found
+    - Network creation → suggest testing connectivity and verifying config
+    - Security analysis → suggest specific security improvements based on findings
+  - Backend parses `NEXT_STEPS:` section from Claude response
+  - Frontend dynamically renders AI suggestions as bulleted list
+  - Falls back to generic tips only if AI doesn't provide specific steps
+- **Changed UI Color Scheme**: Replaced red accent with blue for AI-related elements
+  - **Problem**: Red text (primary color) suggested errors/problems in AI responses and Next Steps widget
+  - **Solution**: Added new `--ai-accent` color (blue: 200 70% 45-55%) for informative, non-error context
+  - Updated components: `AiAnalysisDisplay.tsx`, `NextStepsRecommendations.tsx`
+  - Icons, borders, and text in AI sections now use calming blue instead of alarming red
+  - Red remains for actual errors/warnings (destructive color)
+- **User Experience**: Each query now gets personalized, actionable recommendations instead of generic advice
+
 ### October 20, 2025 - Automatic VLAN Application Fix with Enhanced Retry ✅
 - **Ruckus API VLAN Quirk Resolved**: API accepts `vlan` during POST but silently ignores it
   - Networks created with `vlan: 200` would appear with `vlan: 1` (default)
