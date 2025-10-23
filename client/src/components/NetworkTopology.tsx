@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, CheckCircle, Wifi, Network, Globe, Monitor, Printer, Video, Smartphone, Cpu } from "lucide-react";
+import { AlertCircle, CheckCircle, Wifi, Network, Globe } from "lucide-react";
+import { DeviceDetailsSidebar } from "./DeviceDetailsSidebar";
 
 interface ClientCategory {
   type: "laptop" | "printer" | "camera" | "phone" | "iot";
@@ -13,6 +15,10 @@ interface AccessPoint {
   clients: ClientCategory[];
   totalClients: number;
   uptime: string;
+  radioHealth: number;
+  connectionFailures: number;
+  avgLatency: number;
+  incidents: number;
 }
 
 interface Switch {
@@ -20,7 +26,22 @@ interface Switch {
   name: string;
   status: "healthy" | "degraded" | "critical";
   uptime: string;
+  incidents: number;
   accessPoints: AccessPoint[];
+}
+
+interface DeviceDetails {
+  id: string;
+  name: string;
+  type: "wan" | "switch" | "access-point";
+  status: "healthy" | "degraded" | "critical";
+  uptime: string;
+  clients?: ClientCategory[];
+  totalClients?: number;
+  incidents?: number;
+  radioHealth?: number;
+  connectionFailures?: number;
+  avgLatency?: number;
 }
 
 interface NetworkTopologyProps {
@@ -36,6 +57,8 @@ export function NetworkTopology({
   accessPoints: apCount,
   status 
 }: NetworkTopologyProps) {
+  const [selectedDevice, setSelectedDevice] = useState<DeviceDetails | null>(null);
+
   // Guard against invalid counts
   if (switchCount <= 0 || apCount <= 0) {
     return (
@@ -112,6 +135,10 @@ export function NetworkTopology({
         clients,
         totalClients,
         uptime: apStatus === "critical" ? "Disconnected" : apStatus === "degraded" ? "94.1%" : "99.5%",
+        radioHealth: apStatus === "critical" ? 0 : apStatus === "degraded" ? 65 : 98,
+        connectionFailures: apStatus === "critical" ? 85 : apStatus === "degraded" ? 12 : 2,
+        avgLatency: apStatus === "critical" ? 450 : apStatus === "degraded" ? 125 : 28,
+        incidents: apStatus === "critical" ? 3 : apStatus === "degraded" ? 1 : 0,
       };
     });
 
@@ -120,12 +147,14 @@ export function NetworkTopology({
       name: `${branchName} Switch ${switchIndex + 1}`,
       status: switchStatus,
       uptime: switchStatus === "degraded" ? "95.2%" : "99.8%",
+      incidents: switchStatus === "degraded" ? 1 : 0,
       accessPoints,
     };
   });
 
   const wanStatus = status === "critical" ? "critical" : status === "degraded" ? "degraded" : "healthy";
   const wanUptime = wanStatus === "critical" ? "92.3%" : wanStatus === "degraded" ? "97.5%" : "99.9%";
+  const wanIncidents = wanStatus === "critical" ? 2 : wanStatus === "degraded" ? 1 : 0;
 
   const getStatusColor = (deviceStatus: string) => {
     switch (deviceStatus) {
@@ -138,9 +167,9 @@ export function NetworkTopology({
 
   const getStatusBg = (deviceStatus: string) => {
     switch (deviceStatus) {
-      case "healthy": return "bg-chart-1/10 border-chart-1/20";
-      case "degraded": return "bg-chart-3/10 border-chart-3/20";
-      case "critical": return "bg-destructive/10 border-destructive/20";
+      case "healthy": return "bg-chart-1/10 border-chart-1/30";
+      case "degraded": return "bg-chart-3/10 border-chart-3/30";
+      case "critical": return "bg-destructive/10 border-destructive/30";
       default: return "bg-muted";
     }
   };
@@ -149,167 +178,146 @@ export function NetworkTopology({
     return deviceStatus === "healthy" ? CheckCircle : AlertCircle;
   };
 
-  const getCategoryIcon = (type: string) => {
-    switch (type) {
-      case "laptop": return Monitor;
-      case "printer": return Printer;
-      case "camera": return Video;
-      case "phone": return Smartphone;
-      case "iot": return Cpu;
-      default: return Monitor;
-    }
-  };
-
-  const getCategoryLabel = (type: string) => {
-    switch (type) {
-      case "laptop": return "Laptops";
-      case "printer": return "Printers";
-      case "camera": return "IP Cameras";
-      case "phone": return "Phones";
-      case "iot": return "IoT Devices";
-      default: return type;
-    }
+  const handleDeviceClick = (device: DeviceDetails) => {
+    setSelectedDevice(device);
   };
 
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-6">
-        <div className="space-y-8">
-          {/* WAN Edge */}
-          <div className="flex justify-center">
-            <div
-              className={`rounded-lg border-2 p-4 backdrop-blur-sm ${getStatusBg(wanStatus)} transition-all duration-200`}
-              data-testid="topology-device-wan"
-            >
-              <div className="flex items-center gap-3 min-w-[160px]">
+    <>
+      <Card className="overflow-hidden">
+        <CardContent className="p-6">
+          <div className="space-y-6">
+            {/* WAN Edge */}
+            <div className="flex justify-center">
+              <button
+                onClick={() => handleDeviceClick({
+                  id: "wan",
+                  name: "WAN Edge",
+                  type: "wan",
+                  status: wanStatus,
+                  uptime: wanUptime,
+                  incidents: wanIncidents,
+                })}
+                className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                data-testid="topology-device-wan"
+              >
                 <div className="relative">
                   <Globe className={`h-8 w-8 ${getStatusColor(wanStatus)}`} />
                   {(() => {
                     const StatusIcon = getStatusIcon(wanStatus);
                     return (
                       <StatusIcon
-                        className={`absolute -top-1 -right-1 h-4 w-4 ${getStatusColor(wanStatus)}`}
+                        className={`absolute -top-1 -right-1 h-3 w-3 ${getStatusColor(wanStatus)}`}
                       />
                     );
                   })()}
                 </div>
-                <div>
-                  <p className="text-sm font-semibold">WAN Edge</p>
-                  <p className="text-xs text-muted-foreground">{wanUptime} uptime</p>
-                </div>
-              </div>
+              </button>
             </div>
-          </div>
 
-          {/* Connection Line */}
-          <div className="flex justify-center">
-            <div className="h-8 w-0.5 bg-border" />
-          </div>
+            {/* Connection Line */}
+            <div className="flex justify-center">
+              <div className="h-6 w-0.5 bg-border" />
+            </div>
 
-          {/* Switches with APs */}
-          <div className="grid gap-6" style={{ gridTemplateColumns: `repeat(${Math.min(switchCount, 3)}, 1fr)` }}>
-            {switches.map((sw) => (
-              <div key={sw.id} className="flex flex-col items-center gap-4">
-                {/* Switch */}
-                <div
-                  className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(sw.status)} hover-elevate transition-all duration-200 cursor-pointer w-full`}
-                  data-testid={`topology-device-${sw.id}`}
-                >
-                  <div className="flex items-center gap-2">
+            {/* Switches with APs */}
+            <div className="grid gap-8" style={{ gridTemplateColumns: `repeat(${Math.min(switchCount, 3)}, 1fr)` }}>
+              {switches.map((sw) => (
+                <div key={sw.id} className="flex flex-col items-center gap-3">
+                  {/* Switch */}
+                  <button
+                    onClick={() => handleDeviceClick({
+                      id: sw.id,
+                      name: sw.name,
+                      type: "switch",
+                      status: sw.status,
+                      uptime: sw.uptime,
+                      incidents: sw.incidents,
+                    })}
+                    className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(sw.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                    data-testid={`topology-device-${sw.id}`}
+                  >
                     <div className="relative">
                       <Network className={`h-6 w-6 ${getStatusColor(sw.status)}`} />
                       {(() => {
                         const StatusIcon = getStatusIcon(sw.status);
                         return (
                           <StatusIcon
-                            className={`absolute -top-1 -right-1 h-3 w-3 ${getStatusColor(sw.status)}`}
+                            className={`absolute -top-1 -right-1 h-2.5 w-2.5 ${getStatusColor(sw.status)}`}
                           />
                         );
                       })()}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold truncate">{sw.name}</p>
-                      <p className="text-[10px] text-muted-foreground">{sw.uptime}</p>
-                    </div>
+                  </button>
+
+                  {/* Connection Line */}
+                  {sw.accessPoints.length > 0 && (
+                    <div className="h-4 w-0.5 bg-border" />
+                  )}
+
+                  {/* Access Points under this switch */}
+                  <div className="flex flex-wrap gap-2 justify-center max-w-xs">
+                    {sw.accessPoints.map((ap) => {
+                      const StatusIcon = getStatusIcon(ap.status);
+                      return (
+                        <button
+                          key={ap.id}
+                          onClick={() => handleDeviceClick({
+                            id: ap.id,
+                            name: ap.name,
+                            type: "access-point",
+                            status: ap.status,
+                            uptime: ap.uptime,
+                            clients: ap.clients,
+                            totalClients: ap.totalClients,
+                            incidents: ap.incidents,
+                            radioHealth: ap.radioHealth,
+                            connectionFailures: ap.connectionFailures,
+                            avgLatency: ap.avgLatency,
+                          })}
+                          className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                          data-testid={`topology-device-${ap.id}`}
+                        >
+                          <div className="relative">
+                            <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
+                            <StatusIcon
+                              className={`absolute -top-1 -right-1 h-2.5 w-2.5 ${getStatusColor(ap.status)}`}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
+              ))}
+            </div>
 
-                {/* Connection Line */}
-                {sw.accessPoints.length > 0 && (
-                  <div className="h-6 w-0.5 bg-border" />
-                )}
-
-                {/* Access Points under this switch */}
-                <div className="space-y-3 w-full">
-                  {sw.accessPoints.map((ap) => {
-                    const StatusIcon = getStatusIcon(ap.status);
-                    return (
-                      <div
-                        key={ap.id}
-                        className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate transition-all duration-200 cursor-pointer`}
-                        data-testid={`topology-device-${ap.id}`}
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <div className="relative">
-                              <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
-                              <StatusIcon
-                                className={`absolute -top-1 -right-1 h-3 w-3 ${getStatusColor(ap.status)}`}
-                              />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-semibold truncate">{ap.name}</p>
-                              <p className="text-[10px] text-muted-foreground">{ap.uptime}</p>
-                            </div>
-                            <div className="text-xs font-semibold text-muted-foreground">
-                              {ap.totalClients} clients
-                            </div>
-                          </div>
-
-                          {/* Client Categories */}
-                          {ap.totalClients > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-1 border-t border-border/50">
-                              {ap.clients.filter(c => c.count > 0).map((category) => {
-                                const CategoryIcon = getCategoryIcon(category.type);
-                                return (
-                                  <div
-                                    key={category.type}
-                                    className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-background/50 text-[10px]"
-                                  >
-                                    <CategoryIcon className="h-3 w-3 text-muted-foreground" />
-                                    <span className="text-muted-foreground">{category.count}</span>
-                                    <span className="text-muted-foreground/70">{getCategoryLabel(category.type)}</span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+            {/* Legend */}
+            <div className="flex items-center justify-center gap-6 pt-4 border-t border-border text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-chart-1" />
+                <span>Healthy</span>
               </div>
-            ))}
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-chart-3" />
+                <span>Degraded</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-destructive" />
+                <span>Critical</span>
+              </div>
+              <div className="text-muted-foreground/60">
+                Click any device for details
+              </div>
+            </div>
           </div>
+        </CardContent>
+      </Card>
 
-          {/* Legend */}
-          <div className="flex items-center justify-center gap-6 pt-4 border-t border-border text-xs text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-chart-1" />
-              <span>Healthy</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-chart-3" />
-              <span>Degraded</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-destructive" />
-              <span>Critical</span>
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+      <DeviceDetailsSidebar 
+        device={selectedDevice} 
+        onClose={() => setSelectedDevice(null)} 
+      />
+    </>
   );
 }
