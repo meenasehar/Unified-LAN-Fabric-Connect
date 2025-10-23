@@ -108,3 +108,34 @@ The system employs a two-phase AI workflow: API Generation → Execution → Ana
   - Combines device statuses with connection stats from all API calls
   - Returns structured output: `{ devices: [...], connectionStats: [...] }`
   - Made organizationId/networkId extractors mutually exclusive to prevent cross-contamination
+
+### October 23, 2025 - Branch Site Filter & Network Topology Visualization ✅
+- **Added Branch Site Filter to Overview Page**: Users can now toggle between enterprise-wide view and branch-specific views
+  - **Filter Dropdown**: Select component in Dashboard header allows selection of individual branch sites or enterprise view
+  - **Dynamic Header**: Page title and subtitle update based on selected branch (e.g., "Austin Branch" vs "Overview")
+  - **Clear Filter Button**: Quick reset to enterprise view when a branch is selected
+  - **Branch Indicators**: Dropdown shows incident count for branches with issues
+- **Branch-Specific Metrics**: LAN Devices metric card dynamically updates based on selected branch
+  - Shows branch-specific device counts (switches + access points)
+  - Displays incident count badge when branch has incidents
+  - Subtitle updates to show branch name or "Enterprise-wide"
+- **Network Topology Visualization**: Juniper Mist-style hierarchical topology view for branch sites
+  - **Hierarchical Layout**: WAN edge at top → Switches in middle → Access points at bottom
+  - **SVG Connection Lines**: Visual connections between devices show network hierarchy
+  - **Status-Based Rendering**: Device status affects both node colors and connection line styling
+  - **Deterministic Metrics**: All device metrics (clients, uptime) are deterministic based on branch status
+  - **Full Device Rendering**: Renders ALL switches and access points from branch data (no arbitrary caps)
+  - **Smart Status Distribution**:
+    - Healthy branches: All devices show healthy status
+    - Degraded branches: WAN and first switch show degraded, others healthy
+    - Critical branches: WAN degraded, first switch degraded, subset of APs critical
+  - **Visual Elements**: Device icons (Globe/Network/Wifi), status badges (CheckCircle/AlertCircle), metrics display
+  - **Interactive Design**: Cards have hover effects, status legend at bottom
+- **Conditional View Switching**: Tab label changes from "Network Map" to "Network Topology" when branch selected
+- **Filtered Degraded Devices**: Table shows only devices from selected branch based on location prefix matching
+- **Implementation Details**:
+  - Branch data shared between Dashboard and WorldMap components
+  - NetworkTopology component accepts branchName, switches, accessPoints, status as props
+  - Device positioning uses percentage-based layout for responsive design
+  - Connection topology calculated dynamically to distribute APs evenly across switches
+  - Status colors consistent with existing chart colors (chart-1: healthy, chart-3: degraded, destructive: critical)

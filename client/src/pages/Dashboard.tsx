@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Network, MapPin, AlertTriangle, Building2 } from "lucide-react";
 import { EnterpriseMetricCard } from "@/components/EnterpriseMetricCard";
 import { WorldMap } from "@/components/WorldMap";
+import { NetworkTopology } from "@/components/NetworkTopology";
 import { DegradedExperienceTable } from "@/components/DegradedExperienceTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -180,9 +181,12 @@ export default function Dashboard() {
         
         <TabsContent value="map" className="space-y-4">
           {selectedBranchData ? (
-            <div className="text-center py-12 text-muted-foreground">
-              Network topology view coming soon for {selectedBranchData.name}
-            </div>
+            <NetworkTopology
+              branchName={selectedBranchData.name}
+              switches={selectedBranchData.switches}
+              accessPoints={selectedBranchData.accessPoints}
+              status={selectedBranchData.status}
+            />
           ) : (
             <WorldMap />
           )}
