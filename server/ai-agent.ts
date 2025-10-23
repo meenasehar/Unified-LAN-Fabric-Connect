@@ -986,7 +986,6 @@ export async function processDeviceOnboarding(
           const isMerakiDeviceFilterQuery = 
             plan.vendor === 'Meraki' &&
             plan.resultProcessing.toLowerCase().includes("filter") &&
-            plan.resultProcessing.toLowerCase().includes("devices") &&
             (plan.resultProcessing.toLowerCase().includes("producttype") || 
              plan.resultProcessing.toLowerCase().includes("wireless") ||
              plan.resultProcessing.toLowerCase().includes("switch") ||
