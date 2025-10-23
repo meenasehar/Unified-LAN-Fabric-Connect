@@ -754,13 +754,25 @@ export async function processDeviceOnboarding(
       };
     }
 
-    if (!plan || !plan.apiCalls || !Array.isArray(plan.apiCalls)) {
-      console.error("Invalid plan structure:", plan);
-      throw new Error("AI agent failed to generate valid API specification");
+    // Validate plan structure based on vendor type
+    if (plan.vendor === 'All') {
+      // Multi-vendor query: should have vendorPlans
+      if (!plan || !plan.vendorPlans || typeof plan.vendorPlans !== 'object') {
+        console.error("Invalid multi-vendor plan structure:", plan);
+        throw new Error("AI agent failed to generate valid multi-vendor API specification");
+      }
+    } else {
+      // Single-vendor query: should have apiCalls
+      if (!plan || !plan.apiCalls || !Array.isArray(plan.apiCalls)) {
+        console.error("Invalid plan structure:", plan);
+        throw new Error("AI agent failed to generate valid API specification");
+      }
     }
 
     // BACKEND VALIDATION: Only check for truly critical fields (passwords)
-    for (const apiCall of plan.apiCalls) {
+    // Skip validation for multi-vendor queries (read-only)
+    const apiCallsToValidate = plan.vendor === 'All' ? [] : (plan.apiCalls || []);
+    for (const apiCall of apiCallsToValidate) {
       if (apiCall.method === 'POST' && apiCall.endpoint === '/wifiNetworks') {
         const payload = apiCall.payload || {};
         const missingFields: any[] = [];
@@ -818,16 +830,25 @@ export async function processDeviceOnboarding(
     logs[0].details = `Analyzed: ${plan.description || request.prompt}`;
 
     // Step 2: Identify API endpoint
+    const totalApiCalls = plan.vendor === 'All' 
+      ? Object.values(plan.vendorPlans || {}).reduce((sum: number, vp: any) => sum + (vp.apiCalls?.length || 0), 0)
+      : plan.apiCalls.length;
+      
     logs.push({
       id: "2",
       action: "Identify: API endpoint selection",
       status: "success",
       timestamp: new Date().toISOString(),
-      details: `Selected ${plan.apiCalls.length} API call(s) to execute`,
+      details: plan.vendor === 'All' 
+        ? `Multi-vendor query - will query ${Object.keys(plan.vendorPlans || {}).join(', ')}`
+        : `Selected ${plan.apiCalls.length} API call(s) to execute`,
     });
 
     // Step 3: Generate execution plan
-    const apiSummary = plan.apiCalls.map((api: any) => `${api.method} ${api.endpoint}`).join(", ");
+    const apiSummary = plan.vendor === 'All'
+      ? `Multi-vendor query (${totalApiCalls} total API calls across vendors)`
+      : plan.apiCalls.map((api: any) => `${api.method} ${api.endpoint}`).join(", ");
+      
     logs.push({
       id: "3",
       action: "Plan: API execution strategy",
@@ -837,13 +858,27 @@ export async function processDeviceOnboarding(
     });
 
     // Convert API calls to steps
-    plan.apiCalls.forEach((apiCall: any, index: number) => {
-      steps.push({
-        id: String(index + 1),
-        label: apiCall.purpose || `${apiCall.method} ${apiCall.endpoint}`,
-        status: index === 0 ? "current" : "pending",
+    if (plan.vendor === 'All') {
+      // Multi-vendor: Create steps for each vendor
+      let stepId = 1;
+      for (const [vendorName, vendorPlan] of Object.entries(plan.vendorPlans || {})) {
+        const vp = vendorPlan as any;
+        steps.push({
+          id: String(stepId++),
+          label: `Query ${vendorName} (${vp.apiCalls?.length || 0} API calls)`,
+          status: stepId === 2 ? "current" : "pending",
+        });
+      }
+    } else {
+      // Single-vendor: Create step for each API call
+      plan.apiCalls.forEach((apiCall: any, index: number) => {
+        steps.push({
+          id: String(index + 1),
+          label: apiCall.purpose || `${apiCall.method} ${apiCall.endpoint}`,
+          status: index === 0 ? "current" : "pending",
+        });
       });
-    });
+    }
 
     // Step 4: Execute real API calls
     logs.push({
@@ -1637,13 +1672,6 @@ export async function processDeviceOnboarding(
       try {
         console.log("\n🧠 Phase 2: Claude Analysis");
         console.log(`Sending ${Array.isArray(executionResult) ? executionResult.length : 1} result(s) to Claude for analysis`);
-        
-        // Collect information about which API calls succeeded/failed
-        const apiStatus = plan.apiCalls.map((call: any, i: number) => {
-          const stepStatus = steps[i]?.status || 'unknown';
-          const errorReason = steps[i]?.errorReason || '';
-          return `${i + 1}. ${call.method} ${call.endpoint} - ${call.purpose} [${stepStatus}${errorReason ? ': ' + errorReason : ''}]`;
-        }).join('\n');
         
         // Check if filtering was applied and extract context
         let filteringContext = '';
