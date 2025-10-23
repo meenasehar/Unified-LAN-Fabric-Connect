@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Wifi, Network, Globe } from "lucide-react";
+import { Wifi, Network } from "lucide-react";
 import { DeviceDetailsSidebar } from "./DeviceDetailsSidebar";
+import prismaLogo from "@assets/prisma-sdwan-logo.png";
 
 interface ClientCategory {
   type: "laptop" | "printer" | "camera" | "phone" | "iot";
@@ -296,15 +297,15 @@ export function NetworkTopology({
                       status: wanStatus,
                       uptime: wanUptime,
                       incidents: wanIncidents,
-                      vendor: "Palo Alto",
+                      vendor: "Prisma SD-WAN",
                     })}
                     className={`rounded-lg border-2 p-3 backdrop-blur-sm ${getStatusBg(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
                     data-testid="topology-device-wan"
                     data-device-id="wan"
                   >
-                    <Globe className={`h-8 w-8 ${getStatusColor(wanStatus)}`} />
+                    <img src={prismaLogo} alt="Prisma SD-WAN" className="h-8 w-auto" />
                   </button>
-                  <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">Palo Alto</span>
+                  <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">Prisma SD-WAN</span>
                 </div>
               </div>
 
