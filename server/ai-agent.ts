@@ -627,10 +627,16 @@ IMPORTANT:
 function detectSecurityGaps(deviceData: any): SecurityGap[] {
   const gaps: SecurityGap[] = [];
   
-  if (!deviceData) return gaps;
+  if (!deviceData) {
+    console.log('🔍 Security Gap Detection: No device data provided');
+    return gaps;
+  }
+  
+  console.log('🔍 Security Gap Detection: Analyzing device data...');
   
   // Handle multi-vendor data structure
   const vendors = deviceData.multiVendor ? deviceData.vendors : { "Unknown": [deviceData] };
+  console.log(`   Found ${Object.keys(vendors).length} vendor(s):`, Object.keys(vendors).join(', '));
   
   for (const [vendorName, vendorData] of Object.entries(vendors)) {
     if (!vendorData || (vendorData as any).error) continue;
@@ -645,12 +651,19 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
         // Meraki SSIDs structure
         if (dataArray[0].number !== undefined && dataArray[0].authMode !== undefined) {
           networks = dataArray.filter((ssid: any) => ssid.enabled !== false);
+          console.log(`   ${vendorName}: Found ${networks.length} Meraki SSIDs`);
         }
         // Ruckus networks (if array of networks)
         else if (dataArray[0].name && (dataArray[0].type || dataArray[0].encryption)) {
           networks = dataArray;
+          console.log(`   ${vendorName}: Found ${networks.length} Ruckus networks`);
+        }
+        else {
+          console.log(`   ${vendorName}: Data structure not recognized:`, Object.keys(dataArray[0] || {}));
         }
       }
+    } else {
+      console.log(`   ${vendorName}: Vendor data is not an array, type:`, typeof vendorData);
     }
     
     // Analyze each network for security gaps
@@ -660,9 +673,15 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       
       // Detect WPA2 instead of WPA3
       const authMode = network.authMode || network.encryption?.method || "";
-      const encryptionProtocol = network.encryptionMode || network.dot11w?.enabled;
+      const encryptionMode = network.encryptionMode || network.encryption?.algorithm || "";
       
-      if (authMode.toLowerCase().includes("psk") && !authMode.toLowerCase().includes("wpa3")) {
+      console.log(`   Analyzing ${networkName}: authMode="${authMode}", encryptionMode="${encryptionMode}"`);
+      
+      // Check both authMode and encryptionMode for WPA2/WPA3
+      const isWPA2 = (authMode.toLowerCase().includes("psk") && !authMode.toLowerCase().includes("wpa3")) ||
+                     (encryptionMode.toLowerCase().includes("wpa") && !encryptionMode.toLowerCase().includes("wpa3"));
+      
+      if (isWPA2) {
         gaps.push({
           id: `${vendorName}-${networkId}-wpa2`,
           vendor: vendorName,
@@ -712,6 +731,11 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
         });
       }
     });
+  }
+  
+  console.log(`✅ Security Gap Detection Complete: Found ${gaps.length} security gap(s)`);
+  if (gaps.length > 0) {
+    console.log('   Gaps:', gaps.map(g => `${g.vendor}/${g.networkName}: ${g.gap}`).join(', '));
   }
   
   return gaps;

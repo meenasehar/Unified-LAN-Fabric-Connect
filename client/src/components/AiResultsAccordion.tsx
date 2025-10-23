@@ -80,7 +80,7 @@ export function AiResultsAccordion({ analysis, steps = [], logs = [] }: AiResult
   const logsKey = logs.length > 0 ? logs[0].timestamp : 'empty';
 
   return (
-    <Accordion type="multiple" defaultValue={["insights", "execution", "activity"]} className="space-y-4" data-testid="ai-results-accordion">
+    <Accordion type="multiple" defaultValue={[]} className="space-y-4" data-testid="ai-results-accordion">
       {/* AI Analysis & Insights */}
       {analysis && (
         <AccordionItem value="insights" className="border rounded-md">
