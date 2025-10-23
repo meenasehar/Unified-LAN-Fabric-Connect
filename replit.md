@@ -44,6 +44,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### October 23, 2025 - Collapsible Raw Data & Layout Improvements ✅
+- **Reorganized AI Agent Layout**: AI analysis now appears above raw query results for better information hierarchy
+  - **Before**: AI Summary → Activity Log/Next Steps → Raw Data → AI Analysis (buried at bottom)
+  - **After**: AI Summary → AI Analysis → Activity Log/Next Steps → Raw Data (collapsible)
+  - **UX Improvement**: Users see insights first, can dig into raw data if needed
+- **Collapsible Raw Query Results**: Raw device/network data now hidden in expandable dropdown
+  - Click "Raw Query Results" header with chevron icon to expand/collapse
+  - Starts collapsed by default to reduce visual clutter
+  - Preserves all data - just makes it optional to view
+  - Uses smooth animation for expand/collapse transition
+- **Clean Component Architecture**: Refactored DeviceDataDisplay with `renderResultCard` helper
+  - Single point of collapsible logic instead of duplicated across branches
+  - Handles all data types (clients, devices, networks) uniformly
+  - Fixes block scoping issues from previous implementation
+
 ### October 23, 2025 - Meraki Device Filtering & UI Improvements ✅
 - **Fixed Query Results Filtering Issue**: Query results now correctly filter devices based on AI's resultProcessing instruction
   - **Problem**: When asking for "Meraki access points health", all 18 devices (cameras, APs, switches) were shown instead of just wireless APs

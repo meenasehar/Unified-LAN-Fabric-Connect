@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Network, MapPin, AlertTriangle, Plus, Trash2, Brain } from "lucide-react";
+import { Network, MapPin, AlertTriangle, Plus, Trash2, Brain, ChevronDown } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { EnterpriseMetricCard } from "@/components/EnterpriseMetricCard";
 import { WorldMap } from "@/components/WorldMap";
 import { DegradedExperienceTable } from "@/components/DegradedExperienceTable";
@@ -176,6 +181,7 @@ export default function LanFabricConnect() {
   const [aiNextSteps, setAiNextSteps] = useState<string>("");
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [currentQuery, setCurrentQuery] = useState<string>("");
+  const [isRawDataOpen, setIsRawDataOpen] = useState(false);
   const [queryHistory, setQueryHistory] = useState<Array<{
     id: string;
     query: string;
@@ -469,14 +475,16 @@ export default function LanFabricConnect() {
             </Card>
           )}
 
+          <AiAnalysisDisplay analysis={aiAnalysis} steps={aiSteps} />
+
           <div className="grid gap-6 lg:grid-cols-2">
             <AgentActivityLog logs={aiLogs} />
             <NextStepsRecommendations steps={aiSteps} summary={aiSummary} nextSteps={aiNextSteps} />
           </div>
 
-          <DeviceDataDisplay deviceData={deviceData} />
-
-          <AiAnalysisDisplay analysis={aiAnalysis} steps={aiSteps} />
+          {deviceData && (
+            <DeviceDataDisplay deviceData={deviceData} isCollapsible={true} />
+          )}
 
           <QueryHistory 
             history={queryHistory}
