@@ -48,10 +48,14 @@ The system employs a two-phase AI workflow: API Generation → Execution → Ana
 ## Recent Changes
 
 ### October 23, 2025 - Critical Health Query Aggregation Fix ✅
-- **Fixed Result Aggregation Bug**: Health query detection was failing due to singular vs plural word mismatch
+- **Fixed Meraki Result Aggregation Bug**: Health query detection was failing due to singular vs plural word mismatch
   - **Root Cause**: Detection required "devices" (plural) but AI generated "Device Status: Filter..." (singular)
   - **Solution**: Updated condition to accept both "device" and "devices"
-  - **Impact**: All 6 API calls now properly aggregated into structured health report
+  - **Impact**: All API calls now properly aggregated into structured health report for Meraki queries
+- **Fixed Ruckus Health Query Aggregation**: Radio health queries were returning 0 results
+  - **Root Cause**: System was only returning last result (clients) instead of combining AP + client data
+  - **Solution**: Added detection for Ruckus health/radio queries to combine all results
+  - **Impact**: Ruckus radio health queries now return full AP data + client metrics
 - **Fixed Invalid Signal Quality Endpoint**: Removed non-existent endpoint causing 404 errors
   - **Issue**: `/networks/{networkId}/wireless/clients/signalQualityHistory` returns 404 (doesn't exist in Meraki API)
   - **Solution**: Removed from health query template to prevent errors

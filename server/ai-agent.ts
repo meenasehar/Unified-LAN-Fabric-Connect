@@ -1342,8 +1342,16 @@ export async function processDeviceOnboarding(
             } else {
               executionResult = allDevices;
             }
+          } else if (plan.vendor === 'Ruckus' && 
+                     (plan.resultProcessing.toLowerCase().includes('radio') ||
+                      plan.resultProcessing.toLowerCase().includes('health')) &&
+                     allResults.length > 1) {
+            // Ruckus health/radio queries - combine all results
+            console.log("  → Detected Ruckus health/radio query - combining all results");
+            executionResult = allResults;
           } else {
             // Default: use the last result
+            console.log(`  → Using default: returning last result (of ${allResults.length} total)`);
             executionResult = allResults[allResults.length - 1];
           }
         } else {
