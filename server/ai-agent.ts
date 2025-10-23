@@ -269,6 +269,98 @@ User: "analyze the security of corporate wifi" or "security posture of guest net
   "resultProcessing": "Find network with name matching 'corporate wifi' (case-insensitive). Analyze ONLY that network's: 1) Security protocol (WPA2/WPA3/encryption), 2) Authentication type (PSK/DPSK), 3) VLAN assignment, 4) Encryption algorithm (AES/TKIP), 5) DPSK status. Compare against best practices: Corporate should use WPA3+DPSK+VLAN 200+AES. Flag any security gaps with specific recommendations."
 }
 
+**CRITICAL: COMPREHENSIVE HEALTH QUERIES**
+
+When users ask about "health" or "status" of devices/networks, they need COMPREHENSIVE information, not just "is it online":
+
+**HEALTH QUERIES MUST INCLUDE:**
+1. **Connection Issues**: Disconnects, failed authentications, connection errors
+2. **Latency Metrics**: Response times, ping latency, network delays
+3. **Signal Strength**: RSSI, SNR, channel utilization (for wireless)
+4. **Open Incidents**: Alerts, warnings, error states, degraded performance
+5. **Client-Specific Issues**: Which clients are having problems, per-client metrics
+6. **SSID-Specific Issues**: Which SSIDs/networks are degraded, per-SSID performance
+
+**HEALTH QUERY EXAMPLES:**
+
+User: "show me the health of meraki access points" or "check meraki AP health" or "meraki wireless health"
+→ {
+  "vendor": "Meraki",
+  "requestType": "query",
+  "description": "Comprehensive health analysis of Meraki wireless access points",
+  "apiCalls": [
+    {
+      "method": "GET",
+      "endpoint": "/organizations/{organizationId}/devices/statuses",
+      "purpose": "Get device status, uptime, and connectivity for all devices"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/organizations/{organizationId}/wireless/devices/connection/stats",
+      "purpose": "Get wireless connection stats including latency and success rates"
+    }
+  ],
+  "resultProcessing": "Filter to productType='wireless' only. Analyze: 1) Device status (online/offline/alerting), 2) Connection stats (latency, success rate), 3) Any devices with status != 'online', 4) Latency spikes >100ms, 5) Connection failure patterns. Report degraded APs and specific issues."
+}
+
+User: "check health of ruckus access points" or "ruckus AP health"
+→ {
+  "vendor": "Ruckus",
+  "requestType": "query",
+  "description": "Comprehensive health check of Ruckus access points",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/venues/aps/query",
+      "payload": {},
+      "purpose": "Get all APs with status and operational metrics"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/venues/clients/query",
+      "payload": {"filters": {"clientType": ["Wireless"]}},
+      "purpose": "Get wireless client connection details and issues"
+    }
+  ],
+  "resultProcessing": "Analyze AP health including: 1) Operational status (look for non-'Operational' states), 2) Client counts (identify overloaded APs >50 clients), 3) Connection issues from client data (disconnects, auth failures), 4) Any APs offline or degraded. Report per-AP issues and affected clients/SSIDs."
+}
+
+User: "are there any network issues" or "show me connection problems" or "what's broken"
+→ {
+  "vendor": "Meraki",
+  "requestType": "query",
+  "description": "Identify all network issues, connection problems, and degraded devices",
+  "apiCalls": [
+    {
+      "method": "GET",
+      "endpoint": "/organizations/{organizationId}/devices/statuses",
+      "purpose": "Check device statuses for offline/alerting states"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/organizations/{organizationId}/wireless/devices/connection/stats",
+      "purpose": "Get connection statistics to identify latency/failure issues"
+    }
+  ],
+  "resultProcessing": "Identify ALL issues: 1) Offline devices, 2) Devices in 'alerting' state, 3) High latency connections (>100ms), 4) Low connection success rates (<95%), 5) Specific error patterns. Group by severity (critical/warning). List affected SSIDs/clients."
+}
+
+User: "which clients are having problems" or "show client connection issues"
+→ {
+  "vendor": "Ruckus",
+  "requestType": "query",
+  "description": "Identify clients experiencing connection issues",
+  "apiCalls": [
+    {
+      "method": "POST",
+      "endpoint": "/venues/clients/query",
+      "payload": {"filters": {"clientType": ["Wireless"]}},
+      "purpose": "Get all wireless clients with connection details"
+    }
+  ],
+  "resultProcessing": "Analyze per-client health: 1) Signal strength (RSSI < -70 dBm is poor), 2) Clients that recently disconnected, 3) Clients with auth failures, 4) SSIDs with most issues, 5) APs with problematic clients. Report specific client MAC, SSID, and issue type."
+}
+
 EXAMPLES (REQUESTING MISSING INFORMATION):
 
 User: "create a new wireless network for corporate wifi"
@@ -1247,6 +1339,14 @@ Provide THREE responses:
    - What the data shows
    - Analysis and patterns
    ${hasPartialResults && hasError ? '- Note any limitations due to missing data from failed API calls' : ''}
+   **CRITICAL FOR HEALTH QUERIES**: If the user asked about "health", "status", or "issues", your analysis MUST include:
+   - Connection issues (disconnects, failed authentications)
+   - Latency metrics (response times, delays >100ms are concerning)
+   - Signal strength issues (RSSI < -70 dBm is poor for wireless)
+   - Open incidents/alerts (devices in alerting/degraded state)
+   - Client-specific problems (which clients/MACs are affected)
+   - SSID-specific issues (which networks are degraded)
+   - Root cause analysis for any detected problems
 3. **NEXT STEPS** (3-5 specific, actionable recommendations): Context-specific next steps based on what was queried/executed
 
 Format your response as:

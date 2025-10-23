@@ -1,7 +1,7 @@
 # Agentic AI SD-WAN Controller Prototype
 
 ## Overview
-This project is an enterprise network management platform that integrates Palo Alto Networks' Strata Cloud Manager with AI-powered multi-vendor LAN device management. Its primary purpose is to enable zero-touch provisioning of network infrastructure (switches, access points) across multiple branch locations. The platform uses agentic AI to automatically detect, identify, and integrate devices from various vendors (Ruckus, Meraki, Aruba) into the SD-WAN ecosystem. It provides real-time network topology visibility, device health monitoring, automated API workflow execution, and degraded experience detection in distributed enterprise environments.
+This project is an enterprise network management platform that integrates Palo Alto Networks' Strata Cloud Manager with AI-powered multi-vendor LAN device management. Its primary purpose is to enable zero-touch provisioning of network infrastructure (switches, access points) across multiple branch locations. The platform uses agentic AI to automatically detect, identify, and integrate devices from various vendors (Ruckus, Meraki, Aruba) into the SD-WAN ecosystem. It provides real-time network topology visibility, comprehensive device health monitoring with connection issues/latency/signal strength analysis, automated API workflow execution, and degraded experience detection in distributed enterprise environments.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -43,6 +43,21 @@ Preferred communication style: Simple, everyday language.
 **Utility Libraries**: date-fns, class-variance-authority, clsx, cmdk.
 
 ## Recent Changes
+
+### October 23, 2025 - Comprehensive Health Query Enhancement ✅
+- **Enhanced AI Agent for Detailed Health Analysis**: Health queries now provide comprehensive diagnostics
+  - **Connection Issues**: Disconnects, failed authentications, connection errors detected and reported
+  - **Latency Metrics**: Response times analyzed (flags delays >100ms as concerning)
+  - **Signal Strength Analysis**: RSSI/SNR monitoring for wireless (RSSI < -70 dBm flagged as poor)
+  - **Open Incidents Detection**: Devices in alerting/degraded states identified
+  - **Client-Specific Issues**: Per-client problems reported with MAC addresses and symptoms
+  - **SSID-Specific Issues**: Per-network degradation and performance problems highlighted
+  - **Root Cause Analysis**: AI provides detailed diagnosis of detected problems
+- **Multi-API Health Checks**: Health queries now execute multiple API calls for complete picture
+  - Meraki: Device statuses + wireless connection stats (latency, success rates)
+  - Ruckus: AP operational status + client connection details
+- **Enhanced Analysis Instructions**: AI analysis now required to address all health dimensions when user asks about "health", "status", or "issues"
+- **Example Health Queries**: "show me the health of meraki access points", "check ruckus AP health", "are there any network issues", "which clients are having problems"
 
 ### October 23, 2025 - Collapsible Raw Data & Layout Improvements ✅
 - **Reorganized AI Agent Layout**: AI analysis now appears above raw query results for better information hierarchy
