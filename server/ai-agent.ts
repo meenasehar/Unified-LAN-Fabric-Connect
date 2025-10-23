@@ -79,7 +79,10 @@ ${merakiApiDocumentation}
 
 INSTRUCTIONS:
 1. Analyze the user's natural language request
-2. Determine which vendor the request is for (Ruckus, Meraki, or infer from context)
+2. **VENDOR DETECTION**:
+   - If user mentions specific vendor (e.g., "Meraki APs", "Ruckus devices"), use that vendor only
+   - If user asks GENERIC question (e.g., "health of APs", "list all access points", "radio health"), return vendor="All" to query ALL vendors
+   - Generic indicators: "APs", "access points", "wireless", "network" WITHOUT vendor name
 3. **STOP AND CHECK**: Does the user's request require creating/modifying resources?
 4. **DUPLICATE CHECK FOR NETWORK CREATION**: If creating a wireless network, ALWAYS query existing networks FIRST
 5. **CRITICAL RULE - IMPROVISE FIELDS**: You are SMART and CREATIVE - generate meaningful defaults for ALL fields except passwords
@@ -357,6 +360,66 @@ User: "check health of ruckus access points" or "ruckus AP health"
     }
   ],
   "resultProcessing": "Analyze AP health including: 1) Operational status (look for non-'Operational' states), 2) Client counts (identify overloaded APs >50 clients), 3) Connection issues from client data (disconnects, auth failures), 4) Any APs offline or degraded. Report per-AP issues and affected clients/SSIDs."
+}
+
+**MULTI-VENDOR QUERY EXAMPLES:**
+
+User: "what is the radio health of APs" or "show me AP health" or "list all access points"
+→ {
+  "vendor": "All",
+  "requestType": "query",
+  "description": "Multi-vendor query for access point health across all configured vendors",
+  "vendorPlans": {
+    "Meraki": {
+      "apiCalls": [
+        {
+          "method": "GET",
+          "endpoint": "/organizations",
+          "purpose": "Get organization ID"
+        },
+        {
+          "method": "GET",
+          "endpoint": "/organizations/{organizationId}/networks",
+          "purpose": "Get network ID"
+        },
+        {
+          "method": "GET",
+          "endpoint": "/organizations/{organizationId}/devices/statuses",
+          "purpose": "Get device health status"
+        },
+        {
+          "method": "GET",
+          "endpoint": "/networks/{networkId}/wireless/devices/connectionStats",
+          "payload": {"timespan": 86400},
+          "purpose": "Get connection stats"
+        },
+        {
+          "method": "GET",
+          "endpoint": "/networks/{networkId}/wireless/devices/latencyStats",
+          "payload": {"timespan": 86400},
+          "purpose": "Get latency distribution"
+        }
+      ],
+      "resultProcessing": "Filter devices to productType='wireless' only. Comprehensive health analysis with device status, connection failures, and latency issues."
+    },
+    "Ruckus": {
+      "apiCalls": [
+        {
+          "method": "POST",
+          "endpoint": "/venues/aps/query",
+          "payload": {},
+          "purpose": "Get all APs with status"
+        },
+        {
+          "method": "POST",
+          "endpoint": "/venues/clients/query",
+          "payload": {},
+          "purpose": "Get client connection data"
+        }
+      ],
+      "resultProcessing": "Analyze AP health including operational status, client counts, connection issues, and radio performance."
+    }
+  }
 }
 
 User: "are there any network issues" or "show me connection problems" or "what's broken"
