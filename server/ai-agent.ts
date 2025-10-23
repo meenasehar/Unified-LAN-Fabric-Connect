@@ -1348,7 +1348,17 @@ export async function processDeviceOnboarding(
                      allResults.length > 1) {
             // Ruckus health/radio queries - combine all results
             console.log("  → Detected Ruckus health/radio query - combining all results");
-            executionResult = allResults;
+            console.log(`  → Result 1 type: ${Array.isArray(allResults[0]) ? 'array' : typeof allResults[0]}, length: ${Array.isArray(allResults[0]) ? allResults[0].length : 'N/A'}`);
+            console.log(`  → Result 2 type: ${Array.isArray(allResults[1]) ? 'array' : typeof allResults[1]}, length: ${Array.isArray(allResults[1]) ? allResults[1].length : 'N/A'}`);
+            
+            // Extract data from wrapped results
+            const extractedResults = allResults.map(r => r?.data || r);
+            const totalItems = extractedResults.reduce((sum, r) => {
+              return sum + (Array.isArray(r) ? r.length : 0);
+            }, 0);
+            
+            console.log(`  → Total items across all results: ${totalItems}`);
+            executionResult = extractedResults;
           } else {
             // Default: use the last result
             console.log(`  → Using default: returning last result (of ${allResults.length} total)`);
