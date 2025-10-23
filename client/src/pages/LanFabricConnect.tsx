@@ -454,11 +454,11 @@ export default function LanFabricConnect() {
           )}
 
           {aiSummary && (
-            <Card className="border-primary" data-testid="ai-summary-display">
+            <Card className="border-ai-accent" data-testid="ai-summary-display">
               <CardContent className="pt-6">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-full bg-primary/10">
-                    <Brain className="h-5 w-5 text-primary" />
+                  <div className="p-2 rounded-full bg-ai-accent/10">
+                    <Brain className="h-5 w-5 text-ai-accent" />
                   </div>
                   <div className="flex-1">
                     <h3 className="text-sm font-semibold mb-2">AI Response</h3>
