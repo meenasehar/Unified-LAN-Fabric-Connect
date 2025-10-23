@@ -84,7 +84,230 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Remediation endpoint
+  // AI Agent Network Remediation with Real API Calls
+  app.post("/api/ai-agent/remediate-networks", async (req, res) => {
+    try {
+      const { securityGap, selectedNetworkIds, deviceData } = req.body;
+      
+      if (!securityGap || !selectedNetworkIds || selectedNetworkIds.length === 0) {
+        return res.status(400).json({ error: "Invalid remediation request" });
+      }
+
+      console.log(`Applying security remediation: ${securityGap.gap}`);
+      console.log(`Networks to update: ${selectedNetworkIds.join(', ')}`);
+
+      const results = [];
+      const vendor = securityGap.vendor;
+
+      // Get vendor API clients
+      const { MerakiAPIClient } = await import("./meraki-api");
+      const { RuckusAPIClient } = await import("./ruckus-api");
+
+      // Extract networks from device data
+      let networks: any[] = [];
+      if (deviceData.multiVendor && deviceData.vendors && deviceData.vendors[vendor]) {
+        const vendorData = deviceData.vendors[vendor];
+        if (Array.isArray(vendorData)) {
+          vendorData.forEach((item: any) => {
+            if (Array.isArray(item)) {
+              networks.push(...item);
+            } else if (item && typeof item === 'object') {
+              networks.push(item);
+            }
+          });
+        }
+      }
+
+      // Filter to selected networks
+      const networksToUpdate = networks.filter((network: any) => {
+        const networkId = network.id || network.number?.toString();
+        return selectedNetworkIds.includes(networkId);
+      });
+
+      console.log(`Found ${networksToUpdate.length} networks to update`);
+
+      // Apply remediation based on vendor
+      if (vendor === "Meraki" && process.env.MERAKI_API_KEY) {
+        const merakiClient = new MerakiAPIClient({ apiKey: process.env.MERAKI_API_KEY });
+        
+        for (const network of networksToUpdate) {
+          try {
+            const ssidNumber = network.number;
+            const networkName = network.name || network.ssid || `Network ${network.number}`;
+            
+            // Get the Meraki network ID from the network object
+            // The network object should have merakiNetworkId from the query results
+            const merakiNetworkId = network.merakiNetworkId;
+            
+            if (!merakiNetworkId || ssidNumber === undefined) {
+              console.warn(`Skipping ${networkName}: missing merakiNetworkId or ssidNumber`);
+              results.push({
+                networkId: network.id || network.number?.toString(),
+                networkName,
+                vendor: "Meraki",
+                success: false,
+                error: "Missing network ID or SSID number"
+              });
+              continue;
+            }
+            
+            // Determine the correct update based on security gap
+            let updatePayload: any = {};
+            
+            if (securityGap.gap.includes("WPA2")) {
+              // Upgrade to WPA3
+              updatePayload = {
+                authMode: "psk",
+                encryptionMode: "wpa3"
+              };
+            } else if (securityGap.gap.includes("802.11w")) {
+              // Enable 802.11w
+              updatePayload = {
+                dot11w: {
+                  enabled: true,
+                  required: true
+                }
+              };
+            } else if (securityGap.gap.includes("Open")) {
+              // Change open network to WPA3
+              updatePayload = {
+                authMode: "psk",
+                encryptionMode: "wpa3",
+                psk: "ChangeMeSecurely123!"
+              };
+            }
+
+            // Make the real API call
+            console.log(`🔧 Updating Meraki SSID ${networkName} (network: ${merakiNetworkId}, SSID: ${ssidNumber})...`);
+            console.log(`  Payload:`, JSON.stringify(updatePayload, null, 2));
+            
+            const result = await merakiClient.updateNetworkWirelessSSID(merakiNetworkId, ssidNumber, updatePayload);
+            
+            results.push({
+              networkId: network.id || network.number?.toString(),
+              networkName,
+              vendor: "Meraki",
+              success: true,
+              appliedConfig: updatePayload,
+              apiResponse: result
+            });
+          } catch (error) {
+            console.error(`❌ Failed to update network ${network.name}:`, error);
+            results.push({
+              networkId: network.id || network.number?.toString(),
+              networkName: network.name || network.ssid,
+              vendor: "Meraki",
+              success: false,
+              error: error instanceof Error ? error.message : "Update failed"
+            });
+          }
+        }
+      } else if (vendor === "Ruckus" && process.env.RUCKUS_CLIENT_ID) {
+        const ruckusClient = new RuckusAPIClient({
+          clientId: process.env.RUCKUS_CLIENT_ID,
+          apiKey: process.env.RUCKUS_API_KEY!,
+          controllerUrl: process.env.RUCKUS_CONTROLLER_URL!,
+          tenantId: process.env.RUCKUS_TENANT_ID!
+        });
+        
+        for (const network of networksToUpdate) {
+          try {
+            const networkName = network.name || `WLAN ${network.number}`;
+            const zoneId = network.zoneId;
+            const wlanId = network.id;
+            
+            if (!zoneId || !wlanId) {
+              console.warn(`Skipping ${networkName}: missing zoneId or wlanId`);
+              results.push({
+                networkId: network.id || network.number?.toString(),
+                networkName,
+                vendor: "Ruckus",
+                success: false,
+                error: "Missing zone ID or WLAN ID"
+              });
+              continue;
+            }
+            
+            // Determine the correct update based on security gap
+            let updatePayload: any = {};
+            
+            if (securityGap.gap.includes("WPA2")) {
+              // Upgrade to WPA3
+              updatePayload = {
+                encryption: {
+                  method: "WPA3",
+                  algorithm: "AES"
+                }
+              };
+            } else if (securityGap.gap.includes("802.11w")) {
+              // Enable Protected Management Frames (802.11w)
+              updatePayload = {
+                advancedOptions: {
+                  mgmtFrameProtection: "required"
+                }
+              };
+            } else if (securityGap.gap.includes("Open")) {
+              // Change open network to WPA3
+              updatePayload = {
+                encryption: {
+                  method: "WPA3",
+                  algorithm: "AES",
+                  passphrase: "ChangeMeSecurely123!"
+                }
+              };
+            }
+
+            // Make the real API call using executeDynamicAPI
+            console.log(`🔧 Updating Ruckus WLAN ${networkName} (zone: ${zoneId}, wlan: ${wlanId})...`);
+            console.log(`  Payload:`, JSON.stringify(updatePayload, null, 2));
+            
+            const result = await ruckusClient.executeDynamicAPI({
+              method: "PUT",
+              endpoint: `/rkszones/${zoneId}/wlans/${wlanId}`,
+              payload: updatePayload
+            });
+            
+            results.push({
+              networkId: network.id || network.number?.toString(),
+              networkName,
+              vendor: "Ruckus",
+              success: true,
+              appliedConfig: updatePayload,
+              apiResponse: result
+            });
+          } catch (error) {
+            console.error(`❌ Failed to update Ruckus WLAN ${network.name}:`, error);
+            results.push({
+              networkId: network.id || network.number?.toString(),
+              networkName: network.name,
+              vendor: "Ruckus",
+              success: false,
+              error: error instanceof Error ? error.message : "Update failed"
+            });
+          }
+        }
+      }
+
+      const successCount = results.filter(r => r.success).length;
+      const failedCount = results.length - successCount;
+
+      res.json({
+        success: failedCount === 0,
+        results,
+        message: `Applied changes to ${successCount} network${successCount !== 1 ? 's' : ''}${
+          failedCount > 0 ? `, ${failedCount} failed` : ''
+        }`
+      });
+    } catch (error) {
+      console.error("Network remediation error:", error);
+      res.status(500).json({ 
+        error: "Failed to apply network remediation",
+        details: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  // Remediation endpoint (for incidents)
   app.post("/api/remediate", async (req, res) => {
     try {
       const { incidentId, deviceType, deviceName, action } = req.body;

@@ -27,6 +27,9 @@ import { DeviceDataDisplay } from "@/components/DeviceDataDisplay";
 import { QueryHistory } from "@/components/QueryHistory";
 import { AiAnalysisDisplay } from "@/components/AiAnalysisDisplay";
 import { NextStepsRecommendations } from "@/components/NextStepsRecommendations";
+import { AiResultsAccordion } from "@/components/AiResultsAccordion";
+import { SecurityGapTable, type SecurityGap } from "@/components/SecurityGapTable";
+import { NetworkRemediationModal } from "@/components/NetworkRemediationModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -214,6 +217,9 @@ export default function LanFabricConnect() {
   const [aiAnalysis, setAiAnalysis] = useState<string>("");
   const [aiSummary, setAiSummary] = useState<string>("");
   const [aiNextSteps, setAiNextSteps] = useState<string>("");
+  const [securityGaps, setSecurityGaps] = useState<SecurityGap[]>([]);
+  const [selectedGap, setSelectedGap] = useState<SecurityGap | null>(null);
+  const [isRemediationModalOpen, setIsRemediationModalOpen] = useState(false);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [currentQuery, setCurrentQuery] = useState<string>("");
   const [isRawDataOpen, setIsRawDataOpen] = useState(false);
@@ -244,6 +250,7 @@ export default function LanFabricConnect() {
       const analysis = response.analysis || "";
       const summary = response.summary || "";
       const nextSteps = response.nextSteps || "";
+      const gaps = response.securityGaps || [];
       
       setAiLogs(logs);
       setAiSteps(steps);
@@ -251,6 +258,7 @@ export default function LanFabricConnect() {
       setAiAnalysis(analysis);
       setAiSummary(summary);
       setAiNextSteps(nextSteps);
+      setSecurityGaps(gaps);
       
       // Add to history
       setQueryHistory(prev => [{
@@ -588,12 +596,55 @@ export default function LanFabricConnect() {
             </Card>
           )}
 
-          <AiAnalysisDisplay analysis={aiAnalysis} steps={aiSteps} />
+          {securityGaps.length > 0 && (
+            <SecurityGapTable 
+              gaps={securityGaps}
+              onRemediate={(gap) => {
+                setSelectedGap(gap);
+                setIsRemediationModalOpen(true);
+              }}
+            />
+          )}
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <AgentActivityLog logs={aiLogs} />
-            <NextStepsRecommendations steps={aiSteps} summary={aiSummary} nextSteps={aiNextSteps} />
-          </div>
+          <NetworkRemediationModal
+            isOpen={isRemediationModalOpen}
+            onClose={() => {
+              setIsRemediationModalOpen(false);
+              setSelectedGap(null);
+            }}
+            securityGap={selectedGap}
+            deviceData={deviceData}
+            onRemediate={async (gap, selectedNetworkIds) => {
+              try {
+                const res = await apiRequest("POST", "/api/ai-agent/remediate-networks", {
+                  securityGap: gap,
+                  selectedNetworkIds,
+                  deviceData
+                });
+                const response = await res.json();
+                
+                toast({
+                  title: "Remediation Complete",
+                  description: response.message || `Successfully updated ${selectedNetworkIds.length} network(s)`,
+                });
+              } catch (error) {
+                toast({
+                  title: "Remediation Failed",
+                  description: error instanceof Error ? error.message : "Failed to apply changes",
+                  variant: "destructive"
+                });
+                throw error;
+              }
+            }}
+          />
+
+          <AiResultsAccordion 
+            analysis={aiAnalysis}
+            steps={aiSteps}
+            logs={aiLogs}
+          />
+
+          <NextStepsRecommendations steps={aiSteps} summary={aiSummary} nextSteps={aiNextSteps} />
 
           {deviceData && (
             <DeviceDataDisplay deviceData={deviceData} isCollapsible={true} />

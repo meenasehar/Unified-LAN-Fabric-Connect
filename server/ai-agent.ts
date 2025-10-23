@@ -54,6 +54,20 @@ export interface ActivityLog {
   details?: string;
 }
 
+export interface SecurityGap {
+  id: string;
+  vendor: string;
+  networkName: string;
+  networkId: string;
+  severity: "critical" | "high" | "medium" | "low";
+  gap: string;
+  recommendation: string;
+  affectedDeviceCount: number;
+  remediable: boolean;
+  currentConfig?: string;
+  proposedConfig?: string;
+}
+
 export interface OnboardingResult {
   steps: OnboardingStep[];
   logs: ActivityLog[];
@@ -63,6 +77,7 @@ export interface OnboardingResult {
   analysis?: string; // Claude's detailed natural language analysis and insights
   summary?: string; // Short, concise answer to the user's question
   nextSteps?: string; // AI-generated context-specific next steps and recommendations
+  securityGaps?: SecurityGap[]; // Detected security issues with remediation options
 }
 
 const SYSTEM_PROMPT = `You are an AI agent for Palo Alto Networks Strata Cloud Manager specializing in multi-vendor LAN device management. Your role is to dynamically construct API calls based on user requests.
@@ -606,6 +621,102 @@ IMPORTANT:
 - Be precise with path parameters vs payload parameters
 - **CRITICAL**: For security-type queries (PSK, passphrase, WPA, etc.), NEVER filter by securityProtocol in the API payload. Always get ALL networks and filter in resultProcessing, as exact security protocol values are API-specific and not documented`;
 
+/**
+ * Detect security gaps in network configurations
+ */
+function detectSecurityGaps(deviceData: any): SecurityGap[] {
+  const gaps: SecurityGap[] = [];
+  
+  if (!deviceData) return gaps;
+  
+  // Handle multi-vendor data structure
+  const vendors = deviceData.multiVendor ? deviceData.vendors : { "Unknown": [deviceData] };
+  
+  for (const [vendorName, vendorData] of Object.entries(vendors)) {
+    if (!vendorData || (vendorData as any).error) continue;
+    
+    // Extract network/SSID configurations from vendor data
+    let networks: any[] = [];
+    
+    if (Array.isArray(vendorData)) {
+      // Check if this is an array of SSIDs/networks
+      const dataArray = vendorData as any[];
+      if (dataArray.length > 0) {
+        // Meraki SSIDs structure
+        if (dataArray[0].number !== undefined && dataArray[0].authMode !== undefined) {
+          networks = dataArray.filter((ssid: any) => ssid.enabled !== false);
+        }
+        // Ruckus networks (if array of networks)
+        else if (dataArray[0].name && (dataArray[0].type || dataArray[0].encryption)) {
+          networks = dataArray;
+        }
+      }
+    }
+    
+    // Analyze each network for security gaps
+    networks.forEach((network: any, index: number) => {
+      const networkName = network.name || network.ssid || `Network ${network.number || index}`;
+      const networkId = network.id || network.number?.toString() || `${index}`;
+      
+      // Detect WPA2 instead of WPA3
+      const authMode = network.authMode || network.encryption?.method || "";
+      const encryptionProtocol = network.encryptionMode || network.dot11w?.enabled;
+      
+      if (authMode.toLowerCase().includes("psk") && !authMode.toLowerCase().includes("wpa3")) {
+        gaps.push({
+          id: `${vendorName}-${networkId}-wpa2`,
+          vendor: vendorName,
+          networkName,
+          networkId,
+          severity: authMode.toLowerCase().includes("wpa2") ? "high" : "critical",
+          gap: "Using WPA2 encryption instead of WPA3",
+          recommendation: "Upgrade to WPA3-SAE or WPA2/WPA3 mixed mode for enhanced security",
+          affectedDeviceCount: 1,
+          remediable: true,
+          currentConfig: authMode,
+          proposedConfig: "WPA3-SAE"
+        });
+      }
+      
+      // Detect open networks
+      if (authMode.toLowerCase() === "open" || authMode === "open-auth") {
+        gaps.push({
+          id: `${vendorName}-${networkId}-open`,
+          vendor: vendorName,
+          networkName,
+          networkId,
+          severity: "critical",
+          gap: "Network is configured with no encryption (Open)",
+          recommendation: "Enable WPA3-SAE or at minimum WPA2-PSK encryption",
+          affectedDeviceCount: 1,
+          remediable: true,
+          currentConfig: "Open",
+          proposedConfig: "WPA3-SAE"
+        });
+      }
+      
+      // Detect 802.11w (Management Frame Protection) disabled
+      if (network.dot11w && !network.dot11w.enabled && authMode.toLowerCase().includes("psk")) {
+        gaps.push({
+          id: `${vendorName}-${networkId}-mfp`,
+          vendor: vendorName,
+          networkName,
+          networkId,
+          severity: "medium",
+          gap: "802.11w Management Frame Protection is disabled",
+          recommendation: "Enable 802.11w (Protected Management Frames) for protection against deauth attacks",
+          affectedDeviceCount: 1,
+          remediable: true,
+          currentConfig: "MFP: Disabled",
+          proposedConfig: "MFP: Enabled (Required)"
+        });
+      }
+    });
+  }
+  
+  return gaps;
+}
+
 export async function processDeviceOnboarding(
   request: DeviceOnboardingRequest
 ): Promise<OnboardingResult> {
@@ -967,7 +1078,21 @@ export async function processDeviceOnboarding(
             });
             
             // Extract response data
-            const responseData = result?.response || result?.data || result;
+            let responseData = result?.response || result?.data || result;
+            
+            // ENRICHMENT: For Meraki SSID queries, attach the network ID to each SSID
+            if (vendorName === 'Meraki' && 
+                apiCall.endpoint?.includes('/wireless/ssids') && 
+                apiCall.pathParams?.networkId &&
+                Array.isArray(responseData)) {
+              const networkId = apiCall.pathParams.networkId;
+              responseData = responseData.map((ssid: any) => ({
+                ...ssid,
+                merakiNetworkId: networkId
+              }));
+              console.log(`   ✅ Enriched ${responseData.length} SSIDs with network ID: ${networkId}`);
+            }
+            
             vendorResults.push(responseData);
           }
           
@@ -1271,7 +1396,21 @@ export async function processDeviceOnboarding(
           }
           
           // Execute the API call dynamically
-          const result = await apiClient.executeDynamicAPI(apiCall);
+          let result = await apiClient.executeDynamicAPI(apiCall);
+          
+          // ENRICHMENT: For Meraki SSID queries, attach the network ID to each SSID
+          if (vendor === 'Meraki' && 
+              apiCall.endpoint?.includes('/wireless/ssids') && 
+              apiCall.pathParams?.networkId &&
+              Array.isArray(result)) {
+            const networkId = apiCall.pathParams.networkId;
+            result = result.map((ssid: any) => ({
+              ...ssid,
+              merakiNetworkId: networkId
+            }));
+            console.log(`   ✅ Enriched ${result.length} SSIDs with network ID: ${networkId}`);
+          }
+          
           allResults.push(result);
           
           // Mark step as completed
@@ -1841,6 +1980,9 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
       }
     });
 
+    // Detect security gaps if we have device data
+    const securityGaps = executionResult ? detectSecurityGaps(executionResult) : [];
+
     return {
       steps,
       logs,
@@ -1848,6 +1990,7 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
       analysis: aiAnalysis,
       summary: aiSummary,
       nextSteps: aiNextSteps || "",
+      securityGaps: securityGaps.length > 0 ? securityGaps : undefined,
       success: true,
       message: plan.description || "Query executed successfully",
     };
