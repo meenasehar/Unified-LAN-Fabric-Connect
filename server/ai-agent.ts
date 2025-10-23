@@ -828,8 +828,9 @@ export async function processDeviceOnboarding(
             // Try to replace each pattern
             for (const { pattern, extractFrom } of pathParamPatterns) {
               if (apiCall.endpoint.includes(pattern)) {
-                // Look through previous results for the value
-                for (const prevResult of allResults) {
+                // Look through previous results IN REVERSE (most recent first)
+                for (let j = allResults.length - 1; j >= 0; j--) {
+                  const prevResult = allResults[j];
                   const value = extractFrom(prevResult);
                   if (value) {
                     console.log(`   ✅ Replacing ${pattern} with "${value}"`);
