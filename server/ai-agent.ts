@@ -1131,11 +1131,12 @@ export async function processDeviceOnboarding(
              plan.resultProcessing.toLowerCase().includes("sae") ||
              plan.resultProcessing.toLowerCase().includes("pre-shared"));
           
-          // Detect if this is a Meraki device filtering query
+          // Detect if this is a Meraki device filtering query (health queries)
           const isMerakiDeviceFilterQuery = 
             plan.vendor === 'Meraki' &&
             plan.resultProcessing.toLowerCase().includes("filter") &&
-            plan.resultProcessing.toLowerCase().includes("devices") &&
+            (plan.resultProcessing.toLowerCase().includes("devices") || 
+             plan.resultProcessing.toLowerCase().includes("device")) &&  // Accept singular or plural
             (plan.resultProcessing.toLowerCase().includes("producttype") || 
              plan.resultProcessing.toLowerCase().includes("wireless") ||
              plan.resultProcessing.toLowerCase().includes("switch") ||
