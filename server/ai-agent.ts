@@ -857,9 +857,160 @@ export async function processDeviceOnboarding(
     let executionResult = null;
     const allResults: any[] = [];
     
-    // Execute API calls dynamically using Claude's specifications
-    const vendor = plan.vendor || 'Ruckus';
-    const apiClient = vendor === 'Meraki' ? merakiClient : ruckusClient;
+    // MULTI-VENDOR QUERY SUPPORT: Check if this is a multi-vendor query
+    if (plan.vendor === 'All' && plan.vendorPlans) {
+      console.log('\n🌐 Multi-vendor query detected - querying all configured vendors');
+      
+      const multiVendorResults: Record<string, any> = {};
+      
+      // Execute API calls for each vendor
+      for (const [vendorName, vendorPlan] of Object.entries(plan.vendorPlans as Record<string, any>)) {
+        const apiClient = vendorName === 'Meraki' ? merakiClient : ruckusClient;
+        
+        if (!apiClient) {
+          console.log(`⚠️  ${vendorName} client not configured, skipping...`);
+          multiVendorResults[vendorName] = {
+            error: `${vendorName} API client not configured`,
+            configured: false
+          };
+          continue;
+        }
+        
+        console.log(`\n📡 Executing ${vendorName} queries...`);
+        const vendorResults: any[] = [];
+        
+        try {
+          // Execute each API call for this vendor
+          for (let i = 0; i < vendorPlan.apiCalls.length; i++) {
+            const apiCall = vendorPlan.apiCalls[i];
+            console.log(`   ${apiCall.method} ${apiCall.endpoint} - ${apiCall.purpose}`);
+            
+            // AUTO-REPLACE PATH PARAMETERS from previous results
+            if (apiCall.endpoint.includes('{') && vendorResults.length > 0) {
+              const pathParamPatterns = [
+                { pattern: '{organizationId}', extractFrom: (result: any) => {
+                  if (Array.isArray(result)) {
+                    const org = result.find((item: any) => item.url && !item.organizationId);
+                    if (org) return org.id;
+                  }
+                  if (result?.url && !result?.organizationId) return result.id;
+                  return null;
+                }},
+                { pattern: '{networkId}', extractFrom: (result: any) => {
+                  if (Array.isArray(result)) {
+                    const network = result.find((item: any) => item.organizationId);
+                    if (network) return network.id;
+                  }
+                  if (result?.organizationId) return result.id;
+                  return null;
+                }}
+              ];
+              
+              for (const { pattern, extractFrom } of pathParamPatterns) {
+                if (apiCall.endpoint.includes(pattern)) {
+                  for (let j = vendorResults.length - 1; j >= 0; j--) {
+                    const prevResult = vendorResults[j];
+                    const value = extractFrom(prevResult);
+                    if (value) {
+                      apiCall.endpoint = apiCall.endpoint.replace(pattern, value);
+                      if (!apiCall.pathParams) apiCall.pathParams = {};
+                      const paramName = pattern.replace(/[{}]/g, '');
+                      apiCall.pathParams[paramName] = value;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+            
+            // Execute the API call
+            const result = await apiClient.executeDynamicAPI({
+              method: apiCall.method,
+              endpoint: apiCall.endpoint,
+              pathParams: apiCall.pathParams,
+              payload: apiCall.payload
+            });
+            
+            // Extract response data
+            const responseData = result?.response || result?.data || result;
+            vendorResults.push(responseData);
+          }
+          
+          // Process results according to vendor's resultProcessing instructions
+          if (vendorPlan.resultProcessing) {
+            console.log(`   Processing ${vendorName} results: ${vendorPlan.resultProcessing}`);
+            
+            // Apply the same health query aggregation logic
+            const isHealthQuery = 
+              vendorPlan.resultProcessing.toLowerCase().includes('health') ||
+              vendorPlan.resultProcessing.toLowerCase().includes('connection') ||
+              vendorPlan.resultProcessing.toLowerCase().includes('status');
+            
+            if (isHealthQuery && vendorResults.length >= 2) {
+              if (vendorName === 'Meraki' && vendorResults.length >= 3) {
+                // Meraki health: Combine device statuses + connection stats + latency stats
+                const devices = vendorResults[2] || [];  // device statuses
+                const connectionStats = vendorResults[3] || [];  // connection stats
+                const latencyStats = vendorResults[4] || [];  // latency stats
+                
+                // Filter to wireless devices
+                const wirelessDevices = Array.isArray(devices) 
+                  ? devices.filter((d: any) => d.productType === 'wireless')
+                  : [];
+                
+                multiVendorResults[vendorName] = {
+                  devices: wirelessDevices,
+                  connectionStats: connectionStats,
+                  latencyStats: latencyStats,
+                  summary: `${wirelessDevices.length} wireless device(s) with health metrics`
+                };
+              } else if (vendorName === 'Ruckus') {
+                // Ruckus health: Combine AP data + client data
+                multiVendorResults[vendorName] = {
+                  aps: vendorResults[0]?.data || vendorResults[0] || [],
+                  clients: vendorResults[1]?.data || vendorResults[1] || [],
+                  summary: `${(vendorResults[0]?.data || vendorResults[0] || []).length} AP(s) with client metrics`
+                };
+              } else {
+                multiVendorResults[vendorName] = vendorResults;
+              }
+            } else {
+              // Non-health query: Return all results
+              multiVendorResults[vendorName] = vendorResults.length === 1 
+                ? vendorResults[0] 
+                : vendorResults;
+            }
+          } else {
+            // No result processing: Return raw results
+            multiVendorResults[vendorName] = vendorResults.length === 1 
+              ? vendorResults[0] 
+              : vendorResults;
+          }
+          
+          console.log(`   ✅ ${vendorName} query completed successfully`);
+        } catch (error: any) {
+          console.error(`   ❌ ${vendorName} query failed:`, error.message);
+          multiVendorResults[vendorName] = {
+            error: error.message,
+            configured: true,
+            failed: true
+          };
+        }
+      }
+      
+      // Set executionResult to combined multi-vendor data
+      executionResult = {
+        multiVendor: true,
+        vendors: multiVendorResults
+      };
+      
+      console.log('\n✅ Multi-vendor query execution complete');
+      
+    } else {
+      // SINGLE-VENDOR QUERY: Original execution path
+      // Execute API calls dynamically using Claude's specifications
+      const vendor = plan.vendor || 'Ruckus';
+      const apiClient = vendor === 'Meraki' ? merakiClient : ruckusClient;
     
     if (apiClient) {
       try {
@@ -1464,6 +1615,7 @@ export async function processDeviceOnboarding(
         }
       }
     }
+    } // End of single-vendor execution block
 
     // Step 5: AI Analysis Phase
     let aiAnalysis = "";
@@ -1504,23 +1656,60 @@ IMPORTANT FILTERING CONTEXT:
 - The results below show ONLY the items that matched the filter criteria`;
         }
 
+        // Prepare analysis prompt based on single-vendor vs multi-vendor
+        let apiStatusText = '';
+        let resultsText = '';
+        
+        if (executionResult?.multiVendor) {
+          // Multi-vendor query: Show which vendors were queried
+          apiStatusText = `I queried ALL configured vendors:\n`;
+          Object.keys(executionResult.vendors).forEach((vendorName: string) => {
+            const vendorData = executionResult.vendors[vendorName];
+            if (vendorData.error) {
+              apiStatusText += `- ${vendorName}: ❌ ${vendorData.configured ? 'Failed' : 'Not configured'}\n`;
+            } else {
+              apiStatusText += `- ${vendorName}: ✅ Success\n`;
+            }
+          });
+          
+          resultsText = `Multi-vendor results (combined from all vendors):\n${JSON.stringify(executionResult.vendors, null, 2)}`;
+        } else {
+          // Single-vendor query: Show API calls executed
+          apiStatusText = plan.apiCalls.map((call: any, i: number) => {
+            const stepStatus = steps[i]?.status || 'unknown';
+            const errorReason = steps[i]?.errorReason || '';
+            return `${i + 1}. ${call.method} ${call.endpoint} - ${call.purpose} [${stepStatus}${errorReason ? ': ' + errorReason : ''}]`;
+          }).join('\n');
+          
+          resultsText = `API results:\n${JSON.stringify(executionResult, null, 2)}`;
+        }
+        
         const analysisPrompt = `You are a network troubleshooting expert. The user asked: "${request.prompt}"
 
-I've executed the following API calls:
-${apiStatus}
+I've executed the following:
+${apiStatusText}
 
-${hasPartialResults && hasError ? 'Note: Some API calls failed, but I have partial results from successful calls.' : ''}
+${hasPartialResults && hasError ? 'Note: Some operations failed, but I have partial results from successful ones.' : ''}
 ${filteringContext}
 
-Here are the available API results:
-${JSON.stringify(executionResult, null, 2)}
+Here are the available results:
+${resultsText}
+
+${executionResult?.multiVendor ? `
+**MULTI-VENDOR ANALYSIS INSTRUCTIONS**:
+- Analyze data from ALL vendors
+- Compare and contrast findings across vendors (Meraki vs Ruckus)
+- Identify vendor-specific issues vs cross-vendor patterns
+- Provide unified recommendations that apply to all vendors
+- Highlight any vendor that has critical issues requiring immediate attention
+` : ''}
 
 Provide THREE responses:
 
 1. **SUMMARY** (1-2 sentences): A direct, concise answer to the user's question based on available data
 2. **DETAILED ANALYSIS** (markdown formatted): Comprehensive insights with:
-   - What the data shows
-   - Analysis and patterns
+   - What the data shows${executionResult?.multiVendor ? ' (break down by vendor)' : ''}
+   - Analysis and patterns${executionResult?.multiVendor ? ' across vendors' : ''}
    ${hasPartialResults && hasError ? '- Note any limitations due to missing data from failed API calls' : ''}
    **CRITICAL FOR HEALTH QUERIES**: If the user asked about "health", "status", or "issues", your analysis MUST include:
    - Connection issues (disconnects, failed authentications)
