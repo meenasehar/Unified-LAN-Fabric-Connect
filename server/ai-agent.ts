@@ -292,21 +292,26 @@ User: "show me the health of meraki access points" or "check meraki AP health" o
     {
       "method": "GET",
       "endpoint": "/organizations",
-      "purpose": "Get organization ID needed for health queries"
+      "purpose": "Get organization ID"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/organizations/{organizationId}/networks",
+      "purpose": "Get networks to obtain networkId"
     },
     {
       "method": "GET",
       "endpoint": "/organizations/{organizationId}/devices/statuses",
-      "purpose": "Get device status, uptime, and connectivity for all devices"
+      "purpose": "Get device health status for all devices"
     },
     {
       "method": "GET",
-      "endpoint": "/organizations/{organizationId}/wireless/devices/connection/stats",
+      "endpoint": "/networks/{networkId}/wireless/devices/connectionStats",
       "payload": {"timespan": 86400},
-      "purpose": "Get wireless connection stats including latency and success rates (last 24 hours)"
+      "purpose": "Get per-AP connection stats (success/failure rates, last 24 hours)"
     }
   ],
-  "resultProcessing": "Filter to productType='wireless' only. Analyze: 1) Device status (online/offline/alerting), 2) Connection stats (latency, success rate), 3) Any devices with status != 'online', 4) Latency spikes >100ms, 5) Connection failure patterns. Report degraded APs and specific issues."
+  "resultProcessing": "Filter to productType='wireless' only. Analyze: 1) Device status (online/offline/alerting), 2) Connection stats per AP (assoc/auth/dhcp/dns failures vs success), 3) High failure rates (>5% failures), 4) Offline or alerting APs. Report specific issues per AP with failure counts."
 }
 
 User: "check health of ruckus access points" or "ruckus AP health"
@@ -340,7 +345,12 @@ User: "are there any network issues" or "show me connection problems" or "what's
     {
       "method": "GET",
       "endpoint": "/organizations",
-      "purpose": "Get organization ID needed for device queries"
+      "purpose": "Get organization ID"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/organizations/{organizationId}/networks",
+      "purpose": "Get networks to obtain networkId"
     },
     {
       "method": "GET",
@@ -349,12 +359,12 @@ User: "are there any network issues" or "show me connection problems" or "what's
     },
     {
       "method": "GET",
-      "endpoint": "/organizations/{organizationId}/wireless/devices/connection/stats",
+      "endpoint": "/networks/{networkId}/wireless/devices/connectionStats",
       "payload": {"timespan": 86400},
-      "purpose": "Get connection statistics to identify latency/failure issues (last 24 hours)"
+      "purpose": "Get per-AP connection stats to identify failure patterns"
     }
   ],
-  "resultProcessing": "Identify ALL issues: 1) Offline devices, 2) Devices in 'alerting' state, 3) High latency connections (>100ms), 4) Low connection success rates (<95%), 5) Specific error patterns. Group by severity (critical/warning). List affected SSIDs/clients."
+  "resultProcessing": "Identify ALL issues: 1) Offline devices, 2) Devices in 'alerting' state, 3) High connection failure rates (assoc/auth/dhcp/dns failures >5%), 4) Specific error patterns per AP. Group by severity (critical/warning). List affected devices with specific failure counts."
 }
 
 User: "which clients are having problems" or "show client connection issues"

@@ -32,37 +32,37 @@ export const merakiApiDocumentation = `
 - Response fields: name, serial, mac, productType, networkId, status, lastReportedAt, lanIp, publicIp, uplink, gateway, alerts
 - Status values: online, offline, alerting, dormant
 
-### Get Wireless Connection Stats
-- Endpoint: GET /organizations/{organizationId}/wireless/devices/connection/stats
+### Get Network Wireless Connection Stats (Aggregated)
+- Endpoint: GET /networks/{networkId}/wireless/connectionStats
 - Parameters:
-  - timespan (optional): Duration in seconds (max 2592000 - 30 days, default 86400 - 1 day)
-  - t0 (optional): Start time (ISO 8601 format)
-  - t1 (optional): End time (ISO 8601 format)
-  - networkIds[] (optional): Filter by network IDs
-  - serials[] (optional): Filter by device serials
-- Returns: Wireless connection statistics including success/failure rates and latency
-- Response fields: serial, connectionStats (assoc, auth, dhcp, dns, success), latency
+  - timespan (optional): Duration in seconds (max 2592000 - 30 days)
+  - t0, t1 (optional): Time range (ISO 8601)
+  - band, ssid, vlan, apTag (optional): Filters
+- Returns: Aggregated connection statistics for entire network
+- Response fields: assoc, auth, dhcp, dns, success (connection attempt counts)
 
-### Get Wireless Latency History
-- Endpoint: GET /organizations/{organizationId}/wireless/devices/latency/history
-- Parameters:
-  - timespan (optional): Duration in seconds (max 2592000 - 30 days, default 86400 - 1 day)
-  - t0, t1 (optional): Time range
-  - networkIds[], serials[] (optional): Filters
-- Returns: Historical latency metrics per access point
-- Response fields: serial, latencyBinsByCategory (background, bestEffort, video, voice)
+### Get Network Wireless Devices Connection Stats (Per-AP)
+- Endpoint: GET /networks/{networkId}/wireless/devices/connectionStats
+- Parameters: Same as above (timespan, t0/t1, band, ssid, vlan, apTag)
+- Returns: Array of connection statistics grouped by AP/device
+- Response fields per device: serial, connectionStats (assoc, auth, dhcp, dns, success)
 
-### Get Wireless Failed Connections
-- Endpoint: GET /organizations/{organizationId}/wireless/devices/failed/connections
-- Parameters: Same as connectionStats (timespan, t0/t1, filters)
-- Returns: Detailed breakdown of connection failures
-- Response fields: serial, clientMac, ssidNumber, type, vlan, reason, timestamp
+### Get Single Device Wireless Connection Stats
+- Endpoint: GET /devices/{serial}/wireless/connectionStats
+- Parameters: Same as above (timespan, t0/t1, band, ssid, vlan, apTag)
+- Returns: Connection statistics for specific AP
+- Response fields: serial, connectionStats (assoc, auth, dhcp, dns, success)
 
-### Get Wireless Client Connection Stats
-- Endpoint: GET /organizations/{organizationId}/wireless/clients/connection/stats
-- Parameters: timespan, t0/t1, ssidNumber, vlan, apTag, band, filters
-- Returns: Per-client connection statistics
-- Response fields: mac, connectionStats (assoc, auth, dhcp, dns, success), latency
+### Get Network Wireless Clients Connection Stats (Per-Client)
+- Endpoint: GET /networks/{networkId}/wireless/clients/connectionStats
+- Parameters: Same as above (timespan, t0/t1, band, ssid, vlan, apTag)
+- Returns: Array of connection statistics grouped by client MAC
+- Response fields per client: mac, connectionStats (assoc, auth, dhcp, dns, success)
+
+### Get Device Wireless Status (Health Check)
+- Endpoint: GET /devices/{serial}/wireless/status
+- Returns: Operational status and basic health metrics for AP
+- Response fields: basicServiceSets (SSIDs broadcasted), powerSaveStats
 
 ## Network Management
 
