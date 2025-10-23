@@ -47,18 +47,25 @@ The system employs a two-phase AI workflow: API Generation → Execution → Ana
 
 ## Recent Changes
 
-### October 23, 2025 - Signal Strength & Latency Metrics Enhancement ✅
-- **Added Wireless-Specific Health Metrics**: Health queries now include signal strength (RSSI/SNR) and latency data
-  - **New Meraki API Endpoints**:
-    - `/devices/{serial}/wireless/signalQualityHistory` - Per-AP RSSI/SNR time-series
-    - `/networks/{networkId}/wireless/clients/signalQualityHistory` - Per-client signal quality  
-    - `/networks/{networkId}/wireless/devices/latencyStats` - Per-AP latency distribution (0-32ms, 32-64ms, etc.)
-    - `/networks/{networkId}/wireless/clients/latencyStats` - Per-client latency statistics
-  - **Enhanced Health Query Template**: Now makes 6 API calls (added latency + signal endpoints)
-  - **AI Analysis Enhancements**: 
-    - Signal strength: Flags RSSI < -70 dBm or SNR < 20 dB as poor coverage
-    - Latency analysis: Flags APs with >10% traffic in MS_256+ buckets
-    - Cross-metric correlation: Identifies critical issues (offline + high latency + poor signal)
+### October 23, 2025 - Health Query Optimization & Invalid Endpoint Fix ✅
+- **Fixed Invalid Signal Quality Endpoint**: Removed non-existent endpoint causing 404 errors
+  - **Issue**: `/networks/{networkId}/wireless/clients/signalQualityHistory` returns 404 (doesn't exist in Meraki API)
+  - **Solution**: Removed from health query template to prevent errors
+  - **Available Alternative**: `/devices/{serial}/wireless/signalQualityHistory` exists but requires per-device calls (too many API calls for multi-AP environments)
+  - **Decision**: Skip signal quality data in health queries; focus on available metrics
+- **Enhanced Health Query Template**: Now makes 5 API calls for comprehensive health analysis
+  - **Mandatory Endpoints**:
+    1. `GET /organizations` - Get organization ID
+    2. `GET /organizations/{organizationId}/networks` - Get network ID (MANDATORY before network-scoped calls)
+    3. `GET /organizations/{organizationId}/devices/statuses` - Device status + alert state
+    4. `GET /networks/{networkId}/wireless/devices/connectionStats` - Connection failures (auth/assoc/dhcp/dns)
+    5. `GET /networks/{networkId}/wireless/devices/latencyStats` - Latency distribution per AP
+  - **Health Metrics Provided**:
+    - ✅ Device status (online/offline/alerting)
+    - ✅ Connection failures per AP (flags >5% failure rates)
+    - ✅ Latency issues (flags >10% traffic in MS_256+ buckets = >256ms)
+    - ✅ Alert status from device statuses
+    - ✅ Cross-metric correlation (offline + high latency + connection failures)
   - **Device Filtering Fix**: Removed networkId filtering to fix 0 devices bug
     - Meraki uses child network IDs (N_xxx) vs combined IDs (L_xxx) causing mismatch
     - Now filters ONLY by `productType='wireless'` 
