@@ -44,24 +44,22 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### October 23, 2025 - Dynamic AI-Generated Next Steps & Blue UI Accent ✅
-- **Fixed Static Recommendations Issue**: "Next Steps & Recommendations" widget now displays AI-generated, context-specific suggestions
-  - **Problem**: Component showed identical hardcoded recommendations for every query (VLAN testing, security review, etc.)
-  - **Solution**: AI now generates tailored next steps based on query type and results
-  - **Examples**: 
-    - Health queries → suggest investigating specific device issues found
-    - Network creation → suggest testing connectivity and verifying config
-    - Security analysis → suggest specific security improvements based on findings
-  - Backend parses `NEXT_STEPS:` section from Claude response
-  - Frontend dynamically renders AI suggestions as bulleted list
-  - Falls back to generic tips only if AI doesn't provide specific steps
-- **Changed UI Color Scheme**: Replaced red accent with blue for AI-related elements
-  - **Problem**: Red text (primary color) suggested errors/problems in AI responses and Next Steps widget
-  - **Solution**: Added new `--ai-accent` color (blue: 200 70% 45-55%) for informative, non-error context
-  - Updated components: `AiAnalysisDisplay.tsx`, `NextStepsRecommendations.tsx`
-  - Icons, borders, and text in AI sections now use calming blue instead of alarming red
-  - Red remains for actual errors/warnings (destructive color)
-- **User Experience**: Each query now gets personalized, actionable recommendations instead of generic advice
+### October 23, 2025 - Meraki Device Filtering & UI Improvements ✅
+- **Fixed Query Results Filtering Issue**: Query results now correctly filter devices based on AI's resultProcessing instruction
+  - **Problem**: When asking for "Meraki access points health", all 18 devices (cameras, APs, switches) were shown instead of just wireless APs
+  - **Solution**: Added Meraki device filtering logic to backend that parses productType from resultProcessing and filters accordingly
+  - **Supported Filters**: wireless (APs), switch, camera, appliance
+  - Backend now detects filter criteria from AI's response and applies it before returning results to frontend
+  - Example: "show me meraki APs" → backend filters to productType='wireless' → only wireless devices displayed
+- **UI Color Improvements**: Changed all red UI elements to subtle blue for better UX
+  - AI Response card border: red → blue
+  - Brain icon in AI Response: red → blue
+  - All AI-related icons/accents now use calming blue instead of alarming red
+  - Red remains exclusively for actual errors/warnings
+- **Cleaned Up Next Steps Widget**: Removed redundant header lines
+  - Removed "Operation Completed Successfully" with checkmark
+  - Removed "AI-suggested next steps based on your query:" label
+  - Goes straight to bulleted list for cleaner, more concise display
 
 ### October 20, 2025 - Automatic VLAN Application Fix with Enhanced Retry ✅
 - **Ruckus API VLAN Quirk Resolved**: API accepts `vlan` during POST but silently ignores it

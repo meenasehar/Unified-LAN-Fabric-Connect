@@ -982,6 +982,17 @@ export async function processDeviceOnboarding(
              plan.resultProcessing.toLowerCase().includes("sae") ||
              plan.resultProcessing.toLowerCase().includes("pre-shared"));
           
+          // Detect if this is a Meraki device filtering query
+          const isMerakiDeviceFilterQuery = 
+            plan.vendor === 'Meraki' &&
+            plan.resultProcessing.toLowerCase().includes("filter") &&
+            plan.resultProcessing.toLowerCase().includes("devices") &&
+            (plan.resultProcessing.toLowerCase().includes("producttype") || 
+             plan.resultProcessing.toLowerCase().includes("wireless") ||
+             plan.resultProcessing.toLowerCase().includes("switch") ||
+             plan.resultProcessing.toLowerCase().includes("camera") ||
+             plan.resultProcessing.toLowerCase().includes("appliance"));
+          
           if (isAPNetworkQuery && allResults.length >= 2) {
             console.log("  → Detected AP wireless network filtering query");
             
@@ -1097,6 +1108,45 @@ export async function processDeviceOnboarding(
               };
             } else {
               executionResult = allNetworks;
+            }
+          } else if (isMerakiDeviceFilterQuery && allResults.length >= 1) {
+            console.log("  → Detected Meraki device filtering query");
+            
+            // Get all devices from the last result (after org query)
+            const allDevices = allResults[allResults.length - 1]?.data || allResults[allResults.length - 1] || [];
+            const totalDevices = Array.isArray(allDevices) ? allDevices.length : 0;
+            console.log(`  → Total devices before filtering: ${totalDevices}`);
+            
+            if (Array.isArray(allDevices)) {
+              // Parse the filter criteria from resultProcessing
+              const rpLower = plan.resultProcessing.toLowerCase();
+              let targetProductType = '';
+              
+              // Detect what type of device to filter for
+              if (rpLower.includes("producttype='wireless'") || rpLower.includes('wireless') || rpLower.includes('access point')) {
+                targetProductType = 'wireless';
+              } else if (rpLower.includes("producttype='switch'") || rpLower.includes('switch')) {
+                targetProductType = 'switch';
+              } else if (rpLower.includes("producttype='camera'") || rpLower.includes('camera')) {
+                targetProductType = 'camera';
+              } else if (rpLower.includes("producttype='appliance'") || rpLower.includes('appliance')) {
+                targetProductType = 'appliance';
+              }
+              
+              console.log(`  → Target product type: "${targetProductType}"`);
+              
+              // Filter devices by productType
+              const filteredDevices = allDevices.filter((device: any) => {
+                const deviceType = (device.productType || '').toLowerCase();
+                return deviceType === targetProductType;
+              });
+              
+              console.log(`  → Filtered devices (${targetProductType}): ${filteredDevices.length}`);
+              
+              // Return filtered results
+              executionResult = filteredDevices;
+            } else {
+              executionResult = allDevices;
             }
           } else {
             // Default: use the last result
