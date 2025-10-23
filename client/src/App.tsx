@@ -16,6 +16,7 @@ function Router() {
     <Switch>
       <Route path="/" component={LanFabricConnect} />
       <Route path="/lan-fabric" component={LanFabricConnect} />
+      <Route path="/lan-fabric-connect" component={LanFabricConnect} />
       <Route component={NotFound} />
     </Switch>
   );
