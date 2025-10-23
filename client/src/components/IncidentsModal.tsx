@@ -1,8 +1,21 @@
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { AlertTriangle, Clock, Wifi, Activity, Network } from "lucide-react";
+import { AlertTriangle, Clock, Wifi, Activity, Network, Bot, User } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { RemediationConfirmationModal } from "./RemediationConfirmationModal";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+
+interface RemediationAction {
+  deviceId: string;
+  deviceName: string;
+  currentConfig: string;
+  proposedConfig: string;
+  vendor: string;
+}
 
 interface Incident {
   id: string;
@@ -11,6 +24,13 @@ interface Incident {
   description: string;
   timestamp: string;
   category: string;
+  remediationType: "ai" | "human" | "none";
+  remediationAction?: {
+    type: string;
+    actions: RemediationAction[];
+    riskLevel: "low" | "medium" | "high";
+    confidenceScore: number;
+  };
 }
 
 interface IncidentsModalProps {
@@ -22,6 +42,10 @@ interface IncidentsModalProps {
 }
 
 export function IncidentsModal({ open, onClose, deviceName, deviceType, incidents }: IncidentsModalProps) {
+  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+  const [isExecuting, setIsExecuting] = useState(false);
+  const { toast } = useToast();
+
   const getSeverityVariant = (severity: string) => {
     switch (severity) {
       case "critical": return "destructive";
@@ -46,6 +70,42 @@ export function IncidentsModal({ open, onClose, deviceName, deviceType, incident
       case "performance": return <Activity className="h-3.5 w-3.5" />;
       case "configuration": return <Network className="h-3.5 w-3.5" />;
       default: return <AlertTriangle className="h-3.5 w-3.5" />;
+    }
+  };
+
+  const handleRemediationClick = (incident: Incident) => {
+    setSelectedIncident(incident);
+  };
+
+  const handleRemediationConfirm = async () => {
+    if (!selectedIncident?.remediationAction) return;
+
+    setIsExecuting(true);
+
+    try {
+      // Call remediation API
+      await apiRequest("POST", "/api/remediate", {
+        incidentId: selectedIncident.id,
+        deviceType,
+        deviceName,
+        action: selectedIncident.remediationAction
+      });
+
+      toast({
+        title: "Remediation Applied",
+        description: `Successfully applied ${selectedIncident.remediationAction.actions.length} configuration change(s)`,
+      });
+
+      setSelectedIncident(null);
+      onClose();
+    } catch (error) {
+      toast({
+        title: "Remediation Failed",
+        description: error instanceof Error ? error.message : "Failed to apply remediation",
+        variant: "destructive"
+      });
+    } finally {
+      setIsExecuting(false);
     }
   };
 
@@ -85,15 +145,43 @@ export function IncidentsModal({ open, onClose, deviceName, deviceType, incident
                         {incident.description}
                       </p>
                       
-                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1.5">
-                          {getCategoryIcon(incident.category)}
-                          <span className="capitalize">{incident.category}</span>
+                      <div className="flex items-center justify-between gap-4 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center gap-1.5">
+                            {getCategoryIcon(incident.category)}
+                            <span className="capitalize">{incident.category}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5" />
+                            <span>{incident.timestamp}</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="h-3.5 w-3.5" />
-                          <span>{incident.timestamp}</span>
-                        </div>
+                        
+                        {/* Remediation Actions */}
+                        {incident.remediationType === "ai" && incident.remediationAction && (
+                          <Button
+                            size="sm"
+                            variant="default"
+                            onClick={() => handleRemediationClick(incident)}
+                            className="h-7 text-xs gap-1.5"
+                            data-testid={`button-auto-remediate-${incident.id}`}
+                          >
+                            <Bot className="h-3.5 w-3.5" />
+                            Auto-Remediate
+                          </Button>
+                        )}
+                        {incident.remediationType === "human" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled
+                            className="h-7 text-xs gap-1.5"
+                            data-testid={`button-manual-action-${incident.id}`}
+                          >
+                            <User className="h-3.5 w-3.5" />
+                            Manual Action Required
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -111,6 +199,20 @@ export function IncidentsModal({ open, onClose, deviceName, deviceType, incident
           </div>
         </ScrollArea>
       </DialogContent>
+      
+      {/* Remediation Confirmation Modal */}
+      {selectedIncident?.remediationAction && (
+        <RemediationConfirmationModal
+          open={!!selectedIncident}
+          onClose={() => setSelectedIncident(null)}
+          onConfirm={handleRemediationConfirm}
+          incidentTitle={selectedIncident.title}
+          actions={selectedIncident.remediationAction.actions}
+          riskLevel={selectedIncident.remediationAction.riskLevel}
+          confidenceScore={selectedIncident.remediationAction.confidenceScore}
+          isExecuting={isExecuting}
+        />
+      )}
     </Dialog>
   );
 }
@@ -123,10 +225,23 @@ export function generateMockIncidents(deviceType: "wan" | "switch" | "access-poi
     {
       id: "inc-ap-1",
       severity: "critical",
-      title: "High Connection Failure Rate",
-      description: "Connection failure rate has exceeded 80% in the last 15 minutes. Clients are experiencing frequent disconnections from the 5GHz radio.",
+      title: "Weak Security Protocol (WPA2)",
+      description: "Access point is configured with WPA2-PSK which is vulnerable to known attacks. WPA3 is recommended for enhanced security.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 12 * 60 * 1000)),
-      category: "connectivity"
+      category: "configuration",
+      remediationType: "ai",
+      remediationAction: {
+        type: "update_security",
+        actions: [{
+          deviceId: deviceName.replace(/ /g, '_'),
+          deviceName,
+          currentConfig: "Security: WPA2-PSK",
+          proposedConfig: "Security: WPA3-SAE",
+          vendor: "Meraki"
+        }],
+        riskLevel: "low",
+        confidenceScore: 95
+      }
     },
     {
       id: "inc-ap-2",
@@ -134,15 +249,29 @@ export function generateMockIncidents(deviceType: "wan" | "switch" | "access-poi
       title: "Radio Interface Offline",
       description: "The 5GHz radio interface has gone offline unexpectedly. No clients can connect to this frequency band.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 25 * 60 * 1000)),
-      category: "connectivity"
+      category: "connectivity",
+      remediationType: "human",
     },
     {
       id: "inc-ap-3",
       severity: "warning",
-      title: "Elevated Latency Detected",
-      description: "Average client latency has increased to 450ms, significantly above the normal baseline of 20-30ms.",
+      title: "Suboptimal Channel Configuration",
+      description: "Access point is on channel 36 with high interference. Automated channel optimization can improve performance.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 45 * 60 * 1000)),
-      category: "performance"
+      category: "performance",
+      remediationType: "ai",
+      remediationAction: {
+        type: "optimize_channel",
+        actions: [{
+          deviceId: deviceName.replace(/ /g, '_'),
+          deviceName,
+          currentConfig: "5GHz Channel: 36 (High Interference)",
+          proposedConfig: "5GHz Channel: 149 (Clean)",
+          vendor: "Ruckus"
+        }],
+        riskLevel: "low",
+        confidenceScore: 88
+      }
     },
     {
       id: "inc-ap-4",
@@ -150,7 +279,8 @@ export function generateMockIncidents(deviceType: "wan" | "switch" | "access-poi
       title: "Channel Interference",
       description: "Detected high interference on channel 36. Performance degradation expected for clients on this channel.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 2 * 60 * 60 * 1000)),
-      category: "performance"
+      category: "performance",
+      remediationType: "human"
     },
     {
       id: "inc-ap-5",
@@ -158,7 +288,8 @@ export function generateMockIncidents(deviceType: "wan" | "switch" | "access-poi
       title: "Firmware Update Available",
       description: "A new firmware version (v28.6.1) is available for this access point with security improvements.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 3 * 60 * 60 * 1000)),
-      category: "configuration"
+      category: "configuration",
+      remediationType: "none"
     }
   ];
   
@@ -169,15 +300,29 @@ export function generateMockIncidents(deviceType: "wan" | "switch" | "access-poi
       title: "Port 24 Link Down",
       description: "Uplink port 24 (10GbE) has gone down. This port connects to the distribution switch and affects connectivity for all downstream devices.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 8 * 60 * 1000)),
-      category: "connectivity"
+      category: "connectivity",
+      remediationType: "human"
     },
     {
       id: "inc-sw-2",
       severity: "warning",
-      title: "High CPU Utilization",
-      description: "CPU utilization has exceeded 85% for the last 30 minutes. This may impact forwarding performance.",
+      title: "Spanning Tree Misconfiguration",
+      description: "STP topology has suboptimal root bridge placement causing inefficient traffic paths.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 35 * 60 * 1000)),
-      category: "performance"
+      category: "configuration",
+      remediationType: "ai",
+      remediationAction: {
+        type: "optimize_stp",
+        actions: [{
+          deviceId: deviceName.replace(/ /g, '_'),
+          deviceName,
+          currentConfig: "STP Priority: 32768 (Default)",
+          proposedConfig: "STP Priority: 4096 (Root Bridge)",
+          vendor: "HP"
+        }],
+        riskLevel: "medium",
+        confidenceScore: 82
+      }
     },
     {
       id: "inc-sw-3",
@@ -185,7 +330,8 @@ export function generateMockIncidents(deviceType: "wan" | "switch" | "access-poi
       title: "Power Supply Redundancy Lost",
       description: "Secondary power supply is not responding. Switch is operating on single power supply only.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 90 * 60 * 1000)),
-      category: "configuration"
+      category: "configuration",
+      remediationType: "human"
     },
     {
       id: "inc-sw-4",
@@ -193,7 +339,8 @@ export function generateMockIncidents(deviceType: "wan" | "switch" | "access-poi
       title: "VLAN Configuration Change",
       description: "VLAN 100 was added to trunk ports 1-12. Configuration backup created automatically.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 4 * 60 * 60 * 1000)),
-      category: "configuration"
+      category: "configuration",
+      remediationType: "none"
     }
   ];
   
@@ -204,15 +351,29 @@ export function generateMockIncidents(deviceType: "wan" | "switch" | "access-poi
       title: "Primary Link Failure",
       description: "Primary WAN link to MPLS network has failed. Traffic is being routed through secondary broadband connection.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 20 * 60 * 1000)),
-      category: "connectivity"
+      category: "connectivity",
+      remediationType: "human"
     },
     {
       id: "inc-wan-2",
       severity: "warning",
-      title: "Tunnel Flapping",
-      description: "IPSec tunnel to headquarters is experiencing intermittent disconnections (5 flaps in last hour).",
+      title: "Suboptimal QoS Policy",
+      description: "Quality of Service policy not optimized for current traffic patterns. Voice quality may be affected.",
       timestamp: formatTimeAgo(new Date(now.getTime() - 55 * 60 * 1000)),
-      category: "connectivity"
+      category: "configuration",
+      remediationType: "ai",
+      remediationAction: {
+        type: "optimize_qos",
+        actions: [{
+          deviceId: deviceName.replace(/ /g, '_'),
+          deviceName,
+          currentConfig: "QoS: Best Effort (Default)",
+          proposedConfig: "QoS: Voice Priority + Application-Aware",
+          vendor: "Prisma SD-WAN"
+        }],
+        riskLevel: "low",
+        confidenceScore: 91
+      }
     }
   ];
   

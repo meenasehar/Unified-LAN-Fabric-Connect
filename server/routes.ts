@@ -84,6 +84,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Remediation endpoint
+  app.post("/api/remediate", async (req, res) => {
+    try {
+      const { incidentId, deviceType, deviceName, action } = req.body;
+      
+      if (!action || !action.type || !action.actions) {
+        return res.status(400).json({ error: "Invalid remediation action" });
+      }
+
+      console.log(`Applying remediation for ${deviceName} (${deviceType}):`, action.type);
+      
+      // Simulate API calls to vendor systems
+      const results = [];
+      for (const deviceAction of action.actions) {
+        console.log(`  - ${deviceAction.deviceName}: ${deviceAction.currentConfig} → ${deviceAction.proposedConfig}`);
+        
+        // In a real implementation, this would call the vendor API
+        // For now, simulate success after a brief delay
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        results.push({
+          deviceId: deviceAction.deviceId,
+          success: true,
+          appliedConfig: deviceAction.proposedConfig
+        });
+      }
+
+      res.json({
+        success: true,
+        incidentId,
+        results,
+        message: `Successfully applied ${results.length} configuration change(s)`
+      });
+    } catch (error) {
+      console.error("Remediation error:", error);
+      res.status(500).json({ 
+        error: "Failed to apply remediation",
+        details: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
