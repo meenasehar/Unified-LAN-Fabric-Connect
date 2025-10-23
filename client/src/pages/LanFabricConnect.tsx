@@ -68,7 +68,7 @@ interface BranchSite {
 const branchSites: BranchSite[] = [
   { id: "1", name: "Santa Clara", switches: 5, accessPoints: 12, status: "healthy", incidents: 0 },
   { id: "2", name: "New York", switches: 8, accessPoints: 18, status: "healthy", incidents: 0 },
-  { id: "3", name: "Austin", switches: 4, accessPoints: 10, status: "degraded", incidents: 2 },
+  { id: "3", name: "Austin", switches: 4, accessPoints: 10, status: "critical", incidents: 2 },
   { id: "4", name: "Seattle", switches: 6, accessPoints: 14, status: "healthy", incidents: 0 },
   { id: "5", name: "London", switches: 7, accessPoints: 15, status: "healthy", incidents: 0 },
   { id: "6", name: "Tokyo", switches: 9, accessPoints: 20, status: "critical", incidents: 5 },

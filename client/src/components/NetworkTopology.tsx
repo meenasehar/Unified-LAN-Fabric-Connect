@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, CheckCircle, Wifi, Network, Globe } from "lucide-react";
+import { Wifi, Network, Globe } from "lucide-react";
 import { DeviceDetailsSidebar } from "./DeviceDetailsSidebar";
 
 interface ClientCategory {
@@ -228,15 +228,11 @@ export function NetworkTopology({
 
   const getStatusBg = (deviceStatus: string) => {
     switch (deviceStatus) {
-      case "healthy": return "bg-chart-1/10 border-chart-1/30";
-      case "degraded": return "bg-chart-3/10 border-chart-3/30";
-      case "critical": return "bg-destructive/10 border-destructive/30";
+      case "healthy": return "bg-chart-1/10 border-chart-1";
+      case "degraded": return "bg-chart-3/10 border-chart-3";
+      case "critical": return "bg-destructive/10 border-destructive";
       default: return "bg-muted";
     }
-  };
-
-  const getStatusIcon = (deviceStatus: string) => {
-    return deviceStatus === "healthy" ? CheckCircle : AlertCircle;
   };
 
   const handleDeviceClick = (device: DeviceDetails) => {
@@ -292,17 +288,7 @@ export function NetworkTopology({
                   data-testid="topology-device-wan"
                   data-device-id="wan"
                 >
-                  <div className="relative">
-                    <Globe className={`h-8 w-8 ${getStatusColor(wanStatus)}`} />
-                    {(() => {
-                      const StatusIcon = getStatusIcon(wanStatus);
-                      return (
-                        <StatusIcon
-                          className={`absolute -top-1 -right-1 h-3 w-3 ${getStatusColor(wanStatus)}`}
-                        />
-                      );
-                    })()}
-                  </div>
+                  <Globe className={`h-8 w-8 ${getStatusColor(wanStatus)}`} />
                 </button>
               </div>
 
@@ -329,17 +315,7 @@ export function NetworkTopology({
                       data-testid={`topology-device-${sw.id}`}
                       data-device-id={sw.id}
                     >
-                      <div className="relative">
-                        <Network className={`h-6 w-6 ${getStatusColor(sw.status)}`} />
-                        {(() => {
-                          const StatusIcon = getStatusIcon(sw.status);
-                          return (
-                            <StatusIcon
-                              className={`absolute -top-1 -right-1 h-2.5 w-2.5 ${getStatusColor(sw.status)}`}
-                            />
-                          );
-                        })()}
-                      </div>
+                      <Network className={`h-6 w-6 ${getStatusColor(sw.status)}`} />
                     </button>
 
                     {/* Spacer for visual separation */}
@@ -349,37 +325,29 @@ export function NetworkTopology({
 
                     {/* Access Points under this switch */}
                     <div className="flex flex-wrap gap-2 justify-center max-w-xs">
-                      {sw.accessPoints.map((ap) => {
-                        const StatusIcon = getStatusIcon(ap.status);
-                        return (
-                          <button
-                            key={ap.id}
-                            onClick={() => handleDeviceClick({
-                              id: ap.id,
-                              name: ap.name,
-                              type: "access-point",
-                              status: ap.status,
-                              uptime: ap.uptime,
-                              clients: ap.clients,
-                              totalClients: ap.totalClients,
-                              incidents: ap.incidents,
-                              radioHealth: ap.radioHealth,
-                              connectionFailures: ap.connectionFailures,
-                              avgLatency: ap.avgLatency,
-                            })}
-                            className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
-                            data-testid={`topology-device-${ap.id}`}
-                            data-device-id={ap.id}
-                          >
-                            <div className="relative">
-                              <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
-                              <StatusIcon
-                                className={`absolute -top-1 -right-1 h-2.5 w-2.5 ${getStatusColor(ap.status)}`}
-                              />
-                            </div>
-                          </button>
-                        );
-                      })}
+                      {sw.accessPoints.map((ap) => (
+                        <button
+                          key={ap.id}
+                          onClick={() => handleDeviceClick({
+                            id: ap.id,
+                            name: ap.name,
+                            type: "access-point",
+                            status: ap.status,
+                            uptime: ap.uptime,
+                            clients: ap.clients,
+                            totalClients: ap.totalClients,
+                            incidents: ap.incidents,
+                            radioHealth: ap.radioHealth,
+                            connectionFailures: ap.connectionFailures,
+                            avgLatency: ap.avgLatency,
+                          })}
+                          className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                          data-testid={`topology-device-${ap.id}`}
+                          data-device-id={ap.id}
+                        >
+                          <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
+                        </button>
+                      ))}
                     </div>
                   </div>
                 ))}
