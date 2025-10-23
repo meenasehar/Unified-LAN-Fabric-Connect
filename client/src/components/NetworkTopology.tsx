@@ -120,8 +120,8 @@ export function NetworkTopology({
   const apsPerSwitch = Math.floor(apCount / switchCount);
   const remainder = apCount % switchCount;
 
-  // Assign vendors to APs (alternate between Meraki and Ruckus)
-  const getApVendor = (index: number) => index % 2 === 0 ? "Meraki" : "Ruckus";
+  // Assign vendors to APs based on their parent switch
+  const getApVendor = (switchIndex: number) => switchIndex % 2 === 0 ? "Ruckus" : "Meraki";
   
   const switches: Switch[] = useMemo(() => Array.from({ length: switchCount }, (_, switchIndex) => {
     const apCountForSwitch = apsPerSwitch + (switchIndex < remainder ? 1 : 0);
@@ -310,7 +310,7 @@ export function NetworkTopology({
 
               {/* Switches - Middle Column (Vertical Stack) */}
               <div className="flex flex-col gap-8 flex-1">
-                {switches.map((sw) => (
+                {switches.map((sw, switchIndex) => (
                   <div key={sw.id} className="flex items-center gap-8">
                     {/* Switch */}
                     <div className="flex flex-col items-center gap-1.5">
@@ -336,7 +336,7 @@ export function NetworkTopology({
                     {/* Access Points - Right of each switch */}
                     <div className="flex flex-wrap gap-2 flex-1">
                       {sw.accessPoints.map((ap) => {
-                        const vendor = getApVendor(parseInt(ap.id.replace('ap', '')) - 1);
+                        const vendor = getApVendor(switchIndex);
                         return (
                           <div key={ap.id} className="flex flex-col items-center gap-1">
                             <button
