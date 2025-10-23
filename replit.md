@@ -119,22 +119,24 @@ The system employs a two-phase AI workflow: API Generation → Execution → Ana
   - Shows branch-specific device counts (switches + access points)
   - Displays incident count badge when branch has incidents
   - Subtitle updates to show branch name or "Enterprise-wide"
-- **Network Topology Visualization**: Clean columnar hierarchical topology view for branch sites
-  - **Columnar Grid Layout**: Uses CSS grid/flex instead of absolute positioning to prevent overlaps
-  - **Hierarchical Structure**: WAN edge at top → Switches in grid (up to 3 columns) → APs vertically under parent switch
-  - **Client Device Categorization**: Each AP shows connected clients grouped by device type
-    - **Categories**: Laptops, Printers, IP Cameras, Phones, IoT Devices
-    - **Visual Indicators**: Icons and counts for each category
-    - **Deterministic Metrics**: Client distribution based on AP status (healthy: 24 clients, degraded: 8, critical: 0)
-  - **Status-Based Rendering**: Device status affects both node colors and connection line styling
-  - **Deterministic Metrics**: All device metrics (clients, uptime) are deterministic based on branch status
-  - **Full Device Rendering**: Renders ALL switches and access points from branch data (no arbitrary caps)
+- **Network Topology Visualization**: Compact icon-only hierarchical topology view with collapsible device details sidebar
+  - **Compact Icon-Only View**: Minimalist design showing only device icons to reduce visual clutter
+    - **Device Icons**: Globe (WAN), Network (switches), Wifi (access points)
+    - **Status Indicators**: Small CheckCircle/AlertCircle badges on icons
+    - **Hierarchical Layout**: WAN at top → Switches in grid (up to 3 columns) → APs wrapped flexibly under each switch
+    - **Interactive Buttons**: All devices are clickable with hover/active states
+  - **Device Details Sidebar**: Contextual information panel that opens when device is clicked
+    - **Fixed Right Sidebar**: 396px wide, slides in from right with backdrop overlay
+    - **All Devices Show**: Status badge, Uptime percentage, Open Incidents count
+    - **Access Points Additionally Show**: Radio Health (progress bar), Connection Failures rate, Average Latency, Connected Clients
+    - **Client Device Categorization**: Breakdown by device type (Laptops, Printers, IP Cameras, Phones, IoT Devices)
+    - **Multiple Close Methods**: Close button (X), clicking overlay/background, pressing Escape key
+  - **Scalability**: Layout prevents overlaps even with 20+ devices, flex-wrap ensures clean presentation
+  - **Deterministic Metrics**: All metrics (clients, uptime, radio health) calculated based on device status
   - **Smart Status Distribution**:
-    - Healthy branches: All devices show healthy status
-    - Degraded branches: WAN and first switch show degraded, others healthy
-    - Critical branches: WAN degraded, first switch degraded, subset of APs critical
-  - **Visual Elements**: Device icons (Globe/Network/Wifi), status badges (CheckCircle/AlertCircle), metrics display
-  - **Interactive Design**: Cards have hover effects, status legend at bottom
+    - Healthy branches: All devices show healthy status (green)
+    - Degraded branches: WAN and first switch degraded (amber), others healthy
+    - Critical branches: WAN critical (red), first switch degraded, subset of APs critical
 - **Conditional View Switching**: Tab label changes from "Network Map" to "Network Topology" when branch selected
 - **Filtered Degraded Devices**: Table shows only devices from selected branch based on location prefix matching
 - **Implementation Details**:
