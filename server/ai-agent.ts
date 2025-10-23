@@ -798,26 +798,28 @@ export async function processDeviceOnboarding(
             // Common patterns to replace
             const pathParamPatterns = [
               { pattern: '{organizationId}', extractFrom: (result: any) => {
-                // For Meraki: first result is usually organizations array
+                // ONLY match organizations (NO organizationId field, has url/api fields)
                 if (Array.isArray(result)) {
-                  return result[0]?.id;
+                  const org = result.find((item: any) => item.url && !item.organizationId);
+                  if (org) return org.id;
                 }
-                return result?.id;
-              }},
-              { pattern: '{networkId}', extractFrom: (result: any) => {
-                // Look for networks specifically (they have organizationId field)
-                if (Array.isArray(result)) {
-                  // Find an element that looks like a network (has organizationId or productTypes)
-                  const network = result.find((item: any) => item.organizationId || item.productTypes);
-                  if (network) return network.id;
-                  // Fallback to first item
-                  return result[0]?.id;
-                }
-                // Single result - check if it's a network
-                if (result?.organizationId || result?.productTypes) {
+                // Single organization
+                if (result?.url && !result?.organizationId) {
                   return result.id;
                 }
-                return result?.id;
+                return null;  // Don't fall back to just any id
+              }},
+              { pattern: '{networkId}', extractFrom: (result: any) => {
+                // ONLY match networks (HAS organizationId field)
+                if (Array.isArray(result)) {
+                  const network = result.find((item: any) => item.organizationId);
+                  if (network) return network.id;
+                }
+                // Single network
+                if (result?.organizationId) {
+                  return result.id;
+                }
+                return null;  // Don't fall back to just any id
               }},
               { pattern: '{id}', extractFrom: (result: any) => {
                 if (Array.isArray(result)) {
