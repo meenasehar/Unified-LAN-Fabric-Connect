@@ -97,17 +97,19 @@ export function NetworkTopology({
   };
 
   const generateClientCategories = (apStatus: "healthy" | "degraded" | "critical"): ClientCategory[] => {
+    // Even critical APs may have some connected clients (reduced capacity/performance)
     if (apStatus === "critical") {
+      // Critical APs: 21 total clients with specific distribution
       return [
-        { type: "laptop", count: 0 },
-        { type: "printer", count: 0 },
-        { type: "camera", count: 0 },
-        { type: "phone", count: 0 },
-        { type: "iot", count: 0 },
+        { type: "laptop", count: 8 },
+        { type: "phone", count: 7 },
+        { type: "printer", count: 3 },
+        { type: "camera", count: 2 },
+        { type: "iot", count: 1 },
       ];
     }
     
-    const baseClients = apStatus === "degraded" ? 8 : 24;
+    const baseClients = apStatus === "degraded" ? 14 : 24;
     return [
       { type: "laptop", count: Math.floor(baseClients * 0.35) },
       { type: "phone", count: Math.floor(baseClients * 0.30) },
