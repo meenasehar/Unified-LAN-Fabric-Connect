@@ -76,6 +76,10 @@
   --chart-4: 280 70% 50%;
   --chart-5: 10 85% 45%;
 
+  /* AI-specific colors (blue for informative, non-error context) */
+  --ai-accent: 200 70% 45%;
+  --ai-accent-foreground: 200 70% 98%;
+
   --font-sans: Inter, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: JetBrains Mono, monospace;
@@ -193,6 +197,10 @@
   --chart-3: 45 95% 60%;
   --chart-4: 280 70% 65%;
   --chart-5: 10 85% 55%;
+
+  /* AI-specific colors (blue for informative, non-error context) */
+  --ai-accent: 200 70% 55%;
+  --ai-accent-foreground: 200 70% 98%;
 
   --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.20);
   --shadow-xs: 0px 1px 3px 0px hsl(0 0% 0% / 0.30);

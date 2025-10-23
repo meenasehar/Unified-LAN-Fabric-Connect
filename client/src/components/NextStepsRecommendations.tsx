@@ -18,7 +18,7 @@ export function NextStepsRecommendations({ steps, summary }: NextStepsRecommenda
     <Card data-testid="next-steps-recommendations">
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
-          <Lightbulb className="h-5 w-5 text-primary" />
+          <Lightbulb className="h-5 w-5 text-ai-accent" />
           <CardTitle className="text-base">Next Steps & Recommendations</CardTitle>
         </div>
       </CardHeader>
@@ -39,7 +39,7 @@ export function NextStepsRecommendations({ steps, summary }: NextStepsRecommenda
 
         {!hasErrors && completedSteps.length > 0 && (
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-primary">
+            <div className="flex items-center gap-2 text-sm font-medium text-ai-accent">
               <CheckCircle2 className="h-4 w-4" />
               <span>Operation Completed Successfully</span>
             </div>
@@ -51,19 +51,19 @@ export function NextStepsRecommendations({ steps, summary }: NextStepsRecommenda
 
               <ul className="space-y-2">
                 <li className="flex items-start gap-2 text-sm">
-                  <ArrowRight className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
                   <span>Verify the changes are reflected in your network dashboard</span>
                 </li>
                 <li className="flex items-start gap-2 text-sm">
-                  <ArrowRight className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
                   <span>Test connectivity from client devices to ensure proper VLAN assignment</span>
                 </li>
                 <li className="flex items-start gap-2 text-sm">
-                  <ArrowRight className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
                   <span>Review security settings to ensure they align with your organization's policies</span>
                 </li>
                 <li className="flex items-start gap-2 text-sm">
-                  <ArrowRight className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                  <ArrowRight className="h-4 w-4 text-ai-accent mt-0.5 flex-shrink-0" />
                   <span>Document the configuration changes for your network inventory</span>
                 </li>
               </ul>

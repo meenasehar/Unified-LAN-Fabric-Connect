@@ -18,10 +18,10 @@ export function AiAnalysisDisplay({ analysis, steps }: AiAnalysisDisplayProps) {
       )}
       
       {analysis && (
-        <Card className="border-primary/20" data-testid="ai-analysis-display">
+        <Card className="border-ai-accent/20" data-testid="ai-analysis-display">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
-              <Brain className="h-5 w-5 text-primary" />
+              <Brain className="h-5 w-5 text-ai-accent" />
               <CardTitle className="text-base">AI Analysis & Insights</CardTitle>
             </div>
           </CardHeader>
@@ -32,7 +32,7 @@ export function AiAnalysisDisplay({ analysis, steps }: AiAnalysisDisplayProps) {
             >
               <ReactMarkdown
                 components={{
-                  h1: ({ children }) => <h1 className="text-lg font-semibold mb-2 flex items-center gap-2"><Lightbulb className="h-4 w-4 text-primary" />{children}</h1>,
+                  h1: ({ children }) => <h1 className="text-lg font-semibold mb-2 flex items-center gap-2"><Lightbulb className="h-4 w-4 text-ai-accent" />{children}</h1>,
                   h2: ({ children }) => <h2 className="text-base font-semibold mb-2 mt-4">{children}</h2>,
                   h3: ({ children }) => <h3 className="text-sm font-semibold mb-1 mt-3">{children}</h3>,
                   p: ({ children }) => <p className="mb-3 text-sm leading-relaxed">{children}</p>,
