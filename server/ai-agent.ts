@@ -301,7 +301,7 @@ User: "show me the health of meraki access points" or "check meraki AP health" o
     },
     {
       "method": "GET",
-      "endpoint": "/organizations/{organizationId}/wireless/devices/connectionStats",
+      "endpoint": "/organizations/{organizationId}/wireless/devices/connection/stats",
       "payload": {"timespan": 86400},
       "purpose": "Get wireless connection stats including latency and success rates (last 24 hours)"
     }
@@ -349,7 +349,7 @@ User: "are there any network issues" or "show me connection problems" or "what's
     },
     {
       "method": "GET",
-      "endpoint": "/organizations/{organizationId}/wireless/devices/connectionStats",
+      "endpoint": "/organizations/{organizationId}/wireless/devices/connection/stats",
       "payload": {"timespan": 86400},
       "purpose": "Get connection statistics to identify latency/failure issues (last 24 hours)"
     }

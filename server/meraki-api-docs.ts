@@ -33,7 +33,7 @@ export const merakiApiDocumentation = `
 - Status values: online, offline, alerting, dormant
 
 ### Get Wireless Connection Stats
-- Endpoint: GET /organizations/{organizationId}/wireless/devices/connectionStats
+- Endpoint: GET /organizations/{organizationId}/wireless/devices/connection/stats
 - Parameters:
   - timespan (optional): Duration in seconds (max 2592000 - 30 days, default 86400 - 1 day)
   - t0 (optional): Start time (ISO 8601 format)
@@ -44,7 +44,7 @@ export const merakiApiDocumentation = `
 - Response fields: serial, connectionStats (assoc, auth, dhcp, dns, success), latency
 
 ### Get Wireless Latency History
-- Endpoint: GET /organizations/{organizationId}/wireless/devices/latencyHistory
+- Endpoint: GET /organizations/{organizationId}/wireless/devices/latency/history
 - Parameters:
   - timespan (optional): Duration in seconds (max 2592000 - 30 days, default 86400 - 1 day)
   - t0, t1 (optional): Time range
@@ -53,13 +53,13 @@ export const merakiApiDocumentation = `
 - Response fields: serial, latencyBinsByCategory (background, bestEffort, video, voice)
 
 ### Get Wireless Failed Connections
-- Endpoint: GET /organizations/{organizationId}/wireless/devices/failedConnections
+- Endpoint: GET /organizations/{organizationId}/wireless/devices/failed/connections
 - Parameters: Same as connectionStats (timespan, t0/t1, filters)
 - Returns: Detailed breakdown of connection failures
 - Response fields: serial, clientMac, ssidNumber, type, vlan, reason, timestamp
 
 ### Get Wireless Client Connection Stats
-- Endpoint: GET /organizations/{organizationId}/wireless/clients/connectionStats
+- Endpoint: GET /organizations/{organizationId}/wireless/clients/connection/stats
 - Parameters: timespan, t0/t1, ssidNumber, vlan, apTag, band, filters
 - Returns: Per-client connection statistics
 - Response fields: mac, connectionStats (assoc, auth, dhcp, dns, success), latency
