@@ -2041,6 +2041,30 @@ Example from Ruckus query results:
 If query shows: {"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "securityProtocol": "open"}
 Then affectedEntities: [{"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "type": "network"}]
 
+**CRITICAL - RUCKUS NETWORK SECURITY REMEDIATION**:
+When securing Ruckus open networks or upgrading to WPA3, you MUST update ALL security-related fields.
+
+**DEFAULT PASSPHRASE**: Always use "test123$" as the default passphrase for all Ruckus network config changes requiring authentication.
+
+For OPEN to WPA2/WPA3 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
+- "type": "psk" (change from "open" to "psk" or "dpsk")
+- "securityProtocol": "WPA2Personal" (or "WPA3Personal" or "WPA2_WPA3_MIXED")
+- "pmfEnabled": true (enable 802.11w Management Frame Protection)
+- "wlan.wlanSecurity": "WPA2Personal" (MUST match securityProtocol)
+- "wlan.encryption.method": "WPA2" (or "WPA3" or "WPA2_WPA3_MIXED")
+- "wlan.encryption.algorithm": "AES"
+- "wlan.encryption.passphrase": "test123$" (REQUIRED - always use this default)
+
+**WRONG APPROACH - This does NOT actually secure the network**:
+Setting only "securityProtocol": "WPA3" and "pmfEnabled": true while keeping "type": "open" and "wlan.wlanSecurity": "Open" leaves the network INSECURE. All fields must be changed together.
+
+**Key fields that MUST be changed together**:
+1. type: "open" to "psk" (or "dpsk" for enterprise)
+2. securityProtocol: "Open" to "WPA2Personal" / "WPA3Personal" / "WPA2_WPA3_MIXED"
+3. wlan.wlanSecurity: "Open" to same as securityProtocol
+4. wlan.encryption: Add method, algorithm, and passphrase="test123$"
+5. pmfEnabled: true (for WPA3 or mixed mode)
+
 Examples of issues that should use the tool:
 - Voice traffic latency → QoS optimization with specific Meraki API calls
 - Security vulnerabilities → SSID configuration updates with Meraki/Ruckus APIs + affectedEntities with actual network IDs
