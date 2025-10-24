@@ -395,20 +395,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`   Original endpoint: ${apiCall.endpoint}`);
             console.log(`   After substitution: ${endpoint}`);
             
-            let payload = apiCall.payload || {};
+            let payload: any = apiCall.payload || {};
             
             // For Ruckus PUT operations, fetch current config and merge
             if (vendor === "Ruckus" && apiCall.method === "PUT" && endpoint.includes("/wifiNetworks/")) {
               console.log(`   🔄 Fetching current config for network ${entity.name}...`);
               try {
-                const currentConfig = await apiClient.executeDynamicAPI({
+                const currentConfig: any = await apiClient.executeDynamicAPI({
                   method: "GET",
                   endpoint: endpoint,
                   payload: {}
                 });
                 
-                // Merge current config with changes
-                payload = { ...currentConfig, ...payload };
+                // Deep merge: handle dot-notation keys (e.g., "wlan.encryption.passphrase")
+                const merged: any = { ...currentConfig };
+                
+                for (const [key, value] of Object.entries(payload)) {
+                  if (key.includes('.')) {
+                    // Dot-notation key: split and set nested value
+                    const parts: string[] = key.split('.');
+                    let current: any = merged;
+                    
+                    for (let i = 0; i < parts.length - 1; i++) {
+                      const part = parts[i];
+                      if (!current[part] || typeof current[part] !== 'object') {
+                        current[part] = {};
+                      }
+                      current = current[part];
+                    }
+                    
+                    current[parts[parts.length - 1]] = value;
+                  } else {
+                    // Regular key: direct assignment (handles nested objects)
+                    if (value && typeof value === 'object' && !Array.isArray(value)) {
+                      merged[key] = { ...(merged[key] || {}), ...value };
+                    } else {
+                      merged[key] = value;
+                    }
+                  }
+                }
+                
+                payload = merged;
                 console.log(`   ✅ Merged current config with changes`);
               } catch (fetchError) {
                 console.error(`   ⚠️ Could not fetch current config, using payload as-is:`, fetchError);
