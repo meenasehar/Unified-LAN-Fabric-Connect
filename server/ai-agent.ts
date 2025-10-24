@@ -2055,6 +2055,7 @@ For OPEN to DPSK+WPA2 conversion, the PUT /wifiNetworks/{id} payload MUST includ
 - "securityProtocol": "WPA2Personal"
 - "pmfEnabled": true (enable 802.11w Management Frame Protection)
 - "wlan.ssid": Copy the ACTUAL network SSID/name from the query result (e.g., if network name is "Guest-WiFi", set "wlan.ssid": "Guest-WiFi")
+- "wlan.macAddressAuthentication": false (REQUIRED - MUST disable MAC auth for DPSK to work)
 - "wlan.dpskService.enabled": true (REQUIRED for DPSK networks)
 - "wlan.dpskService.passphraseFormat": "MOST_SECURED" (options: "MOST_SECURED", "KEYBOARD_FRIENDLY", "NUMBERS_ONLY")
 - "wlan.dpskService.passphraseLength": 18 (8-63 characters, default 18)
@@ -2066,9 +2067,13 @@ For OPEN to DPSK+WPA2 conversion, the PUT /wifiNetworks/{id} payload MUST includ
 NEVER use "{name}" or any placeholder in the SSID field. You MUST copy the exact network name from the query results.
 Example: If query shows network name "Allowed_MAC_Devices", then set "wlan.ssid": "Allowed_MAC_Devices"
 
-**CRITICAL - REMOVE wlanSecurity FOR DPSK**:
-DPSK networks do NOT use the "wlan.wlanSecurity" field. You MUST explicitly DELETE this field by setting it to null.
-Include: "wlan.wlanSecurity": null in the payload to remove the old value.
+**CRITICAL - REMOVE wlanSecurity AND DISABLE MAC AUTH FOR DPSK**:
+DPSK networks do NOT use the "wlan.wlanSecurity" field and are INCOMPATIBLE with MAC address authentication.
+You MUST:
+1. DELETE wlanSecurity by setting: "wlan.wlanSecurity": null
+2. DISABLE MAC authentication by setting: "wlan.macAddressAuthentication": false
+
+MAC authentication and DPSK cannot be used together. Ruckus API will silently fail to apply DPSK if MAC auth is still enabled.
 
 **WRONG APPROACH - This does NOT actually secure the network**:
 Setting only "type": "dpsk" without configuring dpskService leaves the network improperly configured. All fields must be changed together.
@@ -2080,6 +2085,7 @@ Setting only "type": "dpsk" without configuring dpskService leaves the network i
   "pmfEnabled": true,
   "wlan.ssid": "Guest-Network",
   "wlan.wlanSecurity": null,
+  "wlan.macAddressAuthentication": false,
   "wlan.dpskService.enabled": true,
   "wlan.dpskService.passphraseFormat": "MOST_SECURED",
   "wlan.dpskService.passphraseLength": 18,
