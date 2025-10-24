@@ -2032,11 +2032,6 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
           ? analysisResponse.content[0].text 
           : "";
         
-        // Log the full response to debug
-        console.log("🤖 Full Claude Response:");
-        console.log(fullResponse);
-        console.log("=" + "=".repeat(80));
-        
         // Parse summary, detailed analysis, and next steps from response
         const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:|NEXT_STEPS:)[^\n]+)*)/i);
         const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*?)(?=NEXT_STEPS:|$)/i);
@@ -2045,12 +2040,6 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
         aiSummary = summaryMatch ? summaryMatch[1].trim() : "";
         aiAnalysis = analysisMatch ? analysisMatch[1].trim() : fullResponse;
         aiNextSteps = nextStepsMatch ? nextStepsMatch[1].trim() : "";
-        
-        console.log("📊 Parsed AI Response:");
-        console.log("  - Summary:", aiSummary.substring(0, 100));
-        console.log("  - Analysis length:", aiAnalysis.length);
-        console.log("  - Next Steps length:", aiNextSteps.length);
-        console.log("  - Next Steps preview:", aiNextSteps.substring(0, 300));
         
         console.log("✅ Claude analysis complete");
         
