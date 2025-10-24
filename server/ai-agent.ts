@@ -2020,7 +2020,6 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
         const analysisResponse = await anthropic.messages.create({
           model: "claude-3-5-sonnet-20241022",
           max_tokens: 4000,
-          system: "You are a network analysis AI. Always format your response EXACTLY as requested: SUMMARY (plain text), ANALYSIS (markdown), and NEXT_STEPS (markdown bullet list). Never use JSON format for NEXT_STEPS.",
           messages: [
             {
               role: "user",
@@ -2032,6 +2031,11 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
         const fullResponse = analysisResponse.content[0].type === 'text' 
           ? analysisResponse.content[0].text 
           : "";
+        
+        // Log the full response to debug
+        console.log("🤖 Full Claude Response:");
+        console.log(fullResponse);
+        console.log("=" + "=".repeat(80));
         
         // Parse summary, detailed analysis, and next steps from response
         const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:|NEXT_STEPS:)[^\n]+)*)/i);
@@ -2045,7 +2049,8 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
         console.log("📊 Parsed AI Response:");
         console.log("  - Summary:", aiSummary.substring(0, 100));
         console.log("  - Analysis length:", aiAnalysis.length);
-        console.log("  - Next Steps:", aiNextSteps.substring(0, 200));
+        console.log("  - Next Steps length:", aiNextSteps.length);
+        console.log("  - Next Steps preview:", aiNextSteps.substring(0, 300));
         
         console.log("✅ Claude analysis complete");
         

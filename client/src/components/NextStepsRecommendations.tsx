@@ -14,9 +14,12 @@ export function NextStepsRecommendations({ steps, summary, nextSteps }: NextStep
   const hasErrors = steps.some(step => step.status === "error");
 
   // Parse AI-generated next steps (markdown list format)
+  console.log("🔍 NextStepsRecommendations - raw nextSteps:", nextSteps);
+  console.log("🔍 NextStepsRecommendations - nextSteps length:", nextSteps?.length || 0);
   const aiStepsList = nextSteps 
     ? nextSteps.split('\n').filter(line => line.trim().startsWith('-')).map(line => line.trim().substring(1).trim())
     : [];
+  console.log("🔍 NextStepsRecommendations - parsed aiStepsList:", aiStepsList);
 
   return (
     <Card data-testid="next-steps-recommendations">
