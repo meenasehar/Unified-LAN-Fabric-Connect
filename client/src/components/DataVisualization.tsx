@@ -25,12 +25,14 @@ function detectApplicationUsage(data: any): boolean {
   );
 }
 
-// Detect if data contains client traffic information
+// Detect if data contains client traffic information (clients with applicationUsage)
 function detectClientTraffic(data: any): boolean {
   if (!Array.isArray(data)) return false;
+  // Check if data has clients with applicationUsage that we can aggregate
   return data.some((item: any) => 
     (item.clientMac || item.mac) && 
-    (item.sent !== undefined || item.recv !== undefined || item.usage !== undefined)
+    item.applicationUsage && 
+    Array.isArray(item.applicationUsage)
   );
 }
 
@@ -39,11 +41,11 @@ function aggregateApplicationData(data: any[]) {
   const appMap = new Map<string, { sent: number; recv: number; total: number }>();
   
   data.forEach((client: any) => {
-    if (client.applicationUsage) {
+    if (client.applicationUsage && Array.isArray(client.applicationUsage)) {
       client.applicationUsage.forEach((app: any) => {
         const existing = appMap.get(app.application) || { sent: 0, recv: 0, total: 0 };
-        const sent = app.sent || 0;
-        const recv = app.recv || 0;
+        const sent = Number(app.sent) || 0;
+        const recv = Number(app.recv) || 0;
         appMap.set(app.application, {
           sent: existing.sent + sent,
           recv: existing.recv + recv,
@@ -65,18 +67,27 @@ function aggregateApplicationData(data: any[]) {
     .slice(0, 10); // Top 10 applications
 }
 
-// Aggregate client traffic data
+// Aggregate client traffic data - sum applicationUsage for each client
 function aggregateClientData(data: any[]) {
   return data
     .map((client: any) => {
-      const sent = client.sent || 0;
-      const recv = client.recv || 0;
-      const usage = client.usage || sent + recv;
+      let sent = 0;
+      let recv = 0;
+      
+      // If client has applicationUsage array, sum across all apps
+      if (client.applicationUsage && Array.isArray(client.applicationUsage)) {
+        client.applicationUsage.forEach((app: any) => {
+          sent += Number(app.sent) || 0;
+          recv += Number(app.recv) || 0;
+        });
+      }
+      
+      const total = sent + recv;
       return {
         client: client.description || client.clientMac || client.mac || 'Unknown',
         sent,
         recv,
-        total: usage || (sent + recv)
+        total
       };
     })
     .filter((item: any) => item.total > 0)
