@@ -1,0 +1,19 @@
+| Endpoint                                                             | Description                                                                                                                                                          |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /networks/{networkId}/clients`                                  | List all clients that have connected in the given network within a timespan. Includes metadata (MAC, IP, first/last seen, usage, etc.). ([Cisco DevNet][1])          |
+| `GET /networks/{networkId}/clients/{clientId}/trafficHistory`        | For a given client, returns traffic history (usage over time: sent/recv flows) in kilobytes. Requires “detailed traffic analysis” to be enabled. ([Cisco DevNet][2]) |
+| `GET /networks/{networkId}/clients/{clientId}/usageHistory`          | Returns daily usage history (sent/received) for a given client. ([Cisco DevNet][3])                                                                                  |
+| `GET /networks/{networkId}/clients/applicationUsage`                 | Returns application-usage data for one or more clients (by MAC/IP) in the network. ([Cisco DevNet][4])                                                               |
+| `GET /networks/{networkId}/wireless/clients/{clientId}/healthScores` | (Wireless only) Retrieves health scores for a given wireless client (MAC/ID) on that network. ([Cisco DevNet][5])                                                    |
+| `GET /networks/{networkId}/wireless/clientCountHistory`              | Returns wireless client count history for a network/device/client: how many clients over time. ([Cisco DevNet][6])                                                   |
+| `GET /networks/{networkId}/trafficAnalysis`                          | Returns the traffic analysis mode for the network (basic, detailed, disabled) so you know if analytics are enabled. ([Cisco DevNet][7])                              |
+| Scanning/Location Analytics API                                      | For location-based analytics (probe requests, BLE, heat maps) there’s a separate Scanning API. ([Cisco DevNet][8])                                                   |
+
+[1]: https://developer.cisco.com/meraki/api-v1/get-network-clients/?utm_source=chatgpt.com "Get Network Clients - Meraki Dashboard API v1 - Cisco DevNet"
+[2]: https://developer.cisco.com/meraki/api-v1/get-network-client-traffic-history/?utm_source=chatgpt.com "Get Network Client Traffic History - Meraki Dashboard API v1"
+[3]: https://developer.cisco.com/meraki/api-v1/get-network-client-usage-history/?utm_source=chatgpt.com "Get Network Client Usage History - Meraki Dashboard API v1"
+[4]: https://developer.cisco.com/meraki/api-v1/get-network-clients-application-usage/?utm_source=chatgpt.com "Get Network Clients Application Usage - Meraki Dashboard API v1"
+[5]: https://developer.cisco.com/meraki/api-v1/get-network-wireless-client-health-scores/?utm_source=chatgpt.com "Get Network Wireless Client Health Scores - Meraki Dashboard API v1"
+[6]: https://developer.cisco.com/meraki/api-v1/get-network-wireless-client-count-history/?utm_source=chatgpt.com "Get Network Wireless Client Count History - Meraki Dashboard API v1"
+[7]: https://developer.cisco.com/meraki/api-v1/get-network-traffic-analysis/?utm_source=chatgpt.com "Get Network Traffic Analysis - Meraki Dashboard API v1"
+[8]: https://developer.cisco.com/meraki/scanning-api/overview/?utm_source=chatgpt.com "Location API version 3 - Meraki Scanning API - Cisco DevNet"
