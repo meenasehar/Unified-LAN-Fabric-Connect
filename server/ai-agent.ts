@@ -731,7 +731,12 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       console.log(`   Analyzing ${networkName}: securityProtocol="${securityProtocol}", pmfEnabled=${pmfEnabled}, vlanId=${vlanId}, isGuest=${isGuest}`);
       
       // RUCKUS: Detect WPA2Personal networks that should upgrade to WPA2_WPA3_MIXED
-      if (securityProtocol === "WPA2Personal" && !isGuest) {
+      // Only flag if it's exactly WPA2Personal (not already WPA3 or mixed mode)
+      const needsWPA3Upgrade = securityProtocol === "WPA2Personal" && 
+                               !isGuest &&
+                               !securityProtocol.includes("WPA3");  // Don't flag if already has WPA3
+      
+      if (needsWPA3Upgrade) {
         gaps.push({
           id: `${vendorName}-${networkId}-wpa2upgrade`,
           vendor: vendorName,
@@ -748,10 +753,34 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       }
       
       // RUCKUS: Detect guest networks without proper hardening
-      if (isGuest && (clientIsolation === false || uplinkLimit === 0 || downlinkLimit === 0)) {
+      // A properly hardened guest network must have ALL of:
+      // 1. Client isolation enabled
+      // 2. Upload rate limiting configured (>0 and <=200 Mbps per API limits)
+      // 3. Download rate limiting configured (>0 and <=200 Mbps per API limits)
+      // 4. PMF enabled
+      // 5. VLAN 100 for guest segmentation
+      const guestHardeningTarget = {
+        clientIsolation: true,
+        uplinkLimit: 50,  // 50 Mbps
+        downlinkLimit: 100,  // 100 Mbps
+        pmf: true,
+        vlan: 100
+      };
+      
+      const needsGuestHardening = isGuest && (
+        clientIsolation !== true || 
+        uplinkLimit === 0 || 
+        downlinkLimit === 0 || 
+        !pmfEnabled ||
+        vlanId !== 100
+      );
+      
+      if (needsGuestHardening) {
         const missingFeatures = [];
-        if (clientIsolation === false) missingFeatures.push("client isolation");
-        if (uplinkLimit === 0 && downlinkLimit === 0) missingFeatures.push("rate limiting");
+        if (clientIsolation !== true) missingFeatures.push("client isolation");
+        if (uplinkLimit === 0 || downlinkLimit === 0) missingFeatures.push("rate limiting");
+        if (!pmfEnabled) missingFeatures.push("PMF (802.11w)");
+        if (vlanId !== 100) missingFeatures.push("VLAN 100 segmentation");
         
         gaps.push({
           id: `${vendorName}-${networkId}-guest`,
@@ -760,16 +789,21 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
           networkId,
           severity: "medium",
           gap: `Guest network missing security features: ${missingFeatures.join(', ')}`,
-          recommendation: "Enable client isolation and bandwidth rate limiting for guest network security",
+          recommendation: "Enable client isolation, bandwidth rate limiting, PMF, and VLAN segmentation for guest network security",
           affectedDeviceCount: 1,
           remediable: true,
-          currentConfig: `isolation:${clientIsolation}, limits:${uplinkLimit}/${downlinkLimit}`,
-          proposedConfig: "isolation:true, limits:10Mbps/25Mbps"
+          currentConfig: `isolation:${clientIsolation}, limits:${uplinkLimit}/${downlinkLimit}, PMF:${pmfEnabled}, VLAN:${vlanId}`,
+          proposedConfig: `isolation:true, limits:50/100 Mbps, PMF:true, VLAN:100`
         });
       }
       
       // RUCKUS: Detect networks without PMF (802.11w)
-      if (!pmfEnabled && (securityProtocol.includes("Personal") || securityProtocol.includes("Enterprise"))) {
+      // Skip this check for guest networks as they're handled by guest hardening above
+      const needsPMF = !pmfEnabled && 
+                       (securityProtocol.includes("Personal") || securityProtocol.includes("Enterprise")) &&
+                       !isGuest;  // Guest networks are handled separately
+      
+      if (needsPMF) {
         gaps.push({
           id: `${vendorName}-${networkId}-pmf`,
           vendor: vendorName,
