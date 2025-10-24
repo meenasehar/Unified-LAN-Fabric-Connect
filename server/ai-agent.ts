@@ -2094,6 +2094,71 @@ Setting only "type": "dpsk" without configuring dpskService leaves the network i
   "wlan.encryption.algorithm": "AES"
 }
 
+**CRITICAL - RUCKUS API LIMITATION**:
+Network type CANNOT be changed after creation (error WIFI-10006). You CANNOT convert "open" networks to "dpsk" or "psk".
+Do NOT recommend type conversions. Instead, recommend one of these alternative workflows.
+
+**WORKFLOW 1: WPA2 → WPA3 SECURITY UPGRADE (Corporate Networks)**:
+For networks already using WPA2Personal, upgrade to WPA2_WPA3_MIXED for stronger security while maintaining backward compatibility.
+
+Detect networks that need upgrade:
+- securityProtocol is "WPA2Personal" (not WPA3 or mixed)
+- Typically corporate networks (VLAN 200, or names like "Corporate", "Office", "Internal")
+- NOT guest networks (those need different treatment)
+
+Remediation payload for WPA2→WPA3 upgrade:
+{
+  "securityProtocol": "WPA2_WPA3_MIXED",           // Allows both WPA2 and WPA3 clients
+  "pmfEnabled": true,                               // Required for WPA3, enables 802.11w
+  "wlan.encryption.method": "WPA2",                 // Keep WPA2 for compatibility
+  "wlan.encryption.algorithm": "AES",               // Ensure AES (not TKIP)
+  "wlan.vlanId": 200,                               // Corporate VLAN for segmentation
+  "wlan.ssid": "<copy-actual-ssid-from-query>"     // Preserve existing SSID
+}
+
+Title: "Upgrade Corporate Network to WPA2/WPA3 Mixed Mode"
+Description: "Enable WPA3-SAE authentication alongside WPA2 for enhanced security against password guessing attacks while maintaining compatibility with legacy devices. Includes PMF (802.11w) protection against deauthentication attacks."
+Risk Level: medium
+Confidence: 90-95
+
+**WORKFLOW 2: GUEST NETWORK SECURITY LOCKDOWN**:
+For guest networks, apply comprehensive security hardening with isolation and rate limiting.
+
+Detect guest networks that need hardening:
+- VLAN 100 or name contains "guest", "visitor", "public"
+- Missing client isolation (clientIsolation is false)
+- No rate limiting configured (userUplinkRateLimiting is 0 or userDownlinkRateLimiting is 0)
+- Missing PMF (pmfEnabled is false)
+
+Remediation payload for guest network lockdown:
+{
+  "pmfEnabled": true,                                              // Enable 802.11w protection
+  "wlan.vlanId": 100,                                              // Guest VLAN isolation
+  "wlan.advancedCustomization.clientIsolation": true,             // Prevent guest-to-guest communication
+  "wlan.advancedCustomization.userUplinkRateLimiting": 10000,    // 10 Mbps upload limit per client
+  "wlan.advancedCustomization.userDownlinkRateLimiting": 25000,  // 25 Mbps download limit per client
+  "wlan.ssid": "<copy-actual-ssid-from-query>"                    // Preserve existing SSID
+}
+
+Title: "Harden Guest Network Security"
+Description: "Enable client isolation to prevent guest devices from communicating with each other, apply per-client bandwidth limits (10 Mbps up / 25 Mbps down) to ensure fair usage, enable PMF protection, and enforce VLAN 100 segregation from corporate network."
+Risk Level: low
+Confidence: 95
+
+**WORKFLOW 3: ENABLE PROTECTED MANAGEMENT FRAMES (PMF)**:
+For ANY network missing PMF (pmfEnabled is false), recommend enabling it.
+
+Remediation payload for PMF enablement:
+{
+  "pmfEnabled": true,
+  "wlan.ssid": "<copy-actual-ssid-from-query>"
+}
+
+Title: "Enable Protected Management Frames (802.11w)"
+Description: "Enable PMF to protect against deauthentication and disassociation attacks. Required for WPA3 compliance and recommended for all WPA2 networks."
+Risk Level: low
+Confidence: 95
+
 Examples of issues that should use the tool:
 - Voice traffic latency → QoS optimization with specific Meraki API calls
 - Security vulnerabilities → SSID configuration updates with Meraki/Ruckus APIs + affectedEntities with actual network IDs
