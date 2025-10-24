@@ -431,7 +431,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`   Affected Entities: ${validatedStep.affectedEntities?.length || 0}`);
       console.log(`   API Calls per entity: ${validatedStep.apiCalls.length}`);
 
-      const results = [];
+      const results: Array<{
+        entityId: string;
+        entityName: string;
+        apiCall: string;
+        purpose: string;
+        success: boolean;
+        result?: any;
+        error?: string;
+      }> = [];
       const vendor = validatedStep.vendor || "Unknown";
 
       // Get vendor API clients
@@ -586,12 +594,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`\n✅ Remediation complete: ${successCount} succeeded, ${failureCount} failed`);
 
+      // Transform results into affectedEntities format with changes summary
+      const affectedEntities = entities.map(entity => {
+        const entityResults = results.filter(r => r.entityId === entity.id);
+        const successfulResults = entityResults.filter(r => r.success);
+        
+        // Extract changes from successful results
+        const changes: Array<{ setting: string; oldValue: string; newValue: string }> = [];
+        
+        for (const result of successfulResults) {
+          // Extract changes from the payload if available
+          const apiCall = validatedStep.apiCalls?.find(ac => result.apiCall.includes(ac.endpoint));
+          if (apiCall && apiCall.payload) {
+            const payload = apiCall.payload;
+            
+            // Map payload fields to human-readable changes
+            if (payload['wlan.advancedCustomization.clientIsolation'] !== undefined) {
+              changes.push({
+                setting: 'Client Isolation',
+                oldValue: 'Disabled',
+                newValue: 'Enabled'
+              });
+            }
+            if (payload['wlan.advancedCustomization.userUplinkRateLimiting']) {
+              changes.push({
+                setting: 'Upload Rate Limit',
+                oldValue: 'None',
+                newValue: `${payload['wlan.advancedCustomization.userUplinkRateLimiting']} Mbps`
+              });
+            }
+            if (payload['wlan.advancedCustomization.userDownlinkRateLimiting']) {
+              changes.push({
+                setting: 'Download Rate Limit',
+                oldValue: 'None',
+                newValue: `${payload['wlan.advancedCustomization.userDownlinkRateLimiting']} Mbps`
+              });
+            }
+            if (payload.vlan !== undefined) {
+              changes.push({
+                setting: 'VLAN',
+                oldValue: 'VLAN 1',
+                newValue: `VLAN ${payload.vlan}`
+              });
+            }
+            if (payload.enableDhcp !== undefined) {
+              changes.push({
+                setting: 'DHCP',
+                oldValue: payload.enableDhcp ? 'Disabled' : 'Enabled',
+                newValue: payload.enableDhcp ? 'Enabled' : 'Disabled'
+              });
+            }
+            if (payload.pmfEnabled !== undefined || payload['wlan.managementFrameProtection']) {
+              changes.push({
+                setting: 'PMF (802.11w)',
+                oldValue: 'Disabled',
+                newValue: 'Required'
+              });
+            }
+            if (payload.securityProtocol) {
+              changes.push({
+                setting: 'Security Protocol',
+                oldValue: 'WPA2Personal',
+                newValue: payload.securityProtocol
+              });
+            }
+          }
+        }
+        
+        return {
+          id: entity.id,
+          name: entity.name,
+          success: entityResults.every(r => r.success),
+          changes
+        };
+      });
+
       res.json({
         success: successCount > 0,
         message: `Executed ${step.apiCalls.length} API call(s)`,
         results,
+        affectedEntities,
         summary: {
-          total: results.length,
+          total: entities.length,
           succeeded: successCount,
           failed: failureCount
         }
