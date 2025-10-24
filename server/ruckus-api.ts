@@ -33,8 +33,22 @@ export class RuckusAPIClient {
     this.clientId = config.clientId;
     this.clientSecret = config.clientSecret;
     this.tenantId = config.tenantId || '';
+    
+    // Normalize the controller URL to ensure it has https:// and api. subdomain
+    let controllerUrl = config.controllerUrl.trim();
+    
+    // Ensure URL has https:// prefix
+    if (!controllerUrl.startsWith('http://') && !controllerUrl.startsWith('https://')) {
+      controllerUrl = `https://${controllerUrl}`;
+    }
+    
+    // Ensure it has the api. subdomain for Ruckus Cloud
+    if (controllerUrl.includes('ruckus.cloud') && !controllerUrl.includes('api.ruckus.cloud')) {
+      controllerUrl = controllerUrl.replace('ruckus.cloud', 'api.ruckus.cloud');
+    }
+    
     this.client = axios.create({
-      baseURL: config.controllerUrl,
+      baseURL: controllerUrl,
       timeout: 30000,
       headers: {
         'Content-Type': 'application/json',

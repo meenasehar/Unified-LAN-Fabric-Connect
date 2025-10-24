@@ -382,12 +382,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.log(`   ${apiCall.method} ${apiCall.endpoint}`);
             console.log(`   Purpose: ${apiCall.purpose}`);
             
-            // Replace placeholders in endpoint with entity ID
+            // Replace ANY placeholder {*} in endpoint with entity ID
             let endpoint = apiCall.endpoint;
+            // Replace common patterns first
             endpoint = endpoint.replace(/{networkId}/g, entity.id);
             endpoint = endpoint.replace(/{id}/g, entity.id);
             endpoint = endpoint.replace(/{deviceId}/g, entity.id);
             endpoint = endpoint.replace(/{serialNumber}/g, entity.id);
+            // Catch-all: replace any remaining {placeholder} with entity ID
+            endpoint = endpoint.replace(/{[^}]+}/g, entity.id);
+            
+            console.log(`   Original endpoint: ${apiCall.endpoint}`);
+            console.log(`   After substitution: ${endpoint}`);
             
             let payload = apiCall.payload || {};
             
