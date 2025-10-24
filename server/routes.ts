@@ -435,6 +435,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   }
                 }
                 
+                // Special handling for Ruckus security protocol changes
+                // Map top-level fields to nested wlan structure
+                if (payload.securityProtocol || payload.pmfEnabled !== undefined) {
+                  merged.wlan = merged.wlan || {};
+                  
+                  // Map securityProtocol to wlan.wlanSecurity
+                  if (payload.securityProtocol) {
+                    // Ruckus uses different field names in wlan vs top-level
+                    const protocolMap: Record<string, string> = {
+                      'WPA2_WPA3_MIXED': 'WPA2/WPA3Personal',
+                      'WPA2Personal': 'WPA2Personal',
+                      'WPA3Personal': 'WPA3Personal',
+                      'WPA2Enterprise': 'WPA2Enterprise'
+                    };
+                    merged.wlan.wlanSecurity = protocolMap[payload.securityProtocol] || payload.securityProtocol;
+                  }
+                  
+                  // Map pmfEnabled to wlan.managementFrameProtection
+                  if (payload.pmfEnabled !== undefined) {
+                    merged.wlan.managementFrameProtection = payload.pmfEnabled ? 'Required' : 'Disabled';
+                  }
+                }
+                
                 payload = merged;
                 console.log(`   ✅ Merged current config with changes`);
               } catch (fetchError) {
