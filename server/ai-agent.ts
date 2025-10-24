@@ -1998,17 +1998,23 @@ NEXT_STEPS:
 **CRITICAL NEXT_STEPS GUIDELINES**:
 - Make recommendations HIGHLY SPECIFIC to what you found in the actual data
 - If you detected dormant/offline devices → recommend investigating and recovering them
-- If you found security issues (WPA2, open auth, no PMF) → recommend specific upgrades
-- If you found inconsistent configs → recommend standardization across vendors
+- **SECURITY PRIORITY**: If you found security issues, recommend specific technical upgrades:
+  - WPA2 networks → "Upgrade [network names] from WPA2 to WPA3-Personal/WPA2_WPA3_MIXED with 802.11w PMF"
+  - Open/weak auth → recommend WPA2-Personal minimum or DPSK for corporate
+  - Missing VLAN segmentation → "Configure separate VLANs: Guest (100), Corporate (200), IoT (50)"
+  - Disabled PMF → "Enable 802.11w Management Frame Protection on [network names]"
+- If you found inconsistent configs → recommend standardization across vendors with specific changes
 - If you found high latency/errors → recommend troubleshooting specific devices
-- Include specific device names, counts, and vendor names in recommendations
-- Each step should be detailed and actionable, not generic advice
+- Include specific device names, network names, counts, and vendor names in recommendations
+- Each step should be detailed and actionable with exact config changes, not generic advice
 - Focus on the most important issues first (security > availability > optimization)
 
 Examples of GOOD next steps:
 - "Investigate and recover the 2 dormant Meraki APs (Samus, 9172H) to ensure complete network coverage and security enforcement"
-- "Audit and upgrade Ruckus networks using open authentication or legacy protocols to at least WPA2-Personal with PMF"
-- "Standardize security protocols across both vendors, preferably moving to WPA3 where hardware supports it"
+- "Upgrade 3 Ruckus networks (Guest-WiFi, Corporate-Wireless, IoT-Network) from WPA2 to WPA3-Personal with 802.11w PMF enabled for enhanced security"
+- "Configure separate VLANs for SSIDs - move Guest-WiFi to VLAN 100, Corporate-Wireless to VLAN 200, and IoT-Network to VLAN 50 for network segmentation"
+- "Enable WPA3-SAE encryption on the 'Office-Main' Meraki SSID (currently using WPA2) to prevent KRACK attacks and improve authentication security"
+- "Standardize encryption protocols across 5 Ruckus networks by upgrading from WPA2-Personal to WPA2_WPA3_MIXED mode for backward compatibility"
 
 Examples of BAD next steps (too generic):
 - "Review the data for insights"
