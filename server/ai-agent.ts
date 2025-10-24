@@ -2015,11 +2015,107 @@ Examples of BAD next steps (too generic):
 - "Consider security improvements"
 - "Monitor the network"
 
+**IMPORTANT - AUTO-REMEDIATION TOOL**:
+If you identify issues that can be fixed with specific API calls, you MUST use the 'provide_remediation_steps' tool to provide structured auto-remediation workflows. Include:
+- Steps marked remediable="auto" with complete apiCalls array (method, endpoint, payload, purpose)
+- Steps marked remediable="manual" for issues requiring physical access or human verification
+- Steps marked remediable="info" for monitoring/informational recommendations
+- Confidence scores (85-95 for standard fixes, 70-85 for complex scenarios)
+- Risk levels (low for monitoring/QoS, medium for config changes, high for security/auth changes)
+
+Examples of issues that should use the tool:
+- Voice traffic latency → QoS optimization with specific Meraki API calls
+- Security vulnerabilities → SSID configuration updates with Meraki/Ruckus APIs
+- Dormant devices → Manual investigation (remediable="manual")
+- Configuration inconsistencies → Standardization with vendor API calls
+
 Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. If some data is missing due to API failures, acknowledge it and work with what's available.`;
 
         const analysisResponse = await anthropic.messages.create({
           model: "claude-3-5-sonnet-20241022",
           max_tokens: 4000,
+          tools: [
+            {
+              name: "provide_remediation_steps",
+              description: "Provide structured auto-remediation steps for network issues. Only use this if you can provide specific API calls to fix detected issues.",
+              input_schema: {
+                type: "object",
+                properties: {
+                  steps: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        id: {
+                          type: "string",
+                          description: "Unique identifier for this step (e.g., 'optimize-voice-qos')"
+                        },
+                        title: {
+                          type: "string",
+                          description: "Brief title describing the remediation action"
+                        },
+                        description: {
+                          type: "string",
+                          description: "Detailed description of what needs to be done and why"
+                        },
+                        remediable: {
+                          type: "string",
+                          enum: ["auto", "manual", "info"],
+                          description: "auto: Can be automated with API calls, manual: Requires human intervention, info: Informational only"
+                        },
+                        riskLevel: {
+                          type: "string",
+                          enum: ["low", "medium", "high"],
+                          description: "Risk level of executing this remediation"
+                        },
+                        confidence: {
+                          type: "number",
+                          description: "AI confidence score (0-100)"
+                        },
+                        scope: {
+                          type: "string",
+                          description: "What will be affected (e.g., '3 Meraki APs', '2 networks')"
+                        },
+                        vendor: {
+                          type: "string",
+                          enum: ["Meraki", "Ruckus", "All"],
+                          description: "Which vendor this applies to"
+                        },
+                        apiCalls: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              method: {
+                                type: "string",
+                                enum: ["GET", "POST", "PUT", "DELETE", "PATCH"]
+                              },
+                              endpoint: {
+                                type: "string",
+                                description: "API endpoint (can include {placeholders})"
+                              },
+                              payload: {
+                                type: "object",
+                                description: "Request body/parameters"
+                              },
+                              purpose: {
+                                type: "string",
+                                description: "What this API call does"
+                              }
+                            },
+                            required: ["method", "endpoint", "purpose"]
+                          },
+                          description: "API calls to execute. REQUIRED for remediable=auto, omit for manual/info"
+                        }
+                      },
+                      required: ["id", "title", "description", "remediable", "riskLevel", "confidence", "scope", "vendor"]
+                    }
+                  }
+                },
+                required: ["steps"]
+              }
+            }
+          ],
           messages: [
             {
               role: "user",
@@ -2028,11 +2124,33 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
           ]
         });
         
-        const fullResponse = analysisResponse.content[0].type === 'text' 
-          ? analysisResponse.content[0].text 
-          : "";
+        // Extract text content
+        const textContent = analysisResponse.content.find(block => block.type === 'text');
+        const fullResponse = textContent?.type === 'text' ? textContent.text : "";
         
-        // Parse summary, detailed analysis, and next steps from response
+        console.log(`📦 Claude response blocks: ${analysisResponse.content.map(b => b.type).join(', ')}`);
+        
+        // Extract tool use (remediation steps)
+        const toolUse = analysisResponse.content.find(block => block.type === 'tool_use');
+        console.log(`🔧 Tool use detected:`, toolUse ? 'YES' : 'NO');
+        if (toolUse && toolUse.type === 'tool_use' && toolUse.name === 'provide_remediation_steps') {
+          const toolInput = toolUse.input as { steps: any[] };
+          if (toolInput.steps && Array.isArray(toolInput.steps)) {
+            const validatedSteps: RemediationStep[] = [];
+            for (const step of toolInput.steps) {
+              const result = remediationStepSchema.safeParse(step);
+              if (result.success) {
+                validatedSteps.push(result.data);
+              } else {
+                console.error(`⚠️ Invalid remediation step from tool:`, result.error.errors);
+              }
+            }
+            parsedNextSteps = validatedSteps;
+            console.log(`✅ Validated ${validatedSteps.length}/${toolInput.steps.length} remediation step(s) from tool`);
+          }
+        }
+        
+        // Parse summary, detailed analysis, and next steps from text response
         const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:|NEXT_STEPS:)[^\n]+)*)/i);
         const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*?)(?=NEXT_STEPS:|$)/i);
         const nextStepsMatch = fullResponse.match(/NEXT_STEPS:\s*([\s\S]*?)$/i);
