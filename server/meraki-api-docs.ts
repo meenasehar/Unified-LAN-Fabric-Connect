@@ -122,12 +122,99 @@ export const merakiApiDocumentation = `
   - timespan (optional): Duration in seconds (max 2592000 - 30 days)
   - perPage (optional): Number of entries per page
 - Returns: Array of clients connected to the network
-- Response fields: id, mac, description, ip, ip6, user, vlan, switchport, usage
+- Response fields: id, mac, description, ip, ip6, user, vlan, switchport, usage, firstSeen, lastSeen
 
 ### Get Wireless SSIDs
 - Endpoint: GET /networks/{networkId}/wireless/ssids
 - Returns: Array of SSIDs configured on the network
 - Response fields: number, name, enabled, splashPage, ssidAdminAccessible, authMode, encryptionMode, wpaEncryptionMode, visible
+
+## Traffic Analytics & Application Visibility
+
+### Get Network Traffic Analysis Settings
+- Endpoint: GET /networks/{networkId}/trafficAnalysis
+- Returns: Current traffic analysis mode for the network
+- Response fields: mode (disabled, basic, detailed)
+- Use case: Check if detailed traffic analytics are enabled before querying traffic data
+- Note: "detailed" mode is required for application visibility and client traffic history
+
+### Get Network Client Traffic History
+- Endpoint: GET /networks/{networkId}/clients/{clientId}/trafficHistory
+- Parameters:
+  - perPage (optional): Number of entries per page (default 50)
+  - startingAfter (optional): Pagination cursor
+  - endingBefore (optional): Pagination cursor
+- Returns: Per-client network traffic data over time
+- Response fields: ts (timestamp), application, destination, protocol, port, recv (KB), sent (KB), numFlows, activeSeconds
+- Requirements: Traffic analysis must be set to "detailed" mode
+- Use case: See what applications a specific client is using, bandwidth per app
+- Example response:
+  [
+    {
+      "ts": "2025-10-24T00:00:00Z",
+      "application": "Gmail",
+      "destination": "mail.google.com",
+      "protocol": "TCP",
+      "port": 443,
+      "recv": 1024,
+      "sent": 512,
+      "numFlows": 8,
+      "activeSeconds": 300
+    }
+  ]
+
+### Get Network Client Usage History
+- Endpoint: GET /networks/{networkId}/clients/{clientId}/usageHistory
+- Returns: Daily usage history (sent/received) for a given client
+- Response fields: ts (timestamp), sent (bytes), received (bytes)
+- Use case: Track total bandwidth consumption by client over time
+
+### Get Network Clients Application Usage
+- Endpoint: GET /networks/{networkId}/clients/applicationUsage
+- Parameters:
+  - clients (required): Comma-separated list of client MACs or IPs (max 50)
+  - ssidNumber (optional): Filter by SSID
+  - perPage (optional): Number of entries per page
+  - timespan (optional): Duration in seconds (max 2592000 - 30 days)
+  - t0, t1 (optional): Time range (ISO 8601)
+- Returns: Application usage data for specified clients
+- Response fields: clientId, clientIp, clientMac, applicationUsage array with application, sent, recv
+- Use case: Get top applications used by specific clients or groups
+- Example response:
+  [
+    {
+      "clientMac": "00:11:22:33:44:55",
+      "clientIp": "192.168.1.100",
+      "applicationUsage": [
+        {"application": "YouTube", "sent": 5120, "recv": 102400},
+        {"application": "Zoom", "sent": 20480, "recv": 10240}
+      ]
+    }
+  ]
+
+### Get Network Wireless Client Health Scores
+- Endpoint: GET /networks/{networkId}/wireless/clients/{clientId}/healthScores
+- Parameters:
+  - timespan (optional): Duration in seconds (max 2592000 - 30 days)
+  - t0, t1 (optional): Time range (ISO 8601)
+- Returns: Health scores for a wireless client (performance, onboarding, connectivity)
+- Response fields: mac, clientId, performance, onboarding, connectivity (scores 0-100)
+- Use case: Identify clients with poor wireless experience
+
+### Get Network Wireless Client Count History
+- Endpoint: GET /networks/{networkId}/wireless/clientCountHistory
+- Parameters:
+  - timespan (optional): Duration in seconds (max 2592000 - 30 days)
+  - resolution (optional): Time resolution in seconds (default 300)
+  - t0, t1 (optional): Time range (ISO 8601)
+  - deviceSerial (optional): Filter by specific AP
+  - clientId (optional): Filter by specific client
+  - apTag (optional): Filter by AP tag
+  - band (optional): Filter by band (2.4, 5, 6)
+  - ssid (optional): Filter by SSID
+- Returns: Wireless client count over time
+- Response fields: startTs, endTs, clientCount
+- Use case: Track client density, identify peak usage times
 
 ## Device Management
 
@@ -177,6 +264,25 @@ export const merakiApiDocumentation = `
 
 **"Get device details"** or **"Show device with serial X"**
 → GET /devices/{serial}
+
+**"What are the top applications"** or **"Show application usage"**
+→ First: GET /networks/{networkId}/clients to get client MACs
+→ Then: GET /networks/{networkId}/clients/applicationUsage?clients={mac1,mac2,mac3}
+
+**"What is client X using"** or **"Show traffic for client Y"**
+→ GET /networks/{networkId}/clients/{clientId}/trafficHistory
+
+**"How much bandwidth is client X using"** or **"Show usage for client Y"**
+→ GET /networks/{networkId}/clients/{clientId}/usageHistory
+
+**"Is traffic analysis enabled"** or **"Check analytics settings"**
+→ GET /networks/{networkId}/trafficAnalysis
+
+**"Show client health"** or **"What's the wireless health score for client X"**
+→ GET /networks/{networkId}/wireless/clients/{clientId}/healthScores
+
+**"How many clients are connected"** or **"Show client count over time"**
+→ GET /networks/{networkId}/wireless/clientCountHistory
 
 ## Query Construction Guidelines
 
