@@ -9,7 +9,15 @@ export const merakiApiDocumentation = `
 
 **USE THIS FOR BLOCKING APPLICATIONS (Facebook, YouTube, etc.)**
 
-**REQUIRED WORKFLOW FOR BLOCKING:**
+**REQUIRED WORKFLOW FOR BLOCKING (WHEN CLIENT-SPECIFIC):**
+1. GET /organizations to get organizationId
+2. GET /organizations/{organizationId}/networks to get networkId
+3. **GET /networks/{networkId}/clients to find the client by MAC address and extract their ssid field (SSID name)**
+4. GET /networks/{networkId}/wireless/ssids to get all SSIDs and find which number (0-14) matches the client's SSID name
+5. GET /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules to get existing rules
+6. PUT /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules with updated rules (includes existing + new)
+
+**REQUIRED WORKFLOW FOR BLOCKING (WHEN NETWORK-WIDE):**
 1. GET /organizations to get organizationId
 2. GET /organizations/{organizationId}/networks to get networkId
 3. GET /networks/{networkId}/wireless/ssids to get SSID number (usually 0 for primary)
@@ -223,7 +231,10 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
   - timespan (optional): Duration in seconds (max 2592000 - 30 days)
   - perPage (optional): Number of entries per page
 - Returns: Array of clients connected to the network
-- Response fields: id, mac, description, ip, ip6, user, vlan, switchport, usage, firstSeen, lastSeen
+- Response fields: id, mac, description, ip, ip6, ssid (SSID name), user, vlan, switchport, usage, recentDeviceConnection (Wireless/Wired), firstSeen, lastSeen
+- **CRITICAL FOR L7 BLOCKING**: Use this endpoint to find which SSID a specific client (by MAC) is connected to
+- Example: To block apps for client "1a:4e:bd:3c:af:ae", first GET clients to find their ssid field (e.g., "goodluck7")
+- Then GET /wireless/ssids to find which number (0-14) corresponds to that SSID name
 
 ### Get Wireless SSIDs
 - Endpoint: GET /networks/{networkId}/wireless/ssids

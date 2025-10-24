@@ -1696,8 +1696,47 @@ export async function processDeviceOnboarding(
                 }
                 return null;  // Don't fall back to just any id
               }},
-              { pattern: '{number}', extractFrom: (result: any) => {
-                // Extract SSID number from wireless SSIDs array
+              { pattern: '{number}', extractFrom: (result: any, allResults?: any[]) => {
+                // PRIORITY 1: Extract SSID number by matching client's SSID name to SSID list
+                // If previous API calls included GET /clients, find the client's "ssid" field (SSID name)
+                // Then match that name to the SSID list to get the number
+                if (allResults && allResults.length > 0) {
+                  let clientSsidName: string | null = null;
+                  
+                  // Search for client data with ssid field
+                  for (const prevResult of allResults) {
+                    if (Array.isArray(prevResult)) {
+                      const clientWithSsid = prevResult.find((item: any) => item.ssid && item.mac);
+                      if (clientWithSsid) {
+                        clientSsidName = clientWithSsid.ssid;
+                        console.log(`   📱 Found client on SSID: "${clientSsidName}"`);
+                        break;
+                      }
+                    }
+                  }
+                  
+                  // If we found a client's SSID name, match it to the SSID list
+                  if (clientSsidName) {
+                    // Look for SSID list in current or previous results
+                    const ssidLists = allResults.filter((r: any) => 
+                      Array.isArray(r) && r.some((item: any) => 
+                        item.hasOwnProperty('number') && item.hasOwnProperty('name')
+                      )
+                    );
+                    
+                    for (const ssidList of ssidLists) {
+                      const matchingSsid = ssidList.find((ssid: any) => 
+                        ssid.name === clientSsidName && ssid.hasOwnProperty('number')
+                      );
+                      if (matchingSsid) {
+                        console.log(`   ✅ Matched SSID "${clientSsidName}" to number: ${matchingSsid.number}`);
+                        return String(matchingSsid.number);
+                      }
+                    }
+                  }
+                }
+                
+                // PRIORITY 2: Extract SSID number from wireless SSIDs array (fallback to first enabled)
                 // Meraki SSIDs have a 'number' field (0-14) and 'name' field
                 if (Array.isArray(result)) {
                   // Look for an SSID object (has 'number' field and possibly 'name', 'enabled' fields)
@@ -1732,7 +1771,8 @@ export async function processDeviceOnboarding(
                 // Look through previous results IN REVERSE (most recent first)
                 for (let j = allResults.length - 1; j >= 0; j--) {
                   const prevResult = allResults[j];
-                  const value = extractFrom(prevResult);
+                  // Pass allResults to extractFrom for advanced matching (e.g., client SSID → SSID number)
+                  const value = extractFrom(prevResult, allResults);
                   if (value) {
                     console.log(`   ✅ Replacing ${pattern} with "${value}"`);
                     apiCall.endpoint = apiCall.endpoint.replace(pattern, value);
