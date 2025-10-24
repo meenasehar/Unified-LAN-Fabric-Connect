@@ -787,16 +787,19 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       
       if (isGuest) {
         // Check if we have detailed configuration data available
-        const hasDetailedData = clientIsolation !== undefined || 
-                                uplinkLimit !== undefined || 
-                                downlinkLimit !== undefined;
+        // We need ALL the wlan.advancedCustomization fields to make accurate assessments
+        // The /wifiNetworks/query endpoint doesn't return these fields, only GET /wifiNetworks/{id} does
+        const hasFullDetailedData = clientIsolation !== undefined && 
+                                     uplinkLimit !== undefined && 
+                                     downlinkLimit !== undefined;
         
-        if (hasDetailedData) {
-          // We have detailed data, so we can check if hardening is needed
+        if (hasFullDetailedData) {
+          // We have complete detailed data, so we can check if hardening is needed
+          // Only flag if the network is MISSING required features (not if it already has them)
           const needsGuestHardening = (
             clientIsolation !== true || 
-            (uplinkLimit !== undefined && uplinkLimit === 0) || 
-            (downlinkLimit !== undefined && downlinkLimit === 0) || 
+            (uplinkLimit === 0 || uplinkLimit > 200) || 
+            (downlinkLimit === 0 || downlinkLimit > 200) || 
             !pmfEnabled ||
             vlanId !== 100
           );
@@ -804,8 +807,10 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
           if (needsGuestHardening) {
             const missingFeatures = [];
             if (clientIsolation !== true) missingFeatures.push("client isolation");
-            if ((uplinkLimit === undefined || uplinkLimit === 0) && (downlinkLimit === undefined || downlinkLimit === 0)) {
+            if (uplinkLimit === 0 || downlinkLimit === 0) {
               missingFeatures.push("rate limiting");
+            } else if (uplinkLimit > 200 || downlinkLimit > 200) {
+              missingFeatures.push("rate limiting (exceeds 200 Mbps max)");
             }
             if (!pmfEnabled) missingFeatures.push("PMF (802.11w)");
             if (vlanId !== 100) missingFeatures.push("VLAN 100 segmentation");
@@ -823,9 +828,11 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
               currentConfig: `isolation:${clientIsolation}, limits:${uplinkLimit}/${downlinkLimit}, PMF:${pmfEnabled}, VLAN:${vlanId}`,
               proposedConfig: `isolation:true, limits:50/100 Mbps, PMF:true, VLAN:100`
             });
+          } else {
+            console.log(`   ✅ ${networkName} already has proper guest network hardening (isolation:${clientIsolation}, limits:${uplinkLimit}/${downlinkLimit}, PMF:${pmfEnabled}, VLAN:${vlanId})`);
           }
         } else {
-          console.log(`   ⚠️ Skipping guest hardening check for ${networkName}: detailed config not available from query endpoint`);
+          console.log(`   ⚠️ Skipping guest hardening check for ${networkName}: detailed config not available from query endpoint (need wlan.advancedCustomization fields)`);
         }
       }
       
