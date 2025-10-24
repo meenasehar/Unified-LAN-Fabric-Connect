@@ -9,6 +9,28 @@ export const merakiApiDocumentation = `
 
 **USE THIS FOR BLOCKING APPLICATIONS (Facebook, YouTube, etc.)**
 
+**REQUIRED WORKFLOW FOR BLOCKING:**
+1. GET /organizations to get organizationId
+2. GET /organizations/{organizationId}/networks to get networkId
+3. GET /networks/{networkId}/wireless/ssids to get SSID number (usually 0 for primary)
+4. GET /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules to get existing rules
+5. PUT /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules with updated rules (includes existing + new)
+
+**EXAMPLE: Blocking Facebook on primary SSID**
+Step 1: GET /networks/L_123/wireless/ssids → Returns [{number: 0, name: "Corporate-WiFi"}, {number: 1, name: "Guest"}]
+Step 2: GET /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules → Returns {rules: []}
+Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with payload:
+{
+  "rules": [
+    {
+      "policy": "deny",
+      "type": "application",
+      "value": "meraki:layer7/application/5",
+      "comment": "Block Facebook"
+    }
+  ]
+}
+
 ### Get SSID L7 Firewall Rules
 - Endpoint: GET /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules
 - Returns: Current Layer-7 firewall rules for the specified SSID
@@ -18,6 +40,9 @@ export const merakiApiDocumentation = `
 ### Update SSID L7 Firewall Rules (PRIMARY BLOCKING METHOD)
 - Endpoint: PUT /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules
 - **This is how you block applications on Meraki - NOT via group policies or client-specific rules**
+- **CRITICAL: You MUST first call GET /networks/{networkId}/wireless/ssids to get the SSID number (0-14) before calling this endpoint**
+- **CRITICAL: The {number} parameter is the SSID index (typically 0 for primary SSID), NOT a client ID or device serial**
+- **CRITICAL: If blocking for a specific client's network, use SSID 0 (primary) unless you know they're on a different SSID**
 - Payload: { "rules": [...] }
 - Rule Object Structure:
   - policy: "deny" (only deny is supported for wireless L7 rules)
