@@ -2107,62 +2107,45 @@ Example from Ruckus query results:
 If query shows: {"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "securityProtocol": "open"}
 Then affectedEntities: [{"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "type": "network"}]
 
-**CRITICAL - RUCKUS NETWORK SECURITY REMEDIATION**:
-When securing Ruckus open networks, you MUST use DPSK (Dynamic Pre-Shared Key) configuration.
+**⛔ DEPRECATED - DO NOT USE - RUCKUS NETWORK TYPE CONVERSION DOES NOT WORK ⛔**:
+The following DPSK conversion workflow is documented here for reference only but MUST NOT be used.
+Ruckus API does not allow changing network type after creation (error WIFI-10006).
 
-**DEFAULT CONFIGURATION**: Always use DPSK with WPA2 encryption for enhanced per-device security.
+DO NOT recommend converting "open" networks to "dpsk" - it will fail with "Network type can not be changed" error.
+DO NOT use any of the instructions below - they are kept for historical reference only.
 
-**IMPORTANT - DPSK TYPE MUST BE LOWERCASE**: 
-The type field MUST be "dpsk" (all lowercase), NOT "DPSK" (uppercase) or "psk".
-The Ruckus API only accepts these type values: [aaa, dpsk, guest, hotspot20, open, psk]
+<DEPRECATED_WORKFLOW>
+When securing Ruckus open networks, you WOULD use DPSK configuration IF IT WORKED (but it doesn't).
 
-For OPEN to DPSK+WPA2 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
-- "type": "dpsk" (LOWERCASE - change from "open" to "dpsk")
+For OPEN to DPSK+WPA2 conversion (DOES NOT WORK - TYPE IS IMMUTABLE):
+- "type": "dpsk" ← THIS FAILS - Cannot change type field
 - "securityProtocol": "WPA2Personal"
-- "pmfEnabled": true (enable 802.11w Management Frame Protection)
-- "wlan.ssid": Copy the ACTUAL network SSID/name from the query result (e.g., if network name is "Guest-WiFi", set "wlan.ssid": "Guest-WiFi")
-- "wlan.macAddressAuthentication": false (REQUIRED - MUST disable MAC auth for DPSK to work)
-- "wlan.dpskService.enabled": true (REQUIRED for DPSK networks)
-- "wlan.dpskService.passphraseFormat": "MOST_SECURED" (options: "MOST_SECURED", "KEYBOARD_FRIENDLY", "NUMBERS_ONLY")
-- "wlan.dpskService.passphraseLength": 18 (8-63 characters, default 18)
-- "wlan.dpskService.passphraseExpiration": "UNLIMITED" (options: "UNLIMITED", "1_DAY", "1_WEEK", "1_MONTH", "1_YEAR")
+- "pmfEnabled": true
+- "wlan.ssid": "<actual-ssid>"
+- "wlan.macAddressAuthentication": false
+- "wlan.dpskService.enabled": true
+- "wlan.dpskService.passphraseFormat": "MOST_SECURED"
+- "wlan.dpskService.passphraseLength": 18
+- "wlan.dpskService.passphraseExpiration": "UNLIMITED"
 - "wlan.encryption.method": "WPA2"
 - "wlan.encryption.algorithm": "AES"
 
-**CRITICAL - DO NOT USE PLACEHOLDERS**:
-NEVER use "{name}" or any placeholder in the SSID field. You MUST copy the exact network name from the query results.
-Example: If query shows network name "Allowed_MAC_Devices", then set "wlan.ssid": "Allowed_MAC_Devices"
+This payload will be rejected by Ruckus API with error WIFI-10006.
+</DEPRECATED_WORKFLOW>
 
-**CRITICAL - REMOVE wlanSecurity AND DISABLE MAC AUTH FOR DPSK**:
-DPSK networks do NOT use the "wlan.wlanSecurity" field and are INCOMPATIBLE with MAC address authentication.
-You MUST:
-1. DELETE wlanSecurity by setting: "wlan.wlanSecurity": null
-2. DISABLE MAC authentication by setting: "wlan.macAddressAuthentication": false
+**CRITICAL - RUCKUS API LIMITATION - DO NOT IGNORE THIS**:
+Network type CANNOT be changed after creation (error WIFI-10006: "Network type can not be changed").
+You absolutely CANNOT convert "open" networks to "dpsk" or "psk" types.
+You absolutely CANNOT convert "psk" networks to "dpsk" or vice versa.
+The "type" field is IMMUTABLE after network creation.
 
-MAC authentication and DPSK cannot be used together. Ruckus API will silently fail to apply DPSK if MAC auth is still enabled.
+DO NOT RECOMMEND TYPE CONVERSIONS. This includes:
+- ❌ WRONG: Changing type from "open" to "dpsk"
+- ❌ WRONG: Changing type from "open" to "psk"  
+- ❌ WRONG: Changing type from "psk" to "dpsk"
+- ❌ WRONG: Any modification to the "type" field at all
 
-**WRONG APPROACH - This does NOT actually secure the network**:
-Setting only "type": "dpsk" without configuring dpskService leaves the network improperly configured. All fields must be changed together.
-
-**Example correct payload for network named "Guest-Network"**:
-{
-  "type": "dpsk",
-  "securityProtocol": "WPA2Personal",
-  "pmfEnabled": true,
-  "wlan.ssid": "Guest-Network",
-  "wlan.wlanSecurity": null,
-  "wlan.macAddressAuthentication": false,
-  "wlan.dpskService.enabled": true,
-  "wlan.dpskService.passphraseFormat": "MOST_SECURED",
-  "wlan.dpskService.passphraseLength": 18,
-  "wlan.dpskService.passphraseExpiration": "UNLIMITED",
-  "wlan.encryption.method": "WPA2",
-  "wlan.encryption.algorithm": "AES"
-}
-
-**CRITICAL - RUCKUS API LIMITATION**:
-Network type CANNOT be changed after creation (error WIFI-10006). You CANNOT convert "open" networks to "dpsk" or "psk".
-Do NOT recommend type conversions. Instead, recommend one of these alternative workflows.
+Instead, ONLY recommend these alternative workflows that work within API constraints:
 
 **WORKFLOW 1: WPA2 → WPA3 SECURITY UPGRADE (Corporate Networks)**:
 For networks already using WPA2Personal, upgrade to WPA2_WPA3_MIXED for stronger security while maintaining backward compatibility.
