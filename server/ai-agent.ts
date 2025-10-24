@@ -1027,6 +1027,10 @@ export async function processDeviceOnboarding(
                     jsonStr = jsonStr.replace(/"([^"\\]*(\\.[^"\\]*)*)"/g, (match) => {
                       return match.replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
                     });
+                    
+                    // Debug: log extracted JSON before parsing
+                    console.log("📋 Extracted JSON (first 500 chars):", jsonStr.substring(0, 500));
+                    
                     plan = JSON.parse(jsonStr);
                     break;
                   }
@@ -1071,7 +1075,7 @@ export async function processDeviceOnboarding(
     }
 
     // Check if this is an error response (AI cannot fulfill the request)
-    if (plan.requestType === 'error') {
+    if (plan && plan.requestType === 'error') {
       console.log('❌ AI identified that request cannot be fulfilled:', plan.error || plan.description);
       
       logs.push({
@@ -1087,6 +1091,26 @@ export async function processDeviceOnboarding(
         logs,
         success: false,
         message: plan.error || plan.description || "Unable to process request with available APIs",
+      };
+    }
+    
+    // If plan is null (parsing failed), return generic error
+    if (!plan) {
+      console.error('❌ Failed to parse AI response as valid JSON');
+      
+      logs.push({
+        id: "2",
+        action: "Error: Invalid AI response format",
+        status: "error",
+        timestamp: new Date().toISOString(),
+        details: "The AI response could not be parsed. This may indicate the request is not supported or requires clarification.",
+      });
+      
+      return {
+        steps: [],
+        logs,
+        success: false,
+        message: "Unable to parse AI response. Please try rephrasing your request.",
       };
     }
     
