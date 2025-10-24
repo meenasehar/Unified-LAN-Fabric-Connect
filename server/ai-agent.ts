@@ -2199,13 +2199,19 @@ Remediation payload for guest network lockdown:
   "pmfEnabled": true,                                              // Enable 802.11w protection
   "wlan.vlanId": 100,                                              // Guest VLAN isolation
   "wlan.advancedCustomization.clientIsolation": true,             // Prevent guest-to-guest communication
-  "wlan.advancedCustomization.userUplinkRateLimiting": 10000,    // 10 Mbps upload limit per client
-  "wlan.advancedCustomization.userDownlinkRateLimiting": 25000,  // 25 Mbps download limit per client
+  "wlan.advancedCustomization.userUplinkRateLimiting": 50,        // 50 Mbps upload limit per client (max: 200)
+  "wlan.advancedCustomization.userDownlinkRateLimiting": 100,     // 100 Mbps download limit per client (max: 200)
   "wlan.ssid": "<copy-actual-ssid-from-query>"                    // Preserve existing SSID
 }
 
+**CRITICAL - RUCKUS RATE LIMITING CONSTRAINTS**:
+The Ruckus API enforces maximum values for rate limiting:
+- userUplinkRateLimiting: MUST be ≤ 200 Mbps
+- userDownlinkRateLimiting: MUST be ≤ 200 Mbps
+Use reasonable values like 50 Mbps up / 100 Mbps down for guest networks to ensure fair usage while staying within API limits.
+
 Title: "Harden Guest Network Security"
-Description: "Enable client isolation to prevent guest devices from communicating with each other, apply per-client bandwidth limits (10 Mbps up / 25 Mbps down) to ensure fair usage, enable PMF protection, and enforce VLAN 100 segregation from corporate network."
+Description: "Enable client isolation to prevent guest devices from communicating with each other, apply per-client bandwidth limits (50 Mbps up / 100 Mbps down) to ensure fair usage, enable PMF protection, and enforce VLAN 100 segregation from corporate network."
 Risk Level: low
 Confidence: 95
 
