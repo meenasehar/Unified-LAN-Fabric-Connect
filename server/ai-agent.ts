@@ -2042,37 +2042,50 @@ If query shows: {"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "securityProt
 Then affectedEntities: [{"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "type": "network"}]
 
 **CRITICAL - RUCKUS NETWORK SECURITY REMEDIATION**:
-When securing Ruckus open networks, you MUST update ALL security-related fields.
+When securing Ruckus open networks, you MUST use DPSK (Dynamic Pre-Shared Key) configuration.
 
-**DEFAULT CONFIGURATION**: Always use PSK (Pre-Shared Key) with WPA2Personal encryption and passphrase "test123$".
+**DEFAULT CONFIGURATION**: Always use DPSK with WPA2 encryption for enhanced per-device security.
 
-For OPEN to PSK+WPA2 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
-- "type": "psk" (change from "open" to "psk")
+**IMPORTANT - DPSK TYPE MUST BE LOWERCASE**: 
+The type field MUST be "dpsk" (all lowercase), NOT "DPSK" (uppercase) or "psk".
+The Ruckus API only accepts these type values: [aaa, dpsk, guest, hotspot20, open, psk]
+
+For OPEN to DPSK+WPA2 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
+- "type": "dpsk" (LOWERCASE - change from "open" to "dpsk")
 - "securityProtocol": "WPA2Personal"
 - "pmfEnabled": true (enable 802.11w Management Frame Protection)
 - "wlan.ssid": Copy the ACTUAL network SSID/name from the query result (e.g., if network name is "Guest-WiFi", set "wlan.ssid": "Guest-WiFi")
-- "wlan.wlanSecurity": "WPA2Personal"
+- "wlan.dpskService.enabled": true (REQUIRED for DPSK networks)
+- "wlan.dpskService.passphraseFormat": "MOST_SECURED" (options: "MOST_SECURED", "KEYBOARD_FRIENDLY", "NUMBERS_ONLY")
+- "wlan.dpskService.passphraseLength": 18 (8-63 characters, default 18)
+- "wlan.dpskService.passphraseExpiration": "UNLIMITED" (options: "UNLIMITED", "1_DAY", "1_WEEK", "1_MONTH", "1_YEAR")
 - "wlan.encryption.method": "WPA2"
 - "wlan.encryption.algorithm": "AES"
-- "wlan.encryption.passphrase": "test123$" (REQUIRED - always use this default)
 
 **CRITICAL - DO NOT USE PLACEHOLDERS**:
 NEVER use "{name}" or any placeholder in the SSID field. You MUST copy the exact network name from the query results.
 Example: If query shows network name "Allowed_MAC_Devices", then set "wlan.ssid": "Allowed_MAC_Devices"
 
+**CRITICAL - REMOVE wlanSecurity FOR DPSK**:
+DPSK networks do NOT use the "wlan.wlanSecurity" field. You MUST explicitly DELETE this field by setting it to null.
+Include: "wlan.wlanSecurity": null in the payload to remove the old value.
+
 **WRONG APPROACH - This does NOT actually secure the network**:
-Setting only "securityProtocol": "WPA2Personal" while keeping "type": "open" and "wlan.wlanSecurity": "Open" leaves the network INSECURE. All fields must be changed together.
+Setting only "type": "dpsk" without configuring dpskService leaves the network improperly configured. All fields must be changed together.
 
 **Example correct payload for network named "Guest-Network"**:
 {
-  "type": "psk",
+  "type": "dpsk",
   "securityProtocol": "WPA2Personal",
   "pmfEnabled": true,
   "wlan.ssid": "Guest-Network",
-  "wlan.wlanSecurity": "WPA2Personal",
+  "wlan.wlanSecurity": null,
+  "wlan.dpskService.enabled": true,
+  "wlan.dpskService.passphraseFormat": "MOST_SECURED",
+  "wlan.dpskService.passphraseLength": 18,
+  "wlan.dpskService.passphraseExpiration": "UNLIMITED",
   "wlan.encryption.method": "WPA2",
-  "wlan.encryption.algorithm": "AES",
-  "wlan.encryption.passphrase": "test123$"
+  "wlan.encryption.algorithm": "AES"
 }
 
 Examples of issues that should use the tool:
