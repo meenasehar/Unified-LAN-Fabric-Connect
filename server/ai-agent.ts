@@ -2499,12 +2499,28 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
     
     if (isGuestQuery && executionResult) {
       console.log('🔍 User query is specifically about guest networks - filtering data for security gap detection');
-      // Filter to only guest networks
-      if (Array.isArray(executionResult)) {
-        // Handle wrapped data structure
+      
+      // Check if this is a wrapped response object {fields, totalCount, page, data}
+      if (executionResult.data && Array.isArray(executionResult.data)) {
+        console.log(`   Detected wrapped response with ${executionResult.data.length} networks`);
+        const guestNetworks = executionResult.data.filter((network: any) => {
+          const vlanId = network.vlan || network.vlanId || 0;
+          const networkName = network.name || network.ssid || '';
+          return vlanId === 100 || 
+                 networkName.toLowerCase().includes('guest') || 
+                 networkName.toLowerCase().includes('visitor') ||
+                 network.nwSubType === 'guest' ||
+                 network.type === 'guest';
+        });
+        console.log(`   ✂️ Filtered from ${executionResult.data.length} networks to ${guestNetworks.length} guest networks`);
+        filteredDataForGaps = {...executionResult, data: guestNetworks};
+      }
+      // Check if this is an array of data
+      else if (Array.isArray(executionResult)) {
+        // Check if first item is a wrapper
         const firstItem = executionResult[0];
         if (firstItem && firstItem.data && Array.isArray(firstItem.data)) {
-          // Wrapped structure: {fields, totalCount, page, data}
+          console.log(`   Detected array with wrapped response containing ${firstItem.data.length} networks`);
           const guestNetworks = firstItem.data.filter((network: any) => {
             const vlanId = network.vlan || network.vlanId || 0;
             const networkName = network.name || network.ssid || '';
@@ -2514,10 +2530,11 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
                    network.nwSubType === 'guest' ||
                    network.type === 'guest';
           });
-          console.log(`   Filtered from ${firstItem.data.length} networks to ${guestNetworks.length} guest networks`);
+          console.log(`   ✂️ Filtered from ${firstItem.data.length} networks to ${guestNetworks.length} guest networks`);
           filteredDataForGaps = [{...firstItem, data: guestNetworks}];
         } else {
           // Direct array of networks
+          console.log(`   Detected direct array with ${executionResult.length} networks`);
           filteredDataForGaps = executionResult.filter((network: any) => {
             const vlanId = network.vlan || network.vlanId || 0;
             const networkName = network.name || network.ssid || '';
@@ -2527,7 +2544,7 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
                    network.nwSubType === 'guest' ||
                    network.type === 'guest';
           });
-          console.log(`   Filtered from ${executionResult.length} networks to ${filteredDataForGaps.length} guest networks`);
+          console.log(`   ✂️ Filtered from ${executionResult.length} networks to ${filteredDataForGaps.length} guest networks`);
         }
       }
     }
