@@ -1991,11 +1991,11 @@ NEXT_STEPS_JSON:
     "id": "step-1",
     "title": "Brief title",
     "description": "What needs to be done and why",
-    "remediable": "auto" | "manual" | "info",
-    "riskLevel": "low" | "medium" | "high",
+    "remediable": "auto",
+    "riskLevel": "medium",
     "confidence": 85,
-    "scope": "e.g., 3 Meraki networks",
-    "vendor": "Meraki" or "Ruckus" or "All",
+    "scope": "3 Meraki networks",
+    "vendor": "Meraki",
     "apiCalls": [
       {
         "method": "PUT",
@@ -2008,13 +2008,18 @@ NEXT_STEPS_JSON:
 ]
 
 **CRITICAL NEXT_STEPS GUIDELINES**:
-- Set remediable="auto" ONLY if you can specify exact API calls that would fix the issue
-- Set remediable="manual" if human verification is required (e.g., physical access, manual testing)
-- Set remediable="info" if this is informational only (monitoring, checking logs)
-- For AUTO steps: Include complete API specifications from the vendor documentation
-- Risk level based on impact: low (config tweaks), medium (network changes), high (security/authentication changes)
-- Confidence based on how certain you are the fix will work (85-95% for standard fixes, 70-85% for complex scenarios)
-- Scope describes what will be affected (number of devices/networks/sites)
+- remediable: Must be exactly "auto", "manual", or "info" (string value)
+  * "auto": ONLY if you can specify exact API calls that would fix the issue
+  * "manual": If human verification is required (physical access, manual testing)
+  * "info": If this is informational only (monitoring, checking logs)
+- riskLevel: Must be exactly "low", "medium", or "high" (string value)
+  * "low": Config tweaks, monitoring
+  * "medium": Network changes, VLAN adjustments
+  * "high": Security/authentication changes
+- confidence: Number between 0-100 (85-95 for standard fixes, 70-85 for complex)
+- scope: Describe what will be affected (e.g., "3 devices", "2 Meraki networks")
+- vendor: Must be exactly "Meraki", "Ruckus", or "All" (string value)
+- apiCalls: REQUIRED and non-empty for remediable="auto" steps. Omit for manual/info steps.
 
 Make NEXT_STEPS highly relevant to the specific query. For example:
 - If querying device health → suggest checking specific metrics, investigating issues found
