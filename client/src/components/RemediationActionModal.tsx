@@ -77,21 +77,25 @@ export function RemediationActionModal({
                   <AlertTriangle className="h-3 w-3 mr-1" />
                   {getRiskLabel(step.riskLevel)} Risk
                 </Badge>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="text-muted-foreground">AI Confidence</span>
-                    <span className="font-semibold">{step.confidence}%</span>
+                {step.confidence !== undefined && (
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between text-xs mb-1">
+                      <span className="text-muted-foreground">AI Confidence</span>
+                      <span className="font-semibold">{step.confidence}%</span>
+                    </div>
+                    <Progress value={step.confidence} className="h-2" />
                   </div>
-                  <Progress value={step.confidence} className="h-2" />
-                </div>
+                )}
               </div>
             </div>
 
             {/* Scope of Changes */}
-            {step.scope && (
+            {(step.scope || (step.affectedEntities && step.affectedEntities.length > 0)) && (
               <div className="space-y-2">
                 <h4 className="text-sm font-semibold">Scope of Changes</h4>
-                <p className="text-sm text-muted-foreground">{step.scope}</p>
+                {step.scope && (
+                  <p className="text-sm text-muted-foreground">{step.scope}</p>
+                )}
                 {step.affectedEntities && step.affectedEntities.length > 0 && (
                   <div className="mt-2 space-y-1">
                     {step.affectedEntities.map((entity, index) => (
