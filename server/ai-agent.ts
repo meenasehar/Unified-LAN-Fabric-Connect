@@ -2490,7 +2490,49 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
     });
 
     // Detect security gaps if we have device data
-    const securityGaps = executionResult ? detectSecurityGaps(executionResult) : [];
+    // Filter data if user specifically asked about guest networks
+    let filteredDataForGaps = executionResult;
+    const queryLower = request.prompt.toLowerCase();
+    const isGuestQuery = queryLower.includes('guest network') || 
+                         queryLower.includes('guest wifi') ||
+                         (queryLower.includes('guest') && queryLower.includes('network'));
+    
+    if (isGuestQuery && executionResult) {
+      console.log('🔍 User query is specifically about guest networks - filtering data for security gap detection');
+      // Filter to only guest networks
+      if (Array.isArray(executionResult)) {
+        // Handle wrapped data structure
+        const firstItem = executionResult[0];
+        if (firstItem && firstItem.data && Array.isArray(firstItem.data)) {
+          // Wrapped structure: {fields, totalCount, page, data}
+          const guestNetworks = firstItem.data.filter((network: any) => {
+            const vlanId = network.vlan || network.vlanId || 0;
+            const networkName = network.name || network.ssid || '';
+            return vlanId === 100 || 
+                   networkName.toLowerCase().includes('guest') || 
+                   networkName.toLowerCase().includes('visitor') ||
+                   network.nwSubType === 'guest' ||
+                   network.type === 'guest';
+          });
+          console.log(`   Filtered from ${firstItem.data.length} networks to ${guestNetworks.length} guest networks`);
+          filteredDataForGaps = [{...firstItem, data: guestNetworks}];
+        } else {
+          // Direct array of networks
+          filteredDataForGaps = executionResult.filter((network: any) => {
+            const vlanId = network.vlan || network.vlanId || 0;
+            const networkName = network.name || network.ssid || '';
+            return vlanId === 100 || 
+                   networkName.toLowerCase().includes('guest') || 
+                   networkName.toLowerCase().includes('visitor') ||
+                   network.nwSubType === 'guest' ||
+                   network.type === 'guest';
+          });
+          console.log(`   Filtered from ${executionResult.length} networks to ${filteredDataForGaps.length} guest networks`);
+        }
+      }
+    }
+    
+    const securityGaps = filteredDataForGaps ? detectSecurityGaps(filteredDataForGaps) : [];
 
     return {
       steps,
