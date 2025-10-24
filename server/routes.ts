@@ -84,6 +84,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug endpoint to query specific network details
+  app.get("/api/debug/network/:networkName", async (req, res) => {
+    try {
+      const networkName = decodeURIComponent(req.params.networkName);
+      console.log(`\n🔍 DEBUG: Querying network "${networkName}"`);
+      
+      if (process.env.RUCKUS_CLIENT_ID && process.env.RUCKUS_API_KEY) {
+        const { RuckusAPIClient } = await import("./ruckus-api");
+        const ruckusClient = new RuckusAPIClient({
+          clientId: process.env.RUCKUS_CLIENT_ID,
+          clientSecret: process.env.RUCKUS_API_KEY,
+          controllerUrl: process.env.RUCKUS_CONTROLLER_URL!,
+          tenantId: process.env.RUCKUS_TENANT_ID!
+        });
+        
+        const networks = await ruckusClient.discoverWirelessNetworks();
+        const targetNetwork = networks.find((n: any) => 
+          (n.name || n.ssid) === networkName
+        );
+        
+        if (!targetNetwork) {
+          return res.status(404).json({ 
+            error: "Network not found",
+            availableNetworks: networks.map((n: any) => n.name || n.ssid)
+          });
+        }
+        
+        console.log(`\n✅ Found network: ${targetNetwork.name}`);
+        console.log(`📋 Full network object:`, JSON.stringify(targetNetwork, null, 2));
+        console.log(`\n🔍 VLAN Fields:`);
+        console.log(`  network.vlan: ${targetNetwork.vlan}`);
+        console.log(`  network.vlanId: ${targetNetwork.vlanId}`);
+        console.log(`  network.wlan?.vlanId: ${targetNetwork.wlan?.vlanId}`);
+        
+        return res.json({
+          networkName: targetNetwork.name,
+          fullObject: targetNetwork,
+          vlanAnalysis: {
+            topLevelVlan: targetNetwork.vlan,
+            topLevelVlanId: targetNetwork.vlanId,
+            wlanVlanId: targetNetwork.wlan?.vlanId,
+            extractedValue: targetNetwork.vlan || targetNetwork.vlanId || 0
+          }
+        });
+      }
+      
+      res.status(400).json({ error: "Ruckus API not configured" });
+    } catch (error) {
+      console.error("Debug query error:", error);
+      res.status(500).json({ 
+        error: "Failed to query network",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   // AI Agent Network Remediation with Real API Calls
   app.post("/api/ai-agent/remediate-networks", async (req, res) => {
     try {
