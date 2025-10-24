@@ -1977,7 +1977,7 @@ Provide THREE responses:
    - Client-specific problems (which clients/MACs are affected)
    - SSID-specific issues (which networks are degraded)
    - Root cause analysis for any detected problems
-3. **NEXT STEPS** (3-5 specific, actionable recommendations with auto-remediation metadata): 
+3. **NEXT STEPS** (3-5 specific, actionable recommendations as markdown list): 
 
 Format your response as:
 SUMMARY: [your 1-2 sentence summary here]
@@ -1985,47 +1985,32 @@ SUMMARY: [your 1-2 sentence summary here]
 ANALYSIS:
 [your detailed markdown analysis here]
 
-NEXT_STEPS_JSON:
-[
-  {
-    "id": "step-1",
-    "title": "Brief title",
-    "description": "What needs to be done and why",
-    "remediable": "auto",
-    "riskLevel": "medium",
-    "confidence": 85,
-    "scope": "3 Meraki networks",
-    "vendor": "Meraki",
-    "apiCalls": [
-      {
-        "method": "PUT",
-        "endpoint": "/networks/{networkId}/wireless/ssids/{number}",
-        "payload": {"authMode": "psk", "encryptionMode": "wpa"},
-        "purpose": "Upgrade to WPA3"
-      }
-    ]
-  }
-]
+NEXT_STEPS:
+- [First specific, actionable recommendation based on what you found in the data]
+- [Second specific recommendation with technical details]
+- [Third recommendation addressing any issues or improvements identified]
+- [Fourth recommendation for ongoing monitoring or verification]
+- [Fifth recommendation for documentation or standardization]
 
 **CRITICAL NEXT_STEPS GUIDELINES**:
-- remediable: Must be exactly "auto", "manual", or "info" (string value)
-  * "auto": ONLY if you can specify exact API calls that would fix the issue
-  * "manual": If human verification is required (physical access, manual testing)
-  * "info": If this is informational only (monitoring, checking logs)
-- riskLevel: Must be exactly "low", "medium", or "high" (string value)
-  * "low": Config tweaks, monitoring
-  * "medium": Network changes, VLAN adjustments
-  * "high": Security/authentication changes
-- confidence: Number between 0-100 (85-95 for standard fixes, 70-85 for complex)
-- scope: Describe what will be affected (e.g., "3 devices", "2 Meraki networks")
-- vendor: Must be exactly "Meraki", "Ruckus", or "All" (string value)
-- apiCalls: REQUIRED and non-empty for remediable="auto" steps. Omit for manual/info steps.
+- Make recommendations HIGHLY SPECIFIC to what you found in the actual data
+- If you detected dormant/offline devices → recommend investigating and recovering them
+- If you found security issues (WPA2, open auth, no PMF) → recommend specific upgrades
+- If you found inconsistent configs → recommend standardization across vendors
+- If you found high latency/errors → recommend troubleshooting specific devices
+- Include specific device names, counts, and vendor names in recommendations
+- Each step should be detailed and actionable, not generic advice
+- Focus on the most important issues first (security > availability > optimization)
 
-Make NEXT_STEPS highly relevant to the specific query. For example:
-- If querying device health → suggest checking specific metrics, investigating issues found
-- If creating networks → suggest testing connectivity, verifying configuration
-- If analyzing security → suggest specific security improvements (with auto-remediation APIs)
-- If viewing devices → suggest next queries or actions based on what was found
+Examples of GOOD next steps:
+- "Investigate and recover the 2 dormant Meraki APs (Samus, 9172H) to ensure complete network coverage and security enforcement"
+- "Audit and upgrade Ruckus networks using open authentication or legacy protocols to at least WPA2-Personal with PMF"
+- "Standardize security protocols across both vendors, preferably moving to WPA3 where hardware supports it"
+
+Examples of BAD next steps (too generic):
+- "Review the data for insights"
+- "Consider security improvements"
+- "Monitor the network"
 
 Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. If some data is missing due to API failures, acknowledge it and work with what's available.`;
 
@@ -2045,46 +2030,18 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
           : "";
         
         // Parse summary, detailed analysis, and next steps from response
-        const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:|NEXT_STEPS_JSON:)[^\n]+)*)/i);
-        const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*?)(?=NEXT_STEPS_JSON:|$)/i);
-        const nextStepsJSONMatch = fullResponse.match(/NEXT_STEPS_JSON:\s*(\[[\s\S]*?\])\s*$/im);
+        const summaryMatch = fullResponse.match(/SUMMARY:\s*([^\n]+(?:\n(?!ANALYSIS:|NEXT_STEPS:)[^\n]+)*)/i);
+        const analysisMatch = fullResponse.match(/ANALYSIS:\s*([\s\S]*?)(?=NEXT_STEPS:|$)/i);
+        const nextStepsMatch = fullResponse.match(/NEXT_STEPS:\s*([\s\S]*?)$/i);
         
         aiSummary = summaryMatch ? summaryMatch[1].trim() : "";
         aiAnalysis = analysisMatch ? analysisMatch[1].trim() : fullResponse;
+        aiNextSteps = nextStepsMatch ? nextStepsMatch[1].trim() : "";
         
-        // Parse structured next steps JSON
-        if (nextStepsJSONMatch) {
-          try {
-            const jsonText = nextStepsJSONMatch[1].trim();
-            const parsedJson = JSON.parse(jsonText);
-            
-            // Validate each step with the schema
-            if (Array.isArray(parsedJson)) {
-              const validatedSteps: RemediationStep[] = [];
-              
-              for (const step of parsedJson) {
-                const result = remediationStepSchema.safeParse(step);
-                if (result.success) {
-                  validatedSteps.push(result.data);
-                } else {
-                  console.error(`⚠️ Skipping invalid remediation step:`, result.error.errors);
-                }
-              }
-              
-              parsedNextSteps = validatedSteps;
-              console.log(`✅ Validated ${validatedSteps.length}/${parsedJson.length} structured next step(s)`);
-            }
-          } catch (parseError) {
-            console.error("Failed to parse NEXT_STEPS_JSON:", parseError);
-            // Fallback: try to extract text-based next steps
-            const textNextStepsMatch = fullResponse.match(/NEXT_STEPS:\s*([\s\S]*)/i);
-            aiNextSteps = textNextStepsMatch ? textNextStepsMatch[1].trim() : "";
-          }
-        } else {
-          // Fallback: try to extract text-based next steps
-          const textNextStepsMatch = fullResponse.match(/NEXT_STEPS:\s*([\s\S]*)/i);
-          aiNextSteps = textNextStepsMatch ? textNextStepsMatch[1].trim() : "";
-        }
+        console.log("📊 Parsed AI Response:");
+        console.log("  - Summary:", aiSummary.substring(0, 100));
+        console.log("  - Analysis length:", aiAnalysis.length);
+        console.log("  - Next Steps:", aiNextSteps.substring(0, 200));
         
         console.log("✅ Claude analysis complete");
         
