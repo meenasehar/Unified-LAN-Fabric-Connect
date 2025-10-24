@@ -690,18 +690,37 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       }
       // Single array of SSIDs/networks
       else if (dataArray.length > 0) {
+        const firstItem = dataArray[0];
+        
+        // Check if this is a wrapped response with {fields, totalCount, page, data}
+        if (firstItem.data && Array.isArray(firstItem.data)) {
+          console.log(`   ${vendorName}: Detected wrapped response structure, extracting data array...`);
+          const extractedData = firstItem.data;
+          
+          if (extractedData.length > 0) {
+            const firstNetwork = extractedData[0];
+            // Check what type of data is inside
+            if (firstNetwork.name && (firstNetwork.type || firstNetwork.encryption || firstNetwork.nwType || firstNetwork.securityProtocol)) {
+              networks = extractedData;
+              console.log(`   ${vendorName}: Found ${networks.length} Ruckus networks in wrapped data`);
+            } else if (firstNetwork.number !== undefined && firstNetwork.authMode !== undefined) {
+              networks = extractedData.filter((ssid: any) => ssid.enabled !== false);
+              console.log(`   ${vendorName}: Found ${networks.length} Meraki SSIDs in wrapped data`);
+            }
+          }
+        }
         // Meraki SSIDs structure
-        if (dataArray[0].number !== undefined && dataArray[0].authMode !== undefined) {
+        else if (firstItem.number !== undefined && firstItem.authMode !== undefined) {
           networks = dataArray.filter((ssid: any) => ssid.enabled !== false);
           console.log(`   ${vendorName}: Found ${networks.length} Meraki SSIDs`);
         }
         // Ruckus networks (if array of networks)
-        else if (dataArray[0].name && (dataArray[0].type || dataArray[0].encryption || dataArray[0].nwType || dataArray[0].securityProtocol)) {
+        else if (firstItem.name && (firstItem.type || firstItem.encryption || firstItem.nwType || firstItem.securityProtocol)) {
           networks = dataArray;
           console.log(`   ${vendorName}: Found ${networks.length} Ruckus networks`);
         }
         else {
-          console.log(`   ${vendorName}: Data structure not recognized (first item keys):`, Object.keys(dataArray[0] || {}));
+          console.log(`   ${vendorName}: Data structure not recognized (first item keys):`, Object.keys(firstItem || {}));
         }
       }
     } else {
