@@ -1501,6 +1501,21 @@ export async function processDeviceOnboarding(
                   }
                   if (result?.organizationId) return result.id;
                   return null;
+                }},
+                { pattern: '{number}', extractFrom: (result: any) => {
+                  // Extract SSID number from wireless SSIDs array
+                  if (Array.isArray(result)) {
+                    const ssid = result.find((item: any) => 
+                      item.hasOwnProperty('number') && 
+                      item.hasOwnProperty('name') &&
+                      item.enabled !== false
+                    );
+                    if (ssid) return String(ssid.number);
+                    const anySSID = result.find((item: any) => item.hasOwnProperty('number'));
+                    if (anySSID) return String(anySSID.number);
+                  }
+                  if (result?.hasOwnProperty('number')) return String(result.number);
+                  return null;
                 }}
               ];
               
@@ -1680,6 +1695,28 @@ export async function processDeviceOnboarding(
                   return result.id;
                 }
                 return null;  // Don't fall back to just any id
+              }},
+              { pattern: '{number}', extractFrom: (result: any) => {
+                // Extract SSID number from wireless SSIDs array
+                // Meraki SSIDs have a 'number' field (0-14) and 'name' field
+                if (Array.isArray(result)) {
+                  // Look for an SSID object (has 'number' field and possibly 'name', 'enabled' fields)
+                  const ssid = result.find((item: any) => 
+                    item.hasOwnProperty('number') && 
+                    item.hasOwnProperty('name') &&
+                    item.enabled !== false  // Prefer enabled SSIDs
+                  );
+                  if (ssid) return String(ssid.number);  // Convert to string for URL replacement
+                  
+                  // Fallback: any SSID with a number field
+                  const anySSID = result.find((item: any) => item.hasOwnProperty('number'));
+                  if (anySSID) return String(anySSID.number);
+                }
+                // Single SSID object
+                if (result?.hasOwnProperty('number')) {
+                  return String(result.number);
+                }
+                return null;
               }},
               { pattern: '{id}', extractFrom: (result: any) => {
                 if (Array.isArray(result)) {
