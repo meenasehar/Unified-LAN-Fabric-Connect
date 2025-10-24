@@ -356,7 +356,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let apiClient: any = null;
       
       if (vendor === "Meraki" && process.env.MERAKI_API_KEY) {
-        apiClient = new MerakiAPIClient(process.env.MERAKI_API_KEY);
+        apiClient = new MerakiAPIClient({ apiKey: process.env.MERAKI_API_KEY });
       } else if (vendor === "Ruckus" && process.env.RUCKUS_CLIENT_ID) {
         apiClient = new RuckusAPIClient({
           clientId: process.env.RUCKUS_CLIENT_ID,

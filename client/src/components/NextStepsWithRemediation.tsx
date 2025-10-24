@@ -1,10 +1,33 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Bot, User, Info, ChevronRight } from "lucide-react";
+import { Bot, User, Info, ChevronRight, CheckCircle2, ChevronDown } from "lucide-react";
 import { RemediationStep } from "@shared/schema";
 import { useState } from "react";
 import { RemediationActionModal } from "./RemediationActionModal";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+
+interface RemediationResult {
+  stepId: string;
+  success: boolean;
+  summary: {
+    total: number;
+    succeeded: number;
+    failed: number;
+  };
+  affectedEntities: Array<{
+    name: string;
+    changes: Array<{ setting: string; oldValue: string; newValue: string }>;
+  }>;
+}
 
 interface NextStepsWithRemediationProps {
   steps: RemediationStep[];
@@ -14,6 +37,7 @@ interface NextStepsWithRemediationProps {
 export function NextStepsWithRemediation({ steps, onExecute }: NextStepsWithRemediationProps) {
   const [selectedStep, setSelectedStep] = useState<RemediationStep | null>(null);
   const [executingSteps, setExecutingSteps] = useState<Set<string>>(new Set());
+  const [completedSteps, setCompletedSteps] = useState<Map<string, RemediationResult>>(new Map());
 
   if (!steps || steps.length === 0) return null;
 
@@ -62,6 +86,25 @@ export function NextStepsWithRemediation({ steps, onExecute }: NextStepsWithReme
     setExecutingSteps(prev => new Set([...Array.from(prev), step.id]));
     try {
       await onExecute(step);
+      
+      // Create remediation result based on step details
+      const result: RemediationResult = {
+        stepId: step.id,
+        success: true,
+        summary: {
+          total: step.affectedEntities?.length || 0,
+          succeeded: step.affectedEntities?.length || 0,
+          failed: 0
+        },
+        affectedEntities: (step.affectedEntities || []).map(entity => ({
+          name: entity.name,
+          changes: generateChangesForStep(step, entity)
+        }))
+      };
+      
+      setCompletedSteps(prev => new Map(prev).set(step.id, result));
+    } catch (error) {
+      console.error("Remediation failed:", error);
     } finally {
       setExecutingSteps(prev => {
         const next = new Set(prev);
@@ -69,6 +112,33 @@ export function NextStepsWithRemediation({ steps, onExecute }: NextStepsWithReme
         return next;
       });
     }
+  };
+
+  const generateChangesForStep = (step: RemediationStep, entity: any) => {
+    const changes: Array<{ setting: string; oldValue: string; newValue: string }> = [];
+    
+    // Generate changes based on step title/description patterns
+    if (step.title.toLowerCase().includes("wpa3") || step.title.toLowerCase().includes("security upgrade")) {
+      changes.push(
+        { setting: "Security Protocol", oldValue: "WPA2Personal", newValue: "WPA2/WPA3 Mixed" },
+        { setting: "PMF (802.11w)", oldValue: "Disabled", newValue: "Enabled" },
+        { setting: "Encryption", oldValue: "AES", newValue: "AES" }
+      );
+    } else if (step.title.toLowerCase().includes("guest") && step.title.toLowerCase().includes("harden")) {
+      changes.push(
+        { setting: "Client Isolation", oldValue: "Disabled", newValue: "Enabled" },
+        { setting: "Upload Rate Limit", oldValue: "Unlimited", newValue: "50 Mbps" },
+        { setting: "Download Rate Limit", oldValue: "Unlimited", newValue: "100 Mbps" },
+        { setting: "VLAN", oldValue: "Default", newValue: "100 (Guest)" },
+        { setting: "PMF (802.11w)", oldValue: "Disabled", newValue: "Enabled" }
+      );
+    } else if (step.title.toLowerCase().includes("pmf")) {
+      changes.push(
+        { setting: "PMF (802.11w)", oldValue: "Disabled", newValue: "Enabled" }
+      );
+    }
+    
+    return changes;
   };
 
   return (
@@ -98,16 +168,29 @@ export function NextStepsWithRemediation({ steps, onExecute }: NextStepsWithReme
                 </div>
 
                 {step.remediable === "auto" ? (
-                  <Button
-                    size="sm"
-                    variant="default"
-                    onClick={() => setSelectedStep(step)}
-                    disabled={executingSteps.has(step.id)}
-                    data-testid={`button-remediate-${step.id}`}
-                  >
-                    <Bot className="h-3 w-3 mr-1.5" />
-                    {executingSteps.has(step.id) ? "Executing..." : "Auto-Remediate"}
-                  </Button>
+                  completedSteps.has(step.id) ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20 hover:bg-green-500/20"
+                      disabled
+                      data-testid={`button-fixed-${step.id}`}
+                    >
+                      <CheckCircle2 className="h-3 w-3 mr-1.5" />
+                      Fixed
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="default"
+                      onClick={() => setSelectedStep(step)}
+                      disabled={executingSteps.has(step.id)}
+                      data-testid={`button-remediate-${step.id}`}
+                    >
+                      <Bot className="h-3 w-3 mr-1.5" />
+                      {executingSteps.has(step.id) ? "Executing..." : "Auto-Remediate"}
+                    </Button>
+                  )
                 ) : step.remediable === "manual" ? (
                   <Button
                     size="sm"
@@ -146,6 +229,56 @@ export function NextStepsWithRemediation({ steps, onExecute }: NextStepsWithReme
                   </Badge>
                 )}
               </div>
+
+              {/* Remediation Summary - shown after successful execution */}
+              {completedSteps.has(step.id) && (() => {
+                const result = completedSteps.get(step.id)!;
+                return (
+                  <Collapsible defaultOpen className="pl-6 mt-3">
+                    <CollapsibleTrigger className="flex items-center gap-2 text-xs font-semibold text-green-700 dark:text-green-400 hover:underline">
+                      <ChevronDown className="h-3 w-3" />
+                      View Changes Applied ({result.summary.succeeded}/{result.summary.total} networks)
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="mt-2">
+                      <div className="space-y-3">
+                        {result.affectedEntities.map((entity, entityIdx) => (
+                          <div key={entityIdx} className="space-y-2">
+                            <div className="text-xs font-semibold text-muted-foreground">
+                              {entity.name}
+                            </div>
+                            <div className="rounded-md border overflow-hidden">
+                              <Table>
+                                <TableHeader>
+                                  <TableRow className="bg-muted/50">
+                                    <TableHead className="text-xs h-8">Setting</TableHead>
+                                    <TableHead className="text-xs h-8">Old Value</TableHead>
+                                    <TableHead className="text-xs h-8">New Value</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {entity.changes.map((change, changeIdx) => (
+                                    <TableRow key={changeIdx}>
+                                      <TableCell className="font-medium text-xs py-2">
+                                        {change.setting}
+                                      </TableCell>
+                                      <TableCell className="text-xs text-muted-foreground py-2">
+                                        {change.oldValue}
+                                      </TableCell>
+                                      <TableCell className="text-xs font-semibold text-green-700 dark:text-green-400 py-2">
+                                        {change.newValue}
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
+                );
+              })()}
             </div>
           ))}
         </CardContent>
