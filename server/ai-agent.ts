@@ -1620,6 +1620,42 @@ export async function processDeviceOnboarding(
             }
           }
           
+          // AUTO-POPULATE CLIENTS: Replace "POPULATE_FROM_CLIENTS_CALL" with actual client MACs
+          if (apiCall.payload && 
+              typeof apiCall.payload.clients === 'string' && 
+              apiCall.payload.clients === 'POPULATE_FROM_CLIENTS_CALL') {
+            console.log('🔍 Detecting POPULATE_FROM_CLIENTS_CALL pattern...');
+            
+            // Look for clients in previous results
+            let clientMacs: string[] = [];
+            for (let j = allResults.length - 1; j >= 0; j--) {
+              const prevResult = allResults[j];
+              
+              // Check if this result contains clients array
+              if (Array.isArray(prevResult) && prevResult.length > 0 && prevResult[0].mac) {
+                clientMacs = prevResult.map((client: any) => client.mac).filter(Boolean);
+                console.log(`   ✅ Found ${clientMacs.length} client MACs from previous result`);
+                break;
+              }
+            }
+            
+            if (clientMacs.length > 0) {
+              // Meraki API allows max 50 clients per call
+              const maxClients = 50;
+              const selectedMacs = clientMacs.slice(0, maxClients);
+              apiCall.payload.clients = selectedMacs.join(',');
+              console.log(`   ✅ Populated 'clients' parameter with ${selectedMacs.length} MACs`);
+            } else {
+              console.log(`   ⚠️  No client MACs found in previous results - skipping this API call`);
+              // Skip this API call
+              if (steps[i]) {
+                steps[i].status = "error";
+                steps[i].errorReason = "No clients found to query application usage";
+              }
+              continue;  // Skip to next API call
+            }
+          }
+          
           // Execute the API call dynamically
           let result = await apiClient.executeDynamicAPI(apiCall);
           
