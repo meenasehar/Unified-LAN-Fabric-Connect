@@ -5,6 +5,82 @@ export const merakiApiDocumentation = `
 - API Key required in header: X-Cisco-Meraki-API-Key
 - Base URL: https://api.meraki.com/api/v1
 
+## CRITICAL: Application Blocking via Wireless SSID Layer-7 Firewall Rules
+
+**USE THIS FOR BLOCKING APPLICATIONS (Facebook, YouTube, etc.)**
+
+### Get SSID L7 Firewall Rules
+- Endpoint: GET /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules
+- Returns: Current Layer-7 firewall rules for the specified SSID
+- Response: Array of rule objects with policy, type, value, comment
+- Use case: Retrieve existing application/content blocking rules before modification
+
+### Update SSID L7 Firewall Rules (PRIMARY BLOCKING METHOD)
+- Endpoint: PUT /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules
+- **This is how you block applications on Meraki - NOT via group policies or client-specific rules**
+- Payload: { "rules": [...] }
+- Rule Object Structure:
+  - policy: "deny" (only deny is supported for wireless L7 rules)
+  - type: "application", "applicationCategory", "host", "ipRange", "port"
+  - value: Corresponding identifier (see below)
+  - comment (optional): Human-readable description
+- Rule Types and Values:
+  - application: "meraki:layer7/application/{appId}" (e.g., "meraki:layer7/application/5" for Facebook)
+  - applicationCategory: "meraki:layer7/category/{catId}" (e.g., "meraki:layer7/category/2" for Social Media)
+  - host: domain name (e.g., "facebook.com", "*.facebook.com")
+  - ipRange: CIDR notation (e.g., "10.1.2.0/24" or "10.1.2.0/24:4444" with port)
+  - port: port number as string (e.g., "23")
+- Behavior Notes:
+  - Only "deny" policy is supported for wireless L7 rules
+  - Rule ordering matters (first match wins)
+  - PUT replaces the entire rule set (not incremental)
+  - Empty array [] clears all rules
+  - **CRITICAL WORKFLOW**: Always GET existing rules first, modify array, then PUT back
+  - Rules apply to ALL clients on that SSID (not per-client)
+- Returns: Updated rule set
+- Use case: Block specific applications, domains, or categories on wireless SSIDs
+- Example payload:
+  {
+    "rules": [
+      {
+        "policy": "deny",
+        "type": "application",
+        "value": "meraki:layer7/application/5",
+        "comment": "Block Facebook"
+      },
+      {
+        "policy": "deny",
+        "type": "host",
+        "value": "*.tiktok.com",
+        "comment": "Block TikTok domain"
+      }
+    ]
+  }
+
+### Get Application Categories (for L7 Rules)
+- Endpoint: GET /networks/{networkId}/appliance/firewall/l7FirewallRules/applicationCategories
+- Returns: List of available application categories and their IDs
+- Response: Array with id, name, applications array
+- Use case: Discover application IDs and category IDs for use in L7 firewall rules
+- **Common Applications** (memorize these):
+  - Facebook: meraki:layer7/application/5
+  - YouTube: meraki:layer7/application/53
+  - Netflix: meraki:layer7/application/119
+  - Twitter: meraki:layer7/application/194
+  - Instagram: meraki:layer7/application/267
+  - TikTok: meraki:layer7/application/1141
+- **Common Categories**:
+  - Social Media: meraki:layer7/category/2
+  - Streaming Media: meraki:layer7/category/4
+  - File Sharing: meraki:layer7/category/6
+
+### Get Wireless SSIDs (needed for L7 blocking)
+- Endpoint: GET /networks/{networkId}/wireless/ssids
+- Returns: Array of SSIDs configured on the network
+- Response fields: number (SSID index 0-14), name, enabled, ssidAdminAccessible, authMode, encryptionMode
+- Use case: Find which SSID number to use when configuring L7 firewall rules
+- **IMPORTANT**: To block an app for a client, you need their SSID number from this endpoint
+
 ## Organization Management
 
 ### List All Organizations
@@ -238,71 +314,6 @@ export const merakiApiDocumentation = `
 ### Reboot Device
 - Endpoint: POST /devices/{serial}/reboot
 - Returns: Success message
-
-## Wireless SSID Layer-7 Firewall Rules
-
-### Get SSID L7 Firewall Rules
-- Endpoint: GET /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules
-- Returns: Current Layer-7 firewall rules for the specified SSID
-- Response: Array of rule objects with policy, type, value, comment
-- Use case: Retrieve existing application/content blocking rules before modification
-
-### Update SSID L7 Firewall Rules
-- Endpoint: PUT /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules
-- Payload: { "rules": [...] }
-- Rule Object Structure:
-  - policy: "deny" (only deny is supported for wireless L7 rules)
-  - type: "application", "applicationCategory", "host", "ipRange", "port"
-  - value: Corresponding identifier (see below)
-  - comment (optional): Human-readable description
-- Rule Types and Values:
-  - application: "meraki:layer7/application/{appId}" (e.g., "meraki:layer7/application/5" for Facebook)
-  - applicationCategory: "meraki:layer7/category/{catId}" (e.g., "meraki:layer7/category/2" for Social Media)
-  - host: domain name (e.g., "facebook.com", "*.facebook.com")
-  - ipRange: CIDR notation (e.g., "10.1.2.0/24" or "10.1.2.0/24:4444" with port)
-  - port: port number as string (e.g., "23")
-- Behavior Notes:
-  - Only "deny" policy is supported for wireless L7 rules
-  - Rule ordering matters (first match wins)
-  - PUT replaces the entire rule set (not incremental)
-  - Empty array [] clears all rules
-  - Always GET existing rules first, modify array, then PUT back
-- Returns: Updated rule set
-- Use case: Block specific applications, domains, or categories on wireless SSIDs
-- Example payload:
-  {
-    "rules": [
-      {
-        "policy": "deny",
-        "type": "application",
-        "value": "meraki:layer7/application/5",
-        "comment": "Block Facebook"
-      },
-      {
-        "policy": "deny",
-        "type": "host",
-        "value": "*.tiktok.com",
-        "comment": "Block TikTok domain"
-      }
-    ]
-  }
-
-### Get Application Categories (for L7 Rules)
-- Endpoint: GET /networks/{networkId}/appliance/firewall/l7FirewallRules/applicationCategories
-- Returns: List of available application categories and their IDs
-- Response: Array with id, name, applications array
-- Use case: Discover application IDs and category IDs for use in L7 firewall rules
-- Common Applications:
-  - Facebook: meraki:layer7/application/5
-  - YouTube: meraki:layer7/application/53
-  - Netflix: meraki:layer7/application/119
-  - Twitter: meraki:layer7/application/194
-  - Instagram: meraki:layer7/application/267
-  - TikTok: meraki:layer7/application/1141
-- Common Categories:
-  - Social Media: meraki:layer7/category/2
-  - Streaming Media: meraki:layer7/category/4
-  - File Sharing: meraki:layer7/category/6
 
 ## Common Query Patterns
 
