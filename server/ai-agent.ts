@@ -2046,13 +2046,18 @@ When securing Ruckus open networks or upgrading to WPA3, you MUST update ALL sec
 
 **DEFAULT CONFIGURATION**: Always use DPSK (Dynamic Pre-Shared Key) for enhanced security with passphrase "test123$".
 
+**IMPORTANT - DPSK vs PSK ENUM VALUES**:
+When type is "dpsk", the wlanSecurity enum values are DIFFERENT:
+- For PSK: Use "WPA2Personal", "WPA3Personal"
+- For DPSK: Use "WPA2", "WPA3", "WPA2_WPA3_MIXED" (NO "Personal" suffix!)
+
 For OPEN to WPA2/WPA3 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
 - "type": "dpsk" (change from "open" to "dpsk" - ALWAYS use DPSK by default, not "psk")
 - "dpskEnabled": true (REQUIRED when type is "dpsk")
-- "securityProtocol": "WPA2Personal" (or "WPA3Personal" or "WPA2_WPA3_MIXED")
+- "securityProtocol": "WPA2Personal" (or "WPA3Personal" or "WPA2_WPA3_MIXED" - this field keeps "Personal")
 - "pmfEnabled": true (enable 802.11w Management Frame Protection)
-- "wlan.ssid": "[network name]" (must match the SSID)
-- "wlan.wlanSecurity": "WPA2Personal" (MUST match securityProtocol)
+- "wlan.ssid": Use the ACTUAL network SSID from query results, NOT "{name}" placeholder
+- "wlan.wlanSecurity": "WPA2" or "WPA3" or "WPA2_WPA3_MIXED" (NO "Personal" suffix for DPSK!)
 - "wlan.encryption.method": "WPA2" (or "WPA3" or "WPA2_WPA3_MIXED")
 - "wlan.encryption.algorithm": "AES"
 - "wlan.encryption.passphrase": "test123$" (REQUIRED - always use this default)
@@ -2063,9 +2068,9 @@ Setting only "securityProtocol": "WPA3" and "pmfEnabled": true while keeping "ty
 **Key fields that MUST be changed together**:
 1. type: "open" to "dpsk" (ALWAYS use DPSK by default for enhanced security)
 2. dpskEnabled: true (required when using DPSK)
-3. securityProtocol: "Open" to "WPA2Personal" / "WPA3Personal" / "WPA2_WPA3_MIXED"
-4. wlan.ssid: set to the network SSID
-5. wlan.wlanSecurity: "Open" to same as securityProtocol
+3. securityProtocol: "WPA2Personal" / "WPA3Personal" / "WPA2_WPA3_MIXED" (keeps "Personal")
+4. wlan.ssid: Use actual SSID from query results (e.g., "Guest-WiFi", NOT "{name}")
+5. wlan.wlanSecurity: "WPA2" / "WPA3" / "WPA2_WPA3_MIXED" (NO "Personal" for DPSK)
 6. wlan.encryption: Add method, algorithm, and passphrase="test123$"
 7. pmfEnabled: true (for WPA3 or mixed mode)
 
