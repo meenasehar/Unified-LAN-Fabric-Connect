@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DataVisualization } from "./DataVisualization";
 
 interface DeviceDataDisplayProps {
   deviceData: any;
@@ -194,35 +195,40 @@ export function DeviceDataDisplay({ deviceData, isCollapsible = false }: DeviceD
   );
 
   const bodyNode = (
-    <ScrollArea className="h-[400px]">
-      <div className="space-y-4">
-        {devices.map((device: any, index: number) => (
-          <div
-            key={index}
-            className="p-4 rounded-md border border-border hover-elevate"
-            data-testid={`device-item-${index}`}
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div className="flex items-center gap-2">
-                {device.status?.includes("Operational") || device.healthStatus === "EXCELLENT" ? (
-                  <CheckCircle2 className="h-4 w-4 text-chart-1" />
-                ) : (
-                  <XCircle className="h-4 w-4 text-muted-foreground" />
-                )}
-                <span className="font-semibold text-sm">
-                  {device.name || device.deviceName || device.apName || `Device ${index + 1}`}
-                </span>
+    <>
+      {/* Show data visualization if applicable */}
+      <DataVisualization data={devices} />
+      
+      {/* Raw data display */}
+      <ScrollArea className="h-[400px] mt-4">
+        <div className="space-y-4">
+          {devices.map((device: any, index: number) => (
+            <div
+              key={index}
+              className="p-4 rounded-md border border-border hover-elevate"
+              data-testid={`device-item-${index}`}
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  {device.status?.includes("Operational") || device.healthStatus === "EXCELLENT" ? (
+                    <CheckCircle2 className="h-4 w-4 text-chart-1" />
+                  ) : (
+                    <XCircle className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className="font-semibold text-sm">
+                    {device.name || device.deviceName || device.apName || `Device ${index + 1}`}
+                  </span>
+                </div>
+                <Badge variant="outline" className="text-xs">
+                  {device.model || device.deviceModel || device.securityProtocol || "Network"}
+                </Badge>
               </div>
-              <Badge variant="outline" className="text-xs">
-                {device.model || device.deviceModel || device.securityProtocol || "Network"}
-              </Badge>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              {device.ssid && (
-                <div>
-                  <div className="text-muted-foreground mb-1">SSID</div>
-                  <div className="font-mono">{device.ssid}</div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                {device.ssid && (
+                  <div>
+                    <div className="text-muted-foreground mb-1">SSID</div>
+                    <div className="font-mono">{device.ssid}</div>
                 </div>
               )}
               {device.vlan !== undefined && (
@@ -302,6 +308,7 @@ export function DeviceDataDisplay({ deviceData, isCollapsible = false }: DeviceD
         ))}
       </div>
     </ScrollArea>
+    </>
   );
 
   return renderResultCard(titleNode, bodyNode);
