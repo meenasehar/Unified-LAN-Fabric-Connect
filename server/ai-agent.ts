@@ -1151,7 +1151,7 @@ export async function processDeviceOnboarding(
       messages: [
         {
           role: "user",
-          content: `User request: "${request.prompt}"\n\nAnalyze this request and return the exact API specification(s) needed to fulfill it. Use the Ruckus API documentation provided in your context.`,
+          content: `User request: "${request.prompt}"\n\nAnalyze this request and return the exact API specification(s) needed to fulfill it. Use the Ruckus and Meraki API documentation provided in your context.`,
         },
       ],
       system: SYSTEM_PROMPT,
