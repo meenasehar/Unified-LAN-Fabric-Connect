@@ -1943,6 +1943,34 @@ export async function processDeviceOnboarding(
             }
           }
           
+          // PAYLOAD NORMALIZATION: Map semantic aliases to API-expected fields
+          if (apiCall.payload && typeof apiCall.payload === 'object') {
+            const normalized = { ...apiCall.payload };
+            let needsNormalization = false;
+            
+            // Ruckus client blocking: blockAccess → status
+            if ('blockAccess' in normalized) {
+              const blockAccessValue = normalized.blockAccess;
+              delete normalized.blockAccess;
+              
+              // Map boolean blockAccess to status string
+              normalized.status = blockAccessValue ? 'BLOCKED' : 'AUTHORIZED';
+              needsNormalization = true;
+              
+              console.log(`🔧 Normalizing payload: blockAccess=${blockAccessValue} → status="${normalized.status}"`);
+              
+              // Optionally preserve blockReason as description
+              if (normalized.blockReason) {
+                console.log(`   Preserving blockReason: "${normalized.blockReason}"`);
+              }
+            }
+            
+            // Apply normalized payload if changes were made
+            if (needsNormalization) {
+              apiCall.payload = normalized;
+            }
+          }
+          
           // Execute the API call dynamically
           let result = await apiClient.executeDynamicAPI(apiCall);
           
