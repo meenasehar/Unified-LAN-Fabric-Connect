@@ -1620,11 +1620,17 @@ export async function processDeviceOnboarding(
             }
           }
           
-          // AUTO-POPULATE CLIENTS: Replace "POPULATE_FROM_CLIENTS_CALL" with actual client MACs
-          if (apiCall.payload && 
-              typeof apiCall.payload.clients === 'string' && 
-              apiCall.payload.clients === 'POPULATE_FROM_CLIENTS_CALL') {
-            console.log('🔍 Detecting POPULATE_FROM_CLIENTS_CALL pattern...');
+          // AUTO-POPULATE CLIENTS: For Meraki applicationUsage endpoint
+          const isApplicationUsageEndpoint = 
+            vendor === 'Meraki' && 
+            apiCall.endpoint?.includes('/clients/applicationUsage');
+          
+          const needsClientPopulation = 
+            isApplicationUsageEndpoint && 
+            (!apiCall.payload?.clients || apiCall.payload.clients === 'POPULATE_FROM_CLIENTS_CALL');
+          
+          if (needsClientPopulation) {
+            console.log('🔍 Detecting applicationUsage endpoint - auto-populating clients...');
             
             // Look for clients in previous results
             let clientMacs: string[] = [];
@@ -1632,7 +1638,7 @@ export async function processDeviceOnboarding(
               const prevResult = allResults[j];
               
               // Check if this result contains clients array
-              if (Array.isArray(prevResult) && prevResult.length > 0 && prevResult[0].mac) {
+              if (Array.isArray(prevResult) && prevResult.length > 0 && prevResult[0]?.mac) {
                 clientMacs = prevResult.map((client: any) => client.mac).filter(Boolean);
                 console.log(`   ✅ Found ${clientMacs.length} client MACs from previous result`);
                 break;
@@ -1643,6 +1649,12 @@ export async function processDeviceOnboarding(
               // Meraki API allows max 50 clients per call
               const maxClients = 50;
               const selectedMacs = clientMacs.slice(0, maxClients);
+              
+              // Ensure payload exists
+              if (!apiCall.payload) {
+                apiCall.payload = {};
+              }
+              
               apiCall.payload.clients = selectedMacs.join(',');
               console.log(`   ✅ Populated 'clients' parameter with ${selectedMacs.length} MACs`);
             } else {
