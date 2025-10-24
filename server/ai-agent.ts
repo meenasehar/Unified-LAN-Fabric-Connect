@@ -2042,37 +2042,47 @@ If query shows: {"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "securityProt
 Then affectedEntities: [{"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "type": "network"}]
 
 **CRITICAL - RUCKUS NETWORK SECURITY REMEDIATION**:
-When securing Ruckus open networks or upgrading to WPA3, you MUST update ALL security-related fields.
+When securing Ruckus open networks, you MUST update ALL security-related fields.
 
-**DEFAULT CONFIGURATION**: Always use DPSK (Dynamic Pre-Shared Key) for enhanced security with passphrase "test123$".
+**DEFAULT CONFIGURATION**: Always use DPSK (Dynamic Pre-Shared Key) with WPA2 encryption and passphrase "test123$".
 
-**IMPORTANT - DPSK vs PSK ENUM VALUES**:
-When type is "dpsk", the wlanSecurity enum values are DIFFERENT:
-- For PSK: Use "WPA2Personal", "WPA3Personal"
-- For DPSK: Use "WPA2", "WPA3", "WPA2_WPA3_MIXED" (NO "Personal" suffix!)
+**IMPORTANT - DPSK ONLY SUPPORTS WPA2**:
+When type is "dpsk", you MUST use WPA2 encryption. WPA3 is NOT supported for DPSK networks.
+Valid values:
+- "wlanSecurity": "WPA2" (ONLY valid value for DPSK - NOT WPA3!)
+- "encryption.method": "WPA2" (ONLY valid value for DPSK - NOT WPA3!)
+- "securityProtocol": "WPA2Personal" (this field keeps "Personal" suffix)
 
-For OPEN to WPA2/WPA3 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
+For OPEN to DPSK+WPA2 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
 - "type": "dpsk" (change from "open" to "dpsk" - ALWAYS use DPSK by default, not "psk")
 - "dpskEnabled": true (REQUIRED when type is "dpsk")
-- "securityProtocol": "WPA2Personal" (or "WPA3Personal" or "WPA2_WPA3_MIXED" - this field keeps "Personal")
+- "securityProtocol": "WPA2Personal" (this field keeps "Personal" suffix)
 - "pmfEnabled": true (enable 802.11w Management Frame Protection)
-- "wlan.ssid": Use the ACTUAL network SSID from query results, NOT "{name}" placeholder
-- "wlan.wlanSecurity": "WPA2" or "WPA3" or "WPA2_WPA3_MIXED" (NO "Personal" suffix for DPSK!)
-- "wlan.encryption.method": "WPA2" (or "WPA3" or "WPA2_WPA3_MIXED")
+- "wlan.ssid": Copy the ACTUAL network SSID/name from the query result (e.g., if network name is "Guest-WiFi", set "wlan.ssid": "Guest-WiFi")
+- "wlan.wlanSecurity": "WPA2" (ONLY valid value - NOT "WPA2Personal", NOT "WPA3"!)
+- "wlan.encryption.method": "WPA2" (ONLY valid value - NOT "WPA3"!)
 - "wlan.encryption.algorithm": "AES"
 - "wlan.encryption.passphrase": "test123$" (REQUIRED - always use this default)
 
-**WRONG APPROACH - This does NOT actually secure the network**:
-Setting only "securityProtocol": "WPA3" and "pmfEnabled": true while keeping "type": "open" and "wlan.wlanSecurity": "Open" leaves the network INSECURE. All fields must be changed together.
+**CRITICAL - DO NOT USE PLACEHOLDERS**:
+NEVER use "{name}" or any placeholder in the SSID field. You MUST copy the exact network name from the query results.
+Example: If query shows network name "Allowed_MAC_Devices", then set "wlan.ssid": "Allowed_MAC_Devices"
 
-**Key fields that MUST be changed together**:
-1. type: "open" to "dpsk" (ALWAYS use DPSK by default for enhanced security)
-2. dpskEnabled: true (required when using DPSK)
-3. securityProtocol: "WPA2Personal" / "WPA3Personal" / "WPA2_WPA3_MIXED" (keeps "Personal")
-4. wlan.ssid: Use actual SSID from query results (e.g., "Guest-WiFi", NOT "{name}")
-5. wlan.wlanSecurity: "WPA2" / "WPA3" / "WPA2_WPA3_MIXED" (NO "Personal" for DPSK)
-6. wlan.encryption: Add method, algorithm, and passphrase="test123$"
-7. pmfEnabled: true (for WPA3 or mixed mode)
+**WRONG APPROACH - This does NOT actually secure the network**:
+Setting only "securityProtocol": "WPA2Personal" while keeping "type": "open" and "wlan.wlanSecurity": "Open" leaves the network INSECURE. All fields must be changed together.
+
+**Example correct payload for network named "Guest-Network"**:
+{
+  "type": "dpsk",
+  "dpskEnabled": true,
+  "securityProtocol": "WPA2Personal",
+  "pmfEnabled": true,
+  "wlan.ssid": "Guest-Network",
+  "wlan.wlanSecurity": "WPA2",
+  "wlan.encryption.method": "WPA2",
+  "wlan.encryption.algorithm": "AES",
+  "wlan.encryption.passphrase": "test123$"
+}
 
 Examples of issues that should use the tool:
 - Voice traffic latency → QoS optimization with specific Meraki API calls
