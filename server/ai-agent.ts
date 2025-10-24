@@ -1625,12 +1625,21 @@ export async function processDeviceOnboarding(
             vendor === 'Meraki' && 
             apiCall.endpoint?.includes('/clients/applicationUsage');
           
+          // Detect if clients parameter is missing or contains a placeholder
+          const clientsValue = apiCall.payload?.clients;
+          const isPlaceholder = typeof clientsValue === 'string' && 
+            (clientsValue.includes('POPULATE') || 
+             clientsValue.includes('DERIVED') || 
+             clientsValue.includes('FROM_CLIENTS') ||
+             clientsValue.includes('QUERY') ||
+             clientsValue.includes('PREVIOUS'));
+          
           const needsClientPopulation = 
             isApplicationUsageEndpoint && 
-            (!apiCall.payload?.clients || apiCall.payload.clients === 'POPULATE_FROM_CLIENTS_CALL');
+            (!clientsValue || isPlaceholder);
           
           if (needsClientPopulation) {
-            console.log('🔍 Detecting applicationUsage endpoint - auto-populating clients...');
+            console.log(`🔍 Detecting applicationUsage endpoint - auto-populating clients... (current value: ${clientsValue || 'missing'})`);
             
             // Look for clients in previous results
             let clientMacs: string[] = [];
