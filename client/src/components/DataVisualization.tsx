@@ -96,6 +96,14 @@ function aggregateClientData(data: any[]) {
 }
 
 export function DataVisualization({ data }: DataVisualizationProps) {
+  console.log('DataVisualization - received data:', data);
+  console.log('DataVisualization - isArray:', Array.isArray(data));
+  if (Array.isArray(data) && data.length > 0) {
+    console.log('DataVisualization - first item:', data[0]);
+    console.log('DataVisualization - detectApplicationUsage:', detectApplicationUsage(data));
+    console.log('DataVisualization - detectClientTraffic:', detectClientTraffic(data));
+  }
+  
   if (!data) return null;
 
   const hasAppUsage = detectApplicationUsage(data);
