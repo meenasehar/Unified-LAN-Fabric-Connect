@@ -677,7 +677,7 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
             break; // Found SSIDs, stop searching
           }
           // Ruckus networks (if array of networks)
-          else if (firstItem.name && (firstItem.type || firstItem.encryption)) {
+          else if (firstItem.name && (firstItem.type || firstItem.encryption || firstItem.nwType || firstItem.securityProtocol)) {
             networks = apiResult;
             console.log(`   ${vendorName}: Found ${networks.length} Ruckus networks in API result #${i + 1}`);
             break; // Found networks, stop searching
@@ -696,7 +696,7 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
           console.log(`   ${vendorName}: Found ${networks.length} Meraki SSIDs`);
         }
         // Ruckus networks (if array of networks)
-        else if (dataArray[0].name && (dataArray[0].type || dataArray[0].encryption)) {
+        else if (dataArray[0].name && (dataArray[0].type || dataArray[0].encryption || dataArray[0].nwType || dataArray[0].securityProtocol)) {
           networks = dataArray;
           console.log(`   ${vendorName}: Found ${networks.length} Ruckus networks`);
         }
