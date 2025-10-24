@@ -2044,23 +2044,15 @@ Then affectedEntities: [{"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "type
 **CRITICAL - RUCKUS NETWORK SECURITY REMEDIATION**:
 When securing Ruckus open networks, you MUST update ALL security-related fields.
 
-**DEFAULT CONFIGURATION**: Always use DPSK (Dynamic Pre-Shared Key) with WPA2 encryption and passphrase "test123$".
+**DEFAULT CONFIGURATION**: Always use PSK (Pre-Shared Key) with WPA2Personal encryption and passphrase "test123$".
 
-**IMPORTANT - DPSK ONLY SUPPORTS WPA2**:
-When type is "dpsk", you MUST use WPA2 encryption. WPA3 is NOT supported for DPSK networks.
-Valid values:
-- "wlanSecurity": "WPA2" (ONLY valid value for DPSK - NOT WPA3!)
-- "encryption.method": "WPA2" (ONLY valid value for DPSK - NOT WPA3!)
-- "securityProtocol": "WPA2Personal" (this field keeps "Personal" suffix)
-
-For OPEN to DPSK+WPA2 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
-- "type": "dpsk" (change from "open" to "dpsk" - ALWAYS use DPSK by default, not "psk")
-- "dpskEnabled": true (REQUIRED when type is "dpsk")
-- "securityProtocol": "WPA2Personal" (this field keeps "Personal" suffix)
+For OPEN to PSK+WPA2 conversion, the PUT /wifiNetworks/{id} payload MUST include these CRITICAL fields:
+- "type": "psk" (change from "open" to "psk")
+- "securityProtocol": "WPA2Personal"
 - "pmfEnabled": true (enable 802.11w Management Frame Protection)
 - "wlan.ssid": Copy the ACTUAL network SSID/name from the query result (e.g., if network name is "Guest-WiFi", set "wlan.ssid": "Guest-WiFi")
-- "wlan.wlanSecurity": "WPA2" (ONLY valid value - NOT "WPA2Personal", NOT "WPA3"!)
-- "wlan.encryption.method": "WPA2" (ONLY valid value - NOT "WPA3"!)
+- "wlan.wlanSecurity": "WPA2Personal"
+- "wlan.encryption.method": "WPA2"
 - "wlan.encryption.algorithm": "AES"
 - "wlan.encryption.passphrase": "test123$" (REQUIRED - always use this default)
 
@@ -2073,12 +2065,11 @@ Setting only "securityProtocol": "WPA2Personal" while keeping "type": "open" and
 
 **Example correct payload for network named "Guest-Network"**:
 {
-  "type": "dpsk",
-  "dpskEnabled": true,
+  "type": "psk",
   "securityProtocol": "WPA2Personal",
   "pmfEnabled": true,
   "wlan.ssid": "Guest-Network",
-  "wlan.wlanSecurity": "WPA2",
+  "wlan.wlanSecurity": "WPA2Personal",
   "wlan.encryption.method": "WPA2",
   "wlan.encryption.algorithm": "AES",
   "wlan.encryption.passphrase": "test123$"
