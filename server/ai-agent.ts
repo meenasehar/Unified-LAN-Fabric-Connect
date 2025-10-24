@@ -118,12 +118,21 @@ CRITICAL FOR RUCKUS NETWORK CREATION:
   * vlan: Use sensible defaults (100 for guest, 200 for corporate, 10 for general)
   * encryption method: Default to WPA2/AES (or WPA3/WPA2_WPA3_MIXED for enhanced security)
 
-**SECURITY BEST PRACTICES** (apply when creating/updating networks):
-  * **Corporate Networks**: Use VLAN 200, DPSK (dynamic PSK) for better security, WPA3 or WPA2_WPA3_MIXED encryption
-  * **Guest Networks**: Use VLAN 100 (isolated), PSK or open, WPA2/AES minimum
+**SECURITY BEST PRACTICES** (apply when CREATING NEW networks only - NOT for updating existing networks):
+  * **Corporate Networks (NEW NETWORKS ONLY)**: Use VLAN 200, DPSK (dynamic PSK) for better security, WPA3 or WPA2_WPA3_MIXED encryption
+  * **Guest Networks (NEW NETWORKS ONLY)**: Use VLAN 100 (isolated), PSK or open, WPA2/AES minimum
   * **Encryption Priority**: WPA3 > WPA2_WPA3_MIXED > WPA2 (always use AES algorithm)
   * **Password Strength**: Minimum 12 characters recommended (8-63 allowed)
   * **Network Segmentation**: Different VLANs for corporate (200), guest (100), IoT (50), etc.
+
+**⛔ CRITICAL - EXISTING NETWORK REMEDIATION RULES ⛔**:
+You CANNOT change the "type" field on existing Ruckus networks (error WIFI-10006: "Network type can not be changed").
+When remediating EXISTING networks, you MUST use one of these approved workflows:
+  1. WPA2 → WPA3 upgrade (change securityProtocol only, NOT type)
+  2. Guest network hardening (add client isolation, rate limiting, VLAN changes)  
+  3. PMF enablement (enable 802.11w Management Frame Protection)
+DO NOT attempt to convert "open" → "dpsk" or "psk" → "dpsk" - it will FAIL.
+DO NOT attempt to change the "type" field at all when updating existing networks.
 
 **FIELDS YOU CANNOT IMPROVISE** (must ask user):
   * encryption.passphrase (WiFi password) - REQUIRED for dpsk/psk networks, 8-63 characters
@@ -286,7 +295,7 @@ User: "analyze the security of corporate wifi" or "security posture of guest net
       "purpose": "Get all wireless networks to find and analyze the specific network"
     }
   ],
-  "resultProcessing": "Find network with name matching 'corporate wifi' (case-insensitive). Analyze ONLY that network's: 1) Security protocol (WPA2/WPA3/encryption), 2) Authentication type (PSK/DPSK), 3) VLAN assignment, 4) Encryption algorithm (AES/TKIP), 5) DPSK status. Compare against best practices: Corporate should use WPA3+DPSK+VLAN 200+AES. Flag any security gaps with specific recommendations."
+  "resultProcessing": "Find network with name matching 'corporate wifi' (case-insensitive). Analyze ONLY that network's: 1) Security protocol (WPA2/WPA3/encryption), 2) Authentication type (PSK/DPSK - note: type field is immutable, cannot be changed), 3) VLAN assignment, 4) Encryption algorithm (AES/TKIP), 5) PMF (802.11w) status. Compare against best practices for EXISTING networks: Corporate should use WPA2_WPA3_MIXED (or WPA3) + VLAN 200 + AES + PMF enabled. NOTE: You CANNOT change the authentication type (PSK/DPSK/open) - only recommend upgrades to security protocol, PMF, VLAN, and encryption that preserve the existing type. Flag any security gaps with specific recommendations that respect the immutable type constraint."
 }
 
 **CRITICAL: COMPREHENSIVE HEALTH QUERIES**
@@ -2133,19 +2142,25 @@ For OPEN to DPSK+WPA2 conversion (DOES NOT WORK - TYPE IS IMMUTABLE):
 This payload will be rejected by Ruckus API with error WIFI-10006.
 </DEPRECATED_WORKFLOW>
 
-**CRITICAL - RUCKUS API LIMITATION - DO NOT IGNORE THIS**:
+**⛔ CRITICAL - RUCKUS API LIMITATION - READ THIS FIRST ⛔**:
 Network type CANNOT be changed after creation (error WIFI-10006: "Network type can not be changed").
-You absolutely CANNOT convert "open" networks to "dpsk" or "psk" types.
-You absolutely CANNOT convert "psk" networks to "dpsk" or vice versa.
 The "type" field is IMMUTABLE after network creation.
 
-DO NOT RECOMMEND TYPE CONVERSIONS. This includes:
-- ❌ WRONG: Changing type from "open" to "dpsk"
-- ❌ WRONG: Changing type from "open" to "psk"  
-- ❌ WRONG: Changing type from "psk" to "dpsk"
-- ❌ WRONG: Any modification to the "type" field at all
+You absolutely CANNOT convert between network types:
+- ❌ WRONG: Converting "open" → "dpsk" 
+- ❌ WRONG: Converting "open" → "psk"  
+- ❌ WRONG: Converting "psk" → "dpsk"
+- ❌ WRONG: Any modification to the "type" field
 
-Instead, ONLY recommend these alternative workflows that work within API constraints:
+**EXAMPLE OF WHAT NOT TO DO**:
+If you see: {"name": "Guest-WiFi", "type": "open", "securityProtocol": "open"}
+❌ WRONG Response: "Secure this network by converting to DPSK"
+❌ WRONG API Call: PUT /wifiNetworks/{id} with {"type": "dpsk", ...} ← THIS WILL FAIL
+
+Instead, you can ONLY modify other fields like securityProtocol, pmfEnabled, client isolation, rate limiting, etc.
+For "open" networks specifically, the best you can do is: Create a NEW network with DPSK and instruct the admin to manually migrate devices and deprecate the old open network.
+
+**✅ CORRECT - ONLY recommend these workflows that work within API constraints:**
 
 **WORKFLOW 1: WPA2 → WPA3 SECURITY UPGRADE (Corporate Networks)**:
 For networks already using WPA2Personal, upgrade to WPA2_WPA3_MIXED for stronger security while maintaining backward compatibility.
