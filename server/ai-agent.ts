@@ -1070,6 +1070,26 @@ export async function processDeviceOnboarding(
       };
     }
 
+    // Check if this is an error response (AI cannot fulfill the request)
+    if (plan.requestType === 'error') {
+      console.log('❌ AI identified that request cannot be fulfilled:', plan.error || plan.description);
+      
+      logs.push({
+        id: "2",
+        action: "Error: Request cannot be fulfilled",
+        status: "error",
+        timestamp: new Date().toISOString(),
+        details: plan.error || plan.description || "The requested information is not available through the configured APIs",
+      });
+      
+      return {
+        steps: [],
+        logs,
+        success: false,
+        message: plan.error || plan.description || "Unable to process request with available APIs",
+      };
+    }
+    
     // Validate plan structure based on vendor type
     if (plan.vendor === 'All') {
       // Multi-vendor query: should have vendorPlans
