@@ -1979,7 +1979,8 @@ Provide THREE responses:
    - Root cause analysis for any detected problems
 3. **NEXT STEPS** (3-5 specific, actionable recommendations as markdown list): 
 
-Format your response as:
+**IMPORTANT: Format your response EXACTLY as shown below. Use plain text markdown, NOT JSON.**
+
 SUMMARY: [your 1-2 sentence summary here]
 
 ANALYSIS:
@@ -1991,6 +1992,8 @@ NEXT_STEPS:
 - [Third recommendation addressing any issues or improvements identified]
 - [Fourth recommendation for ongoing monitoring or verification]
 - [Fifth recommendation for documentation or standardization]
+
+**DO NOT use NEXT_STEPS_JSON. Use NEXT_STEPS with a markdown bullet list only.**
 
 **CRITICAL NEXT_STEPS GUIDELINES**:
 - Make recommendations HIGHLY SPECIFIC to what you found in the actual data
@@ -2016,7 +2019,8 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
 
         const analysisResponse = await anthropic.messages.create({
           model: "claude-3-5-sonnet-20241022",
-          max_tokens: 2000,
+          max_tokens: 4000,
+          system: "You are a network analysis AI. Always format your response EXACTLY as requested: SUMMARY (plain text), ANALYSIS (markdown), and NEXT_STEPS (markdown bullet list). Never use JSON format for NEXT_STEPS.",
           messages: [
             {
               role: "user",
