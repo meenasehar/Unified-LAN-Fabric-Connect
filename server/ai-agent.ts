@@ -704,33 +704,79 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       const networkName = network.name || network.ssid || `Network ${network.number || index}`;
       const networkId = network.id || network.number?.toString() || `${index}`;
       
-      // Detect WPA2 instead of WPA3
-      const authMode = network.authMode || network.encryption?.method || "";
-      const encryptionMode = network.encryptionMode || network.encryption?.algorithm || "";
+      // Ruckus specific fields
+      const securityProtocol = network.securityProtocol || "";
+      const pmfEnabled = network.pmfEnabled || false;
+      const vlanId = network.vlan || network.vlanId || 0;
+      const clientIsolation = network.wlan?.advancedCustomization?.clientIsolation;
+      const uplinkLimit = network.wlan?.advancedCustomization?.userUplinkRateLimiting || 0;
+      const downlinkLimit = network.wlan?.advancedCustomization?.userDownlinkRateLimiting || 0;
       
-      console.log(`   Analyzing ${networkName}: authMode="${authMode}", encryptionMode="${encryptionMode}"`);
+      // Meraki specific fields
+      const authMode = network.authMode || "";
+      const encryptionMode = network.encryptionMode || "";
+      const dot11w = network.dot11w;
       
-      // Check both authMode and encryptionMode for WPA2/WPA3
-      const isWPA2 = (authMode.toLowerCase().includes("psk") && !authMode.toLowerCase().includes("wpa3")) ||
-                     (encryptionMode.toLowerCase().includes("wpa") && !encryptionMode.toLowerCase().includes("wpa3"));
+      const isGuest = vlanId === 100 || networkName.toLowerCase().includes('guest') || networkName.toLowerCase().includes('visitor');
       
-      if (isWPA2) {
+      console.log(`   Analyzing ${networkName}: securityProtocol="${securityProtocol}", pmfEnabled=${pmfEnabled}, vlanId=${vlanId}, isGuest=${isGuest}`);
+      
+      // RUCKUS: Detect WPA2Personal networks that should upgrade to WPA2_WPA3_MIXED
+      if (securityProtocol === "WPA2Personal" && !isGuest) {
         gaps.push({
-          id: `${vendorName}-${networkId}-wpa2`,
+          id: `${vendorName}-${networkId}-wpa2upgrade`,
           vendor: vendorName,
           networkName,
           networkId,
-          severity: authMode.toLowerCase().includes("wpa2") ? "high" : "critical",
-          gap: "Using WPA2 encryption instead of WPA3",
-          recommendation: "Upgrade to WPA3-SAE or WPA2/WPA3 mixed mode for enhanced security",
+          severity: "high",
+          gap: "Corporate network using WPA2-only authentication",
+          recommendation: "Upgrade to WPA2/WPA3 mixed mode for enhanced security while maintaining compatibility",
           affectedDeviceCount: 1,
           remediable: true,
-          currentConfig: authMode,
-          proposedConfig: "WPA3-SAE"
+          currentConfig: "WPA2Personal",
+          proposedConfig: "WPA2_WPA3_MIXED"
         });
       }
       
-      // Detect open networks
+      // RUCKUS: Detect guest networks without proper hardening
+      if (isGuest && (clientIsolation === false || uplinkLimit === 0 || downlinkLimit === 0)) {
+        const missingFeatures = [];
+        if (clientIsolation === false) missingFeatures.push("client isolation");
+        if (uplinkLimit === 0 && downlinkLimit === 0) missingFeatures.push("rate limiting");
+        
+        gaps.push({
+          id: `${vendorName}-${networkId}-guest`,
+          vendor: vendorName,
+          networkName,
+          networkId,
+          severity: "medium",
+          gap: `Guest network missing security features: ${missingFeatures.join(', ')}`,
+          recommendation: "Enable client isolation and bandwidth rate limiting for guest network security",
+          affectedDeviceCount: 1,
+          remediable: true,
+          currentConfig: `isolation:${clientIsolation}, limits:${uplinkLimit}/${downlinkLimit}`,
+          proposedConfig: "isolation:true, limits:10Mbps/25Mbps"
+        });
+      }
+      
+      // RUCKUS: Detect networks without PMF (802.11w)
+      if (!pmfEnabled && (securityProtocol.includes("Personal") || securityProtocol.includes("Enterprise"))) {
+        gaps.push({
+          id: `${vendorName}-${networkId}-pmf`,
+          vendor: vendorName,
+          networkName,
+          networkId,
+          severity: "medium",
+          gap: "802.11w Protected Management Frames (PMF) disabled",
+          recommendation: "Enable PMF to protect against deauthentication and disassociation attacks",
+          affectedDeviceCount: 1,
+          remediable: true,
+          currentConfig: "PMF: Disabled",
+          proposedConfig: "PMF: Enabled"
+        });
+      }
+      
+      // MERAKI: Detect open networks
       if (authMode.toLowerCase() === "open" || authMode === "open-auth") {
         gaps.push({
           id: `${vendorName}-${networkId}-open`,
@@ -747,8 +793,28 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
         });
       }
       
-      // Detect 802.11w (Management Frame Protection) disabled
-      if (network.dot11w && !network.dot11w.enabled && authMode.toLowerCase().includes("psk")) {
+      // MERAKI: Detect WPA2 without WPA3
+      const isMerakiWPA2Only = (authMode.toLowerCase().includes("psk") && !authMode.toLowerCase().includes("wpa3")) ||
+                               (encryptionMode.toLowerCase().includes("wpa") && !encryptionMode.toLowerCase().includes("wpa3"));
+      
+      if (isMerakiWPA2Only && authMode) {
+        gaps.push({
+          id: `${vendorName}-${networkId}-wpa2`,
+          vendor: vendorName,
+          networkName,
+          networkId,
+          severity: "high",
+          gap: "Using WPA2 encryption instead of WPA3",
+          recommendation: "Upgrade to WPA3-SAE or WPA2/WPA3 mixed mode for enhanced security",
+          affectedDeviceCount: 1,
+          remediable: true,
+          currentConfig: authMode,
+          proposedConfig: "WPA3-SAE"
+        });
+      }
+      
+      // MERAKI: Detect 802.11w (Management Frame Protection) disabled
+      if (dot11w && !dot11w.enabled && authMode.toLowerCase().includes("psk")) {
         gaps.push({
           id: `${vendorName}-${networkId}-mfp`,
           vendor: vendorName,
