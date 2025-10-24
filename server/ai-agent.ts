@@ -1696,8 +1696,54 @@ export async function processDeviceOnboarding(
                 }
                 return null;  // Don't fall back to just any id
               }},
-              { pattern: '{number}', extractFrom: (result: any, allResults?: any[]) => {
-                // PRIORITY 1: Extract SSID number by matching client's SSID name to SSID list
+              { pattern: '{number}', extractFrom: (result: any, allResults?: any[], apiCall?: any) => {
+                // PRIORITY 1: Check if API call purpose/description mentions a specific SSID name
+                // E.g., "Get SSID number for 'goodluck7'" or "for goodluck7" → search for SSID with name "goodluck7"
+                if (apiCall && allResults && allResults.length > 0) {
+                  let targetSsidName: string | null = null;
+                  
+                  // Extract SSID name from purpose or description using regex
+                  // Patterns supported:
+                  // - "for 'ssid_name'" or "for \"ssid_name\""
+                  // - "for ssid_name" (unquoted)
+                  // - "SSID 'ssid_name'" or "SSID ssid_name"
+                  // - "on ssid_name" or "to ssid_name"
+                  const purposeText = apiCall.purpose || apiCall.description || '';
+                  
+                  // Try quoted SSID names first (more precise)
+                  let ssidNameMatch = purposeText.match(/(?:for|SSID|on|to|target)\s+['"]([^'"]+)['"]/i);
+                  if (ssidNameMatch) {
+                    targetSsidName = ssidNameMatch[1].trim();
+                  } else {
+                    // Try unquoted SSID names (capture word after keyword until space/punctuation)
+                    ssidNameMatch = purposeText.match(/(?:for|SSID|on|to|target)\s+([a-zA-Z0-9_-]+)/i);
+                    if (ssidNameMatch) {
+                      targetSsidName = ssidNameMatch[1].trim();
+                    }
+                  }
+                  
+                  if (targetSsidName) {
+                    console.log(`   🎯 API call targets SSID: "${targetSsidName}"`);
+                    
+                    // Search for matching SSID in previous results
+                    for (const prevResult of allResults) {
+                      if (Array.isArray(prevResult)) {
+                        const matchingSsid = prevResult.find((item: any) => 
+                          item.hasOwnProperty('number') && 
+                          item.hasOwnProperty('name') &&
+                          item.name.toLowerCase() === targetSsidName.toLowerCase()
+                        );
+                        if (matchingSsid) {
+                          console.log(`   ✅ Matched SSID "${targetSsidName}" to number: ${matchingSsid.number}`);
+                          return String(matchingSsid.number);
+                        }
+                      }
+                    }
+                    console.log(`   ⚠️ Could not find SSID "${targetSsidName}" in results`);
+                  }
+                }
+                
+                // PRIORITY 2: Extract SSID number by matching client's SSID name to SSID list
                 // If previous API calls included GET /clients, find the client's "ssid" field (SSID name)
                 // Then match that name to the SSID list to get the number
                 if (allResults && allResults.length > 0) {
@@ -1736,7 +1782,7 @@ export async function processDeviceOnboarding(
                   }
                 }
                 
-                // PRIORITY 2: Extract SSID number from wireless SSIDs array (fallback to first enabled)
+                // PRIORITY 3: Extract SSID number from wireless SSIDs array (fallback to first enabled)
                 // Meraki SSIDs have a 'number' field (0-14) and 'name' field
                 if (Array.isArray(result)) {
                   // Look for an SSID object (has 'number' field and possibly 'name', 'enabled' fields)
@@ -1771,8 +1817,8 @@ export async function processDeviceOnboarding(
                 // Look through previous results IN REVERSE (most recent first)
                 for (let j = allResults.length - 1; j >= 0; j--) {
                   const prevResult = allResults[j];
-                  // Pass allResults to extractFrom for advanced matching (e.g., client SSID → SSID number)
-                  const value = extractFrom(prevResult, allResults);
+                  // Pass allResults and apiCall to extractFrom for advanced matching (e.g., client SSID → SSID number)
+                  const value = extractFrom(prevResult, allResults, apiCall);
                   if (value) {
                     console.log(`   ✅ Replacing ${pattern} with "${value}"`);
                     apiCall.endpoint = apiCall.endpoint.replace(pattern, value);
