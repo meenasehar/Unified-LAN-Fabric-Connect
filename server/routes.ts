@@ -342,7 +342,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`\n🤖 Executing auto-remediation: ${validatedStep.title}`);
       console.log(`   Scope: ${validatedStep.scope || 'N/A'}`);
       console.log(`   Risk Level: ${validatedStep.riskLevel || 'N/A'}`);
-      console.log(`   API Calls: ${validatedStep.apiCalls.length}`);
+      console.log(`   Affected Entities: ${validatedStep.affectedEntities?.length || 0}`);
+      console.log(`   API Calls per entity: ${validatedStep.apiCalls.length}`);
 
       const results = [];
       const vendor = validatedStep.vendor || "Unknown";
@@ -367,38 +368,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: `Vendor ${vendor} not configured` });
       }
 
-      // Execute each API call in sequence
-      for (let i = 0; i < validatedStep.apiCalls.length; i++) {
-        const apiCall = validatedStep.apiCalls[i];
+      // Execute API calls for each affected entity
+      const entities = validatedStep.affectedEntities || [{ id: "unknown", name: "unknown" }];
+      
+      for (const entity of entities) {
+        console.log(`\n   Processing entity: ${entity.name} (${entity.id})`);
         
-        try {
-          console.log(`\n   API Call ${i + 1}/${validatedStep.apiCalls.length}:`);
-          console.log(`   ${apiCall.method} ${apiCall.endpoint}`);
-          console.log(`   Purpose: ${apiCall.purpose}`);
+        for (let i = 0; i < validatedStep.apiCalls.length; i++) {
+          const apiCall = validatedStep.apiCalls[i];
           
-          let result;
-          if (vendor === "Meraki") {
-            result = await apiClient.executeDynamicAPI(apiCall);
-          } else if (vendor === "Ruckus") {
-            result = await apiClient.executeDynamicAPI(apiCall);
+          try {
+            console.log(`\n   API Call ${i + 1}/${validatedStep.apiCalls.length}:`);
+            console.log(`   ${apiCall.method} ${apiCall.endpoint}`);
+            console.log(`   Purpose: ${apiCall.purpose}`);
+            
+            // Replace placeholders in endpoint with entity ID
+            let endpoint = apiCall.endpoint;
+            endpoint = endpoint.replace(/{networkId}/g, entity.id);
+            endpoint = endpoint.replace(/{id}/g, entity.id);
+            endpoint = endpoint.replace(/{deviceId}/g, entity.id);
+            endpoint = endpoint.replace(/{serialNumber}/g, entity.id);
+            
+            let payload = apiCall.payload || {};
+            
+            // For Ruckus PUT operations, fetch current config and merge
+            if (vendor === "Ruckus" && apiCall.method === "PUT" && endpoint.includes("/wifiNetworks/")) {
+              console.log(`   🔄 Fetching current config for network ${entity.name}...`);
+              try {
+                const currentConfig = await apiClient.executeDynamicAPI({
+                  method: "GET",
+                  endpoint: endpoint,
+                  payload: {}
+                });
+                
+                // Merge current config with changes
+                payload = { ...currentConfig, ...payload };
+                console.log(`   ✅ Merged current config with changes`);
+              } catch (fetchError) {
+                console.error(`   ⚠️ Could not fetch current config, using payload as-is:`, fetchError);
+              }
+            }
+            
+            const result = await apiClient.executeDynamicAPI({
+              method: apiCall.method,
+              endpoint,
+              payload
+            });
+            
+            results.push({
+              entityId: entity.id,
+              entityName: entity.name,
+              apiCall: `${apiCall.method} ${endpoint}`,
+              purpose: apiCall.purpose,
+              success: true,
+              result
+            });
+            
+            console.log(`   ✅ Success for ${entity.name}`);
+          } catch (error) {
+            console.error(`   ❌ Failed for ${entity.name}:`, error);
+            results.push({
+              entityId: entity.id,
+              entityName: entity.name,
+              apiCall: `${apiCall.method} ${apiCall.endpoint}`,
+              purpose: apiCall.purpose,
+              success: false,
+              error: error instanceof Error ? error.message : "API call failed"
+            });
           }
-          
-          results.push({
-            apiCall: `${apiCall.method} ${apiCall.endpoint}`,
-            purpose: apiCall.purpose,
-            success: true,
-            result
-          });
-          
-          console.log(`   ✅ Success`);
-        } catch (error) {
-          console.error(`   ❌ Failed:`, error);
-          results.push({
-            apiCall: `${apiCall.method} ${apiCall.endpoint}`,
-            purpose: apiCall.purpose,
-            success: false,
-            error: error instanceof Error ? error.message : "API call failed"
-          });
         }
       }
 

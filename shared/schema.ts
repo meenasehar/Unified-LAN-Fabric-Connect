@@ -107,6 +107,11 @@ export const remediationStepSchema = z.object({
   riskLevel: z.enum(["low", "medium", "high"]).optional(),
   confidence: z.number().min(0).max(100).optional(), // 0-100
   scope: z.string().optional(), // e.g., "3 networks across 2 vendors"
+  affectedEntities: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    type: z.string().optional(), // e.g., "network", "device", "AP"
+  })).optional(), // List of specific entities (networks, devices) that will be affected
   apiCalls: z.array(remediationApiCallSchema).optional(),
   vendor: z.string().optional(),
 }).refine(

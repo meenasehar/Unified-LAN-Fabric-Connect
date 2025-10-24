@@ -92,6 +92,21 @@ export function RemediationActionModal({
               <div className="space-y-2">
                 <h4 className="text-sm font-semibold">Scope of Changes</h4>
                 <p className="text-sm text-muted-foreground">{step.scope}</p>
+                {step.affectedEntities && step.affectedEntities.length > 0 && (
+                  <div className="mt-2 space-y-1">
+                    {step.affectedEntities.map((entity, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center gap-2 text-xs bg-muted/50 px-2 py-1 rounded"
+                        data-testid={`affected-entity-${index}`}
+                      >
+                        <span className="font-mono text-muted-foreground">{entity.type || "network"}</span>
+                        <span className="font-semibold">{entity.name}</span>
+                        <span className="text-muted-foreground font-mono text-[10px]">({entity.id})</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 

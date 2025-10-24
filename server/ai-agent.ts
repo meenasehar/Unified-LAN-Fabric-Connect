@@ -2020,14 +2020,26 @@ If you identify issues that can be fixed with specific API calls, you MUST use t
 - Steps marked remediable="auto" with complete apiCalls array (method, endpoint, payload, purpose)
 - Steps marked remediable="manual" for issues requiring physical access or human verification
 - Steps marked remediable="info" for monitoring/informational recommendations
+- **REQUIRED affectedEntities array**: Extract network IDs, device serials, or AP names from the query results
 - Confidence scores (85-95 for standard fixes, 70-85 for complex scenarios)
 - Risk levels (low for monitoring/QoS, medium for config changes, high for security/auth changes)
 
+**CRITICAL - affectedEntities**:
+You MUST populate affectedEntities by extracting IDs and names from the actual query results:
+- For Ruckus networks: Extract "id" field and "name" from wifiNetworks query results
+- For Meraki networks: Extract "id" field and "name" or "ssid" from networks query
+- For APs: Extract serial number or device ID and "name" from device status results
+- Use the actual data from the API results - DO NOT use placeholders like {networkId}
+
+Example from Ruckus query results:
+If query shows: {"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "securityProtocol": "open"}
+Then affectedEntities: [{"id": "5a2f9b8c-1234-5678", "name": "Guest-WiFi", "type": "network"}]
+
 Examples of issues that should use the tool:
 - Voice traffic latency → QoS optimization with specific Meraki API calls
-- Security vulnerabilities → SSID configuration updates with Meraki/Ruckus APIs
-- Dormant devices → Manual investigation (remediable="manual")
-- Configuration inconsistencies → Standardization with vendor API calls
+- Security vulnerabilities → SSID configuration updates with Meraki/Ruckus APIs + affectedEntities with actual network IDs
+- Dormant devices → Manual investigation (remediable="manual") + affectedEntities with device serials
+- Configuration inconsistencies → Standardization with vendor API calls + affectedEntities with network IDs
 
 Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. If some data is missing due to API failures, acknowledge it and work with what's available.`;
 
@@ -2076,6 +2088,28 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
                           type: "string",
                           description: "What will be affected (e.g., '3 Meraki APs', '2 networks')"
                         },
+                        affectedEntities: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              id: {
+                                type: "string",
+                                description: "Network ID, device serial, or entity identifier from query results"
+                              },
+                              name: {
+                                type: "string",
+                                description: "Human-readable name (network name, AP name, etc.)"
+                              },
+                              type: {
+                                type: "string",
+                                description: "Entity type (e.g., 'network', 'AP', 'switch')"
+                              }
+                            },
+                            required: ["id", "name"]
+                          },
+                          description: "REQUIRED: List specific entities with IDs from query results that will be affected"
+                        },
                         vendor: {
                           type: "string",
                           enum: ["Meraki", "Ruckus", "All"],
@@ -2088,7 +2122,8 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
                             properties: {
                               method: {
                                 type: "string",
-                                enum: ["GET", "POST", "PUT", "DELETE", "PATCH"]
+                                enum: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+                                description: "HTTP method. CRITICAL: Ruckus network updates use PUT, not PATCH"
                               },
                               endpoint: {
                                 type: "string",
