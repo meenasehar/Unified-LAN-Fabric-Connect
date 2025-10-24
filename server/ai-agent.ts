@@ -1716,7 +1716,29 @@ export async function processDeviceOnboarding(
           }
           
           // RESOLVE AI-SPECIFIED PLACEHOLDERS: Handle pathParams with extraction instructions
-          if (apiCall.pathParams && allResults.length > 0) {
+          // Also handle placeholders directly in endpoint URL (e.g., {venueId}, {serialNumber})
+          if (apiCall.endpoint.includes('{') && allResults.length > 0) {
+            // Ensure pathParams object exists (create from URL placeholders if needed)
+            if (!apiCall.pathParams) {
+              apiCall.pathParams = {};
+              
+              // Extract placeholder names from URL: {venueId} → venueId
+              const urlPlaceholders = apiCall.endpoint.match(/\{([^}]+)\}/g);
+              if (urlPlaceholders) {
+                for (const placeholder of urlPlaceholders) {
+                  const key = placeholder.replace(/[{}]/g, '');
+                  
+                  // Convert camelCase to SNAKE_CASE before uppercasing
+                  // venueId → venue_id → VENUE_ID
+                  // serialNumber → serial_number → SERIAL_NUMBER
+                  const snakeCase = key.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
+                  
+                  // Set placeholder value to signal need for resolution
+                  apiCall.pathParams[key] = snakeCase;
+                }
+              }
+            }
+            
             const resolved = resolvePlaceholders(apiCall, allResults);
             
             if (resolved.resolutions.length > 0) {
@@ -1948,16 +1970,17 @@ export async function processDeviceOnboarding(
             const normalized = { ...apiCall.payload };
             let needsNormalization = false;
             
-            // Ruckus client blocking: blockAccess → status
-            if ('blockAccess' in normalized) {
-              const blockAccessValue = normalized.blockAccess;
+            // Ruckus client blocking: blockAccess → status OR blocked → status
+            if ('blockAccess' in normalized || 'blocked' in normalized) {
+              const blockValue = normalized.blockAccess ?? normalized.blocked;
               delete normalized.blockAccess;
+              delete normalized.blocked;
               
-              // Map boolean blockAccess to status string
-              normalized.status = blockAccessValue ? 'BLOCKED' : 'AUTHORIZED';
+              // Map boolean to status string
+              normalized.status = blockValue ? 'BLOCKED' : 'AUTHORIZED';
               needsNormalization = true;
               
-              console.log(`🔧 Normalizing payload: blockAccess=${blockAccessValue} → status="${normalized.status}"`);
+              console.log(`🔧 Normalizing payload: blocked/blockAccess=${blockValue} → status="${normalized.status}"`);
               
               // Optionally preserve blockReason as description
               if (normalized.blockReason) {
