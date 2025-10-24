@@ -922,6 +922,209 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
   return gaps;
 }
 
+/**
+ * PathParamResolver: Resolves AI-specified placeholder patterns in pathParams
+ * to actual values extracted from previous API results.
+ * 
+ * Example:
+ * Input: "VENUE_ID_FROM_CLIENT_QUERY" 
+ * Output: "12345" (extracted from previous client query result)
+ */
+interface PlaceholderResolution {
+  originalValue: string;
+  resolvedValue: string | null;
+  fieldName: string;
+  source: string;
+}
+
+function resolvePlaceholders(
+  apiCall: any, 
+  allResults: any[]
+): { endpoint: string; pathParams: Record<string, any>; resolutions: PlaceholderResolution[] } {
+  const resolutions: PlaceholderResolution[] = [];
+  let endpoint = apiCall.endpoint;
+  const pathParams = { ...apiCall.pathParams };
+  
+  // Detect placeholder patterns (suffixes that indicate extraction needed)
+  const placeholderSuffixes = [
+    '_FROM_CLIENT_QUERY',
+    '_FROM_QUERY',
+    '_FROM_PREVIOUS',
+    '_FROM_CLIENTS',
+    '_DERIVED',
+    'FROM_CLIENT_QUERY', // Without underscore prefix
+    'FROM_QUERY',
+    'FROM_PREVIOUS'
+  ];
+  
+  /**
+   * Normalize placeholder to camelCase field name
+   * Examples:
+   * - VENUE_ID_FROM_CLIENT_QUERY → venueId
+   * - AP_SERIAL_FROM_QUERY → apSerial
+   * - CLIENT_MAC_FROM_QUERY → macAddress (special case)
+   * - NETWORK_ID → networkId
+   */
+  function normalizeFieldName(placeholder: string): string {
+    let fieldName = placeholder;
+    
+    // Remove suffix patterns
+    for (const suffix of placeholderSuffixes) {
+      if (fieldName.endsWith(suffix)) {
+        fieldName = fieldName.substring(0, fieldName.length - suffix.length);
+        break;
+      }
+    }
+    
+    // Remove leading/trailing underscores
+    fieldName = fieldName.replace(/^_+|_+$/g, '');
+    
+    // Special case mappings
+    const specialCases: Record<string, string> = {
+      'CLIENT_MAC': 'macAddress',
+      'MAC': 'macAddress',
+      'MAC_ADDRESS': 'macAddress',
+      'AP_SERIAL': 'apSerial',
+      'SERIAL_NUMBER': 'serialNumber',
+      'SERIAL': 'serialNumber',
+      'VENUE_ID': 'venueId',
+      'NETWORK_ID': 'networkId',
+      'ORG_ID': 'organizationId',
+      'ORGANIZATION_ID': 'organizationId',
+    };
+    
+    if (specialCases[fieldName]) {
+      return specialCases[fieldName];
+    }
+    
+    // Convert SNAKE_CASE to camelCase
+    const parts = fieldName.toLowerCase().split('_');
+    return parts[0] + parts.slice(1).map(part => 
+      part.charAt(0).toUpperCase() + part.slice(1)
+    ).join('');
+  }
+  
+  /**
+   * Extract value from a result object, handling nested structures
+   */
+  function extractValue(result: any, fieldName: string): any {
+    if (!result) return null;
+    
+    // Direct field access
+    if (result[fieldName]) {
+      return result[fieldName];
+    }
+    
+    // Check common variations
+    const variations = [
+      fieldName,
+      fieldName.toLowerCase(),
+      fieldName.toUpperCase(),
+      // Try with/without common prefixes
+      fieldName.replace(/^ap/, ''),
+      fieldName.replace(/^client/, ''),
+    ];
+    
+    for (const variant of variations) {
+      if (result[variant]) {
+        return result[variant];
+      }
+    }
+    
+    return null;
+  }
+  
+  /**
+   * Search through previous results for a field value
+   */
+  function findValueInResults(fieldName: string): { value: any; source: string } | null {
+    // Search through results in reverse order (most recent first)
+    for (let i = allResults.length - 1; i >= 0; i--) {
+      const result = allResults[i];
+      
+      // Handle wrapped responses with .data array
+      if (result?.data && Array.isArray(result.data)) {
+        for (const item of result.data) {
+          const value = extractValue(item, fieldName);
+          if (value) {
+            return { value, source: `result[${i}].data[item]` };
+          }
+        }
+      }
+      
+      // Handle plain arrays
+      if (Array.isArray(result)) {
+        for (const item of result) {
+          const value = extractValue(item, fieldName);
+          if (value) {
+            return { value, source: `result[${i}][item]` };
+          }
+        }
+      }
+      
+      // Handle single object
+      const value = extractValue(result, fieldName);
+      if (value) {
+        return { value, source: `result[${i}]` };
+      }
+    }
+    
+    return null;
+  }
+  
+  /**
+   * Check if a value looks like a placeholder
+   */
+  function isPlaceholder(value: string): boolean {
+    if (typeof value !== 'string') return false;
+    
+    // Check for placeholder suffixes
+    for (const suffix of placeholderSuffixes) {
+      if (value.includes(suffix)) return true;
+    }
+    
+    // Check for ALL_CAPS pattern with underscores
+    if (/^[A-Z_]+$/.test(value) && value.includes('_')) return true;
+    
+    return false;
+  }
+  
+  // Process pathParams if they exist
+  if (pathParams && typeof pathParams === 'object') {
+    for (const [key, value] of Object.entries(pathParams)) {
+      if (typeof value === 'string' && isPlaceholder(value)) {
+        const fieldName = normalizeFieldName(value);
+        const found = findValueInResults(fieldName);
+        
+        if (found) {
+          pathParams[key] = found.value;
+          resolutions.push({
+            originalValue: value,
+            resolvedValue: found.value,
+            fieldName,
+            source: found.source
+          });
+          
+          // Also replace in endpoint if it contains {key}
+          const pattern = `{${key}}`;
+          if (endpoint.includes(pattern)) {
+            endpoint = endpoint.replace(pattern, found.value);
+          }
+        } else {
+          resolutions.push({
+            originalValue: value,
+            resolvedValue: null,
+            fieldName,
+            source: 'not found'
+          });
+        }
+      }
+    }
+  }
+  
+  return { endpoint, pathParams, resolutions };
+}
+
 export async function processDeviceOnboarding(
   request: DeviceOnboardingRequest
 ): Promise<OnboardingResult> {
@@ -1510,6 +1713,45 @@ export async function processDeviceOnboarding(
             }
             
             console.log(`   Final endpoint: ${apiCall.endpoint}`);
+          }
+          
+          // RESOLVE AI-SPECIFIED PLACEHOLDERS: Handle pathParams with extraction instructions
+          if (apiCall.pathParams && allResults.length > 0) {
+            const resolved = resolvePlaceholders(apiCall, allResults);
+            
+            if (resolved.resolutions.length > 0) {
+              console.log('🔍 Resolving AI-specified path parameter placeholders...');
+              
+              for (const resolution of resolved.resolutions) {
+                if (resolution.resolvedValue) {
+                  console.log(`   ✅ ${resolution.originalValue} → "${resolution.resolvedValue}" (from ${resolution.source})`);
+                } else {
+                  console.log(`   ❌ ${resolution.originalValue} → NOT FOUND (looking for field: ${resolution.fieldName})`);
+                }
+              }
+              
+              // Check if any required placeholders were not resolved
+              const failedResolutions = resolved.resolutions.filter(r => !r.resolvedValue);
+              if (failedResolutions.length > 0) {
+                const failedFields = failedResolutions.map(r => r.fieldName).join(', ');
+                console.log(`   ⚠️  Missing required values for: ${failedFields}`);
+                console.log(`   ⚠️  Skipping this API call - cannot proceed without these values`);
+                
+                // Mark step as error
+                if (steps[i]) {
+                  steps[i].status = "error";
+                  steps[i].errorReason = `Missing required path parameters: ${failedFields}`;
+                }
+                
+                continue; // Skip this API call
+              }
+              
+              // Update apiCall with resolved values
+              apiCall.endpoint = resolved.endpoint;
+              apiCall.pathParams = resolved.pathParams;
+              
+              console.log(`   Final endpoint: ${apiCall.endpoint}`);
+            }
           }
           
           // DUPLICATE CHECK: If this is a network creation call and we have previous query results
