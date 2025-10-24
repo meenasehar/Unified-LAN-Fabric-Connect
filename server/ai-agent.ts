@@ -718,8 +718,8 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       const pmfEnabled = network.pmfEnabled || false;
       const vlanId = network.vlan || network.vlanId || 0;
       const clientIsolation = network.wlan?.advancedCustomization?.clientIsolation;
-      const uplinkLimit = network.wlan?.advancedCustomization?.userUplinkRateLimiting || 0;
-      const downlinkLimit = network.wlan?.advancedCustomization?.userDownlinkRateLimiting || 0;
+      const uplinkLimit = network.wlan?.advancedCustomization?.userUplinkRateLimiting;
+      const downlinkLimit = network.wlan?.advancedCustomization?.userDownlinkRateLimiting;
       
       // Meraki specific fields
       const authMode = network.authMode || "";
@@ -728,7 +728,7 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       
       const isGuest = vlanId === 100 || networkName.toLowerCase().includes('guest') || networkName.toLowerCase().includes('visitor');
       
-      console.log(`   Analyzing ${networkName}: securityProtocol="${securityProtocol}", pmfEnabled=${pmfEnabled}, vlanId=${vlanId}, isGuest=${isGuest}`);
+      console.log(`   Analyzing ${networkName}: securityProtocol="${securityProtocol}", pmfEnabled=${pmfEnabled}, vlanId=${vlanId}, isGuest=${isGuest}, clientIsolation=${clientIsolation}, uplinkLimit=${uplinkLimit}, downlinkLimit=${downlinkLimit}`);
       
       // RUCKUS: Detect WPA2Personal networks that should upgrade to WPA2_WPA3_MIXED
       // Only flag if it's exactly WPA2Personal (not already WPA3 or mixed mode)
@@ -759,42 +759,55 @@ function detectSecurityGaps(deviceData: any): SecurityGap[] {
       // 3. Download rate limiting configured (>0 and <=200 Mbps per API limits)
       // 4. PMF enabled
       // 5. VLAN 100 for guest segmentation
-      const guestHardeningTarget = {
-        clientIsolation: true,
-        uplinkLimit: 50,  // 50 Mbps
-        downlinkLimit: 100,  // 100 Mbps
-        pmf: true,
-        vlan: 100
-      };
       
-      const needsGuestHardening = isGuest && (
-        clientIsolation !== true || 
-        uplinkLimit === 0 || 
-        downlinkLimit === 0 || 
-        !pmfEnabled ||
-        vlanId !== 100
-      );
+      // IMPORTANT: Only check if we have data from the API
+      // The /wifiNetworks/query endpoint doesn't return wlan.advancedCustomization fields
+      // So clientIsolation, uplinkLimit, downlinkLimit will be undefined
+      // We should SKIP the check if the data is not available (undefined)
+      // Only flag if we have explicit evidence that the settings are NOT configured
       
-      if (needsGuestHardening) {
-        const missingFeatures = [];
-        if (clientIsolation !== true) missingFeatures.push("client isolation");
-        if (uplinkLimit === 0 || downlinkLimit === 0) missingFeatures.push("rate limiting");
-        if (!pmfEnabled) missingFeatures.push("PMF (802.11w)");
-        if (vlanId !== 100) missingFeatures.push("VLAN 100 segmentation");
+      if (isGuest) {
+        // Check if we have detailed configuration data available
+        const hasDetailedData = clientIsolation !== undefined || 
+                                uplinkLimit !== undefined || 
+                                downlinkLimit !== undefined;
         
-        gaps.push({
-          id: `${vendorName}-${networkId}-guest`,
-          vendor: vendorName,
-          networkName,
-          networkId,
-          severity: "medium",
-          gap: `Guest network missing security features: ${missingFeatures.join(', ')}`,
-          recommendation: "Enable client isolation, bandwidth rate limiting, PMF, and VLAN segmentation for guest network security",
-          affectedDeviceCount: 1,
-          remediable: true,
-          currentConfig: `isolation:${clientIsolation}, limits:${uplinkLimit}/${downlinkLimit}, PMF:${pmfEnabled}, VLAN:${vlanId}`,
-          proposedConfig: `isolation:true, limits:50/100 Mbps, PMF:true, VLAN:100`
-        });
+        if (hasDetailedData) {
+          // We have detailed data, so we can check if hardening is needed
+          const needsGuestHardening = (
+            clientIsolation !== true || 
+            (uplinkLimit !== undefined && uplinkLimit === 0) || 
+            (downlinkLimit !== undefined && downlinkLimit === 0) || 
+            !pmfEnabled ||
+            vlanId !== 100
+          );
+          
+          if (needsGuestHardening) {
+            const missingFeatures = [];
+            if (clientIsolation !== true) missingFeatures.push("client isolation");
+            if ((uplinkLimit === undefined || uplinkLimit === 0) && (downlinkLimit === undefined || downlinkLimit === 0)) {
+              missingFeatures.push("rate limiting");
+            }
+            if (!pmfEnabled) missingFeatures.push("PMF (802.11w)");
+            if (vlanId !== 100) missingFeatures.push("VLAN 100 segmentation");
+            
+            gaps.push({
+              id: `${vendorName}-${networkId}-guest`,
+              vendor: vendorName,
+              networkName,
+              networkId,
+              severity: "medium",
+              gap: `Guest network missing security features: ${missingFeatures.join(', ')}`,
+              recommendation: "Enable client isolation, bandwidth rate limiting, PMF, and VLAN segmentation for guest network security",
+              affectedDeviceCount: 1,
+              remediable: true,
+              currentConfig: `isolation:${clientIsolation}, limits:${uplinkLimit}/${downlinkLimit}, PMF:${pmfEnabled}, VLAN:${vlanId}`,
+              proposedConfig: `isolation:true, limits:50/100 Mbps, PMF:true, VLAN:100`
+            });
+          }
+        } else {
+          console.log(`   ⚠️ Skipping guest hardening check for ${networkName}: detailed config not available from query endpoint`);
+        }
       }
       
       // RUCKUS: Detect networks without PMF (802.11w)

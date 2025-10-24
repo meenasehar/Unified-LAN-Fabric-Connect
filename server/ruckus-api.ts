@@ -319,6 +319,29 @@ export class RuckusAPIClient {
     }
   }
 
+  async getWirelessNetworkDetails(networkId: string): Promise<any> {
+    await this.ensureAuthenticated();
+
+    const endpoint = `/wifiNetworks/${networkId}`;
+    const fullUrl = `${this.client.defaults.baseURL}${endpoint}`;
+    console.log(`🔍 Fetching detailed network configuration: ${fullUrl}`);
+
+    try {
+      const response = await this.client.get(endpoint);
+      console.log(`✅ Retrieved full network configuration`);
+      console.log('Full response:', JSON.stringify(response.data, null, 2));
+      return response.data;
+    } catch (error: any) {
+      const errorDetails = error.response?.data || error.message;
+      console.error('❌ Failed to get network details:');
+      console.error('  URL:', fullUrl);
+      console.error('  Status:', error.response?.status);
+      console.error('  Response:', JSON.stringify(errorDetails, null, 2));
+      
+      throw new Error(`Failed to get network details: ${errorDetails?.errors?.[0]?.message || errorDetails?.message || error.message}`);
+    }
+  }
+
   async getAPWirelessNetworks(apIdentifier: string): Promise<any> {
     await this.ensureAuthenticated();
 

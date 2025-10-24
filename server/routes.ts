@@ -111,22 +111,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
         
-        console.log(`\n✅ Found network: ${targetNetwork.name}`);
-        console.log(`📋 Full network object:`, JSON.stringify(targetNetwork, null, 2));
-        console.log(`\n🔍 VLAN Fields:`);
-        console.log(`  network.vlan: ${targetNetwork.vlan}`);
-        console.log(`  network.vlanId: ${targetNetwork.vlanId}`);
-        console.log(`  network.wlan?.vlanId: ${targetNetwork.wlan?.vlanId}`);
+        console.log(`\n✅ Found network from query: ${targetNetwork.name}`);
+        console.log(`📋 Network object from query endpoint:`, JSON.stringify(targetNetwork, null, 2));
+        
+        // Now fetch the FULL detailed configuration via GET
+        let detailedConfig = null;
+        try {
+          detailedConfig = await ruckusClient.getWirelessNetworkDetails(targetNetwork.id);
+        } catch (err) {
+          console.log(`⚠️ Could not fetch detailed config: ${err}`);
+        }
+        
+        // Extract security-related fields from both sources
+        const queryFields = {
+          vlan: targetNetwork.vlan,
+          vlanId: targetNetwork.vlanId,
+          pmfEnabled: targetNetwork.pmfEnabled,
+          securityProtocol: targetNetwork.securityProtocol,
+          clientIsolation: targetNetwork.wlan?.advancedCustomization?.clientIsolation,
+          uplinkLimit: targetNetwork.wlan?.advancedCustomization?.userUplinkRateLimiting,
+          downlinkLimit: targetNetwork.wlan?.advancedCustomization?.userDownlinkRateLimiting
+        };
+        
+        const detailedFields = detailedConfig ? {
+          vlan: detailedConfig.vlan,
+          vlanId: detailedConfig.vlanId,
+          pmfEnabled: detailedConfig.pmfEnabled,
+          wlanVlanId: detailedConfig.wlan?.vlanId,
+          clientIsolation: detailedConfig.wlan?.advancedCustomization?.clientIsolation,
+          uplinkLimit: detailedConfig.wlan?.advancedCustomization?.userUplinkRateLimiting,
+          downlinkLimit: detailedConfig.wlan?.advancedCustomization?.userDownlinkRateLimiting,
+          fullWlan: detailedConfig.wlan
+        } : null;
+        
+        console.log(`\n📊 Security Fields Comparison:`);
+        console.log(`  From Query Endpoint:`, JSON.stringify(queryFields, null, 2));
+        if (detailedFields) {
+          console.log(`  From GET Details Endpoint:`, JSON.stringify(detailedFields, null, 2));
+        }
         
         return res.json({
           networkName: targetNetwork.name,
-          fullObject: targetNetwork,
-          vlanAnalysis: {
-            topLevelVlan: targetNetwork.vlan,
-            topLevelVlanId: targetNetwork.vlanId,
-            wlanVlanId: targetNetwork.wlan?.vlanId,
-            extractedValue: targetNetwork.vlan || targetNetwork.vlanId || 0
-          }
+          networkId: targetNetwork.id,
+          fromQueryEndpoint: queryFields,
+          fromDetailsEndpoint: detailedFields,
+          fullQueryObject: targetNetwork,
+          fullDetailsObject: detailedConfig
         });
       }
       
