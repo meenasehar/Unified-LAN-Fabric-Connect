@@ -33,7 +33,10 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
     {
       "policy": "deny",
       "type": "application",
-      "value": "meraki:layer7/application/5",
+      "value": {
+        "id": "meraki:layer7/application/5",
+        "name": "Facebook"
+      },
       "comment": "Block Facebook"
     }
   ]
@@ -58,13 +61,15 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
   - value: Corresponding identifier (see below)
   - comment (optional): Human-readable description
 - Rule Types and Values:
-  - application: "meraki:layer7/application/{appId}" (e.g., "meraki:layer7/application/5" for Facebook)
+  - application: **MUST BE OBJECT FORMAT** {"id": "meraki:layer7/application/{appId}", "name": "App Name"}
+    Example: {"id": "meraki:layer7/application/5", "name": "Facebook"}
+    **CRITICAL: Do NOT use string format like "meraki:layer7/application/5" - it will fail with 400 error**
   - applicationCategory: **MUST BE OBJECT FORMAT** {"id": "meraki:layer7/category/{catId}", "name": "Category Name"}
-    Example: {"id": "meraki:layer7/category/2", "name": "Social Media"}
+    Example: {"id": "meraki:layer7/category/2", "name": "Social & Photo Sharing"}
     **CRITICAL: Do NOT use string format like "meraki:layer7/category/2" - it will fail with 400 error**
-  - host: domain name (e.g., "facebook.com", "*.facebook.com")
-  - ipRange: CIDR notation (e.g., "10.1.2.0/24" or "10.1.2.0/24:4444" with port)
-  - port: port number as string (e.g., "23")
+  - host: domain name (e.g., "facebook.com", "*.facebook.com") - string format is OK for host type
+  - ipRange: CIDR notation (e.g., "10.1.2.0/24" or "10.1.2.0/24:4444" with port) - string format is OK
+  - port: port number as string (e.g., "23") - string format is OK
 - Behavior Notes:
   - Only "deny" policy is supported for wireless L7 rules
   - Rule ordering matters (first match wins)
@@ -97,20 +102,32 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
       }
     ]
   }
-- Example payload for blocking specific application:
+- Example payload for blocking specific applications:
   {
     "rules": [
       {
         "policy": "deny",
         "type": "application",
-        "value": "meraki:layer7/application/5",
+        "value": {
+          "id": "meraki:layer7/application/5",
+          "name": "Facebook"
+        },
         "comment": "Block Facebook"
+      },
+      {
+        "policy": "deny",
+        "type": "application",
+        "value": {
+          "id": "meraki:layer7/application/267",
+          "name": "Instagram"
+        },
+        "comment": "Block Instagram"
       },
       {
         "policy": "deny",
         "type": "host",
         "value": "*.tiktok.com",
-        "comment": "Block TikTok domain"
+        "comment": "Block TikTok domain (host type uses string)"
       }
     ]
   }
@@ -120,13 +137,13 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
 - Returns: List of available application categories and their IDs
 - Response: Array with id, name, applications array
 - Use case: Discover application IDs and category IDs for use in L7 firewall rules
-- **Common Applications** (memorize these):
-  - Facebook: meraki:layer7/application/5
-  - YouTube: meraki:layer7/application/53
-  - Netflix: meraki:layer7/application/119
-  - Twitter: meraki:layer7/application/194
-  - Instagram: meraki:layer7/application/267
-  - TikTok: meraki:layer7/application/1141
+- **Common Applications** (use object format in rules):
+  - Facebook: {"id": "meraki:layer7/application/5", "name": "Facebook"}
+  - YouTube: {"id": "meraki:layer7/application/53", "name": "YouTube"}
+  - Netflix: {"id": "meraki:layer7/application/119", "name": "Netflix"}
+  - Twitter: {"id": "meraki:layer7/application/194", "name": "Twitter"}
+  - Instagram: {"id": "meraki:layer7/application/267", "name": "Instagram"}
+  - TikTok: {"id": "meraki:layer7/application/1141", "name": "TikTok"}
 - **Common Categories** (use object format in rules):
   - Blogging: {"id": "meraki:layer7/category/1", "name": "Blogging"}
   - Social & Photo Sharing: {"id": "meraki:layer7/category/2", "name": "Social & Photo Sharing"}
