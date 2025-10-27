@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DataVisualization } from "./DataVisualization";
+import { HealthMetricsCharts } from "./HealthMetricsCharts";
 
 interface DeviceDataDisplayProps {
   deviceData: any;
@@ -196,7 +197,10 @@ export function DeviceDataDisplay({ deviceData, isCollapsible = false }: DeviceD
 
   const bodyNode = (
     <>
-      {/* Show data visualization if applicable */}
+      {/* Show health metrics charts if applicable */}
+      <HealthMetricsCharts data={devices} />
+      
+      {/* Show bandwidth data visualization if applicable */}
       <DataVisualization data={devices} />
       
       {/* Raw data display */}
