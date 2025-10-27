@@ -216,10 +216,11 @@ Payload: {
   },
   "encryption": {
     "method": "WPA2",
-    "passphrase": process.env.WIFI_DEFAULT_PASSWORD
+    "passphrase": "test123$"
   }
 }
-**NOTE**: In JSON payload, you'll write the actual value from the environment variable, not the literal string "process.env.WIFI_DEFAULT_PASSWORD"
+**NOTE FOR DPSK**: The top-level "encryption" object should contain BOTH "method" and "passphrase" for DPSK type
+**NOTE FOR PSK**: The top-level "encryption" object should ONLY contain "passphrase" for PSK type (no "method")
 
 **Complete PSK Network Payload Example:**
 {
@@ -237,10 +238,10 @@ Payload: {
     }
   },
   "encryption": {
-    "passphrase": process.env.WIFI_DEFAULT_PASSWORD
+    "passphrase": "test123$"
   }
 }
-**NOTE**: In JSON payload, you'll write the actual value from the environment variable, not the literal string "process.env.WIFI_DEFAULT_PASSWORD"
+**CRITICAL FOR PSK**: The top-level "encryption" object should ONLY contain "passphrase" - DO NOT include "method" field here (it goes in wlan.encryption only)
 
 ### Network Type Requirements:
 - **dpsk**: Requires wlan.ssid + wlan.encryption + encryption.passphrase (initial/temp password) + dpskEnabled: true
