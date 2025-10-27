@@ -1346,11 +1346,12 @@ export async function processDeviceOnboarding(
               required: true
             });
           }
-          // Check for password - the ONLY field we truly require from user
-          if (!payload.encryption || !payload.encryption.passphrase) {
+          // Check for password in the correct location (wlan.passphrase)
+          // Note: We now use default password "test123$" so this should never fail
+          if (!payload.wlan || !payload.wlan.passphrase) {
             missingFields.push({
-              field: "passphrase",
-              description: "WiFi password (8-63 characters) - required for DPSK/PSK security",
+              field: "wlan.passphrase",
+              description: "WiFi password (8-63 characters) - should use default 'test123$'",
               required: true
             });
           }
