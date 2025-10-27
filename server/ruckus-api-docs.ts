@@ -5,6 +5,17 @@ export const RUCKUS_API_DOCUMENTATION = `
 Base URL: https://api.ruckus.cloud
 Authentication: OAuth 2.0 Bearer Token
 
+## CRITICAL ENDPOINT CORRECTIONS
+**IMPORTANT**: The following endpoints DO NOT EXIST in the Ruckus API and will return 404 errors:
+- ❌ /venues/clients/query (DOES NOT EXIST)
+- ❌ /clients/query (DOES NOT EXIST)
+- ❌ /events/query (DOES NOT EXIST)
+
+**ALWAYS use these correct endpoints instead**:
+- ✅ /venues/aps/clients/query (for wireless clients connected to APs)
+- ✅ /venues/switches/clients/query (for wired clients connected to switches)
+- For health metrics and connection statistics, use the AP query endpoints that include client counts and operational status
+
 ## Venues
 
 ### Create Venue
