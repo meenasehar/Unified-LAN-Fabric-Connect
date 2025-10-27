@@ -99,14 +99,26 @@ Authentication: OAuth 2.0 Bearer Token
 - Payload: {} (empty for all switches)
 - Returns: Array of switch objects
 
-## Events & Alarms
+## Events & Alarms ⚠️ LIMITED SUPPORT
 
-### Query Events/Alarms for AP
-- Endpoint: POST /events/query
-- Payload:
-{
-  "filters": {"serialNumber": ["{{serialNumber}}"]}
-}
+**IMPORTANT**: Ruckus Cloud API has very limited events/alarms support compared to Meraki.
+
+### What DOESN'T Work:
+- ❌ POST /events/query - This endpoint DOES NOT EXIST (returns 404 error)
+- ❌ No centralized event log endpoint
+- ❌ No alert history endpoint
+- ❌ No webhooks for real-time alerts
+
+### What DOES Work (Alternative Health Monitoring):
+- ✅ Device Status in AP Query: POST /venues/aps/query returns operational status, lastSeen, connectionState for each AP
+- ✅ Client Counts: Network and AP queries include clientCount fields to monitor active connections
+- ✅ Network Configuration: Query wireless network settings to detect misconfigurations
+
+**Recommended Health Monitoring Approach for Ruckus:**
+1. Query AP status to check for offline/disconnected devices
+2. Monitor client counts to detect capacity or connectivity issues  
+3. Query network configurations to validate security settings
+4. Note: For detailed event logs, Ruckus requires using their Dashboard UI or syslog integration (not available via API)
 
 ## Client Management
 

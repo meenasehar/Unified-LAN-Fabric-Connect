@@ -5,6 +5,29 @@ export const merakiApiDocumentation = `
 - API Key required in header: X-Cisco-Meraki-API-Key
 - Base URL: https://api.meraki.com/api/v1
 
+## Events & Alerts Endpoints (Health Monitoring)
+
+### Get Network Events (Event Log)
+- Endpoint: GET /networks/{networkId}/events
+- Returns: Paginated event log with detailed event history
+- Response fields: occurredAt, networkId, type, description, category, clientId, clientMac, deviceSerial, deviceName, ssidNumber, eventData
+- Event types: association, disassociation, wpa_auth, wpa_deauth, splash_auth, 8021x_auth, 8021x_deauth, client_connectivity, and more
+- Use cases: Track client connections, authentication failures, connectivity issues, security events, user activity
+- Query parameters: startingAfter (timestamp), endingBefore (timestamp), productType, includedEventTypes[], excludedEventTypes[], perPage (max 1000)
+
+### Get Network Alerts History
+- Endpoint: GET /networks/{networkId}/alerts/history  
+- Returns: Alert history with alert type, timestamp, device info, delivery status
+- Alert types: gatewayDown, repeaterDown, usageAlert, settingsChanged, dhcpNoLeases, vpnConnectivityChange, and more
+- Response includes: alertType, occurredAt, destinations (email/push/SMS/webhook with sentAt timestamps), alertData payload, device info
+- Use cases: Track network health issues, offline devices, configuration changes, capacity problems, connectivity failures
+
+### Get Network Alerts Settings
+- Endpoint: GET /networks/{networkId}/alerts/settings
+- Returns: Currently configured alert settings including enabled alerts, destinations, thresholds, filters
+- Response includes: defaultDestinations (emails, SNMP, webhooks), alerts array with enabled status, alertDestinations, filters (conditions/thresholds)
+- Use cases: Review what alerts are being monitored, check notification destinations
+
 ## CRITICAL: Application Blocking via Wireless SSID Layer-7 Firewall Rules
 
 **USE THIS FOR BLOCKING APPLICATIONS (Facebook, YouTube, etc.)**
