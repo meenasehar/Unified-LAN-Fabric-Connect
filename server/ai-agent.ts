@@ -2647,7 +2647,14 @@ Provide THREE responses:
    - Client-specific problems (which clients/MACs are affected)
    - SSID-specific issues (which networks are degraded)
    - Root cause analysis for any detected problems
-3. **NEXT STEPS** (3-5 specific, actionable recommendations as markdown list): 
+3. **NEXT STEPS** (3-5 specific, actionable recommendations as markdown list):
+${plan.requestType === 'action' && !hasError ? 
+`   **IMPORTANT**: The user's requested action has been completed successfully. Your next steps should focus on verification and monitoring, NOT on repeating the configuration that was just applied.
+   - Recommend verifying the changes took effect
+   - Suggest testing the functionality
+   - Recommend monitoring for expected behavior
+   DO NOT suggest configuring what was just configured.`
+: ''} 
 
 **IMPORTANT: Format your response EXACTLY as shown below. Use plain text markdown, NOT JSON.**
 
@@ -2692,7 +2699,10 @@ Examples of BAD next steps (too generic):
 - "Monitor the network"
 
 **IMPORTANT - AUTO-REMEDIATION TOOL**:
-If you identify issues that can be fixed with specific API calls, you MUST use the 'provide_remediation_steps' tool to provide structured auto-remediation workflows. Include:
+${plan.requestType === 'action' && !hasError ? 
+`DO NOT use the 'provide_remediation_steps' tool for this query. The user requested an action ("${request.prompt}") and all API calls completed successfully. The configuration has already been applied. There is nothing left to remediate.` 
+: 
+`If you identify issues that can be fixed with specific API calls, you MUST use the 'provide_remediation_steps' tool to provide structured auto-remediation workflows.`} Include:
 - Steps marked remediable="auto" with complete apiCalls array (method, endpoint, payload, purpose)
 - Steps marked remediable="manual" for issues requiring physical access or human verification
 - Steps marked remediable="info" for monitoring/informational recommendations
