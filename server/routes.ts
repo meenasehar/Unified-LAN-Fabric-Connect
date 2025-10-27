@@ -237,8 +237,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
               continue;
             }
             
+            // Fetch current config BEFORE making changes
+            console.log(`📖 Fetching current config for ${networkName}...`);
+            const currentConfig = await merakiClient.getNetworkWirelessSSID(merakiNetworkId, ssidNumber);
+            
+            // Extract current values
+            const oldValues: any = {
+              authMode: currentConfig.authMode || "open",
+              encryptionMode: currentConfig.encryptionMode || "None",
+              dot11w: currentConfig.dot11w?.enabled ? "Enabled" : "Disabled"
+            };
+            
             // Determine the correct update based on security gap
             let updatePayload: any = {};
+            const changes: Array<{setting: string; oldValue: string; newValue: string}> = [];
             
             if (securityGap.gap.includes("WPA2")) {
               // Upgrade to WPA3
@@ -246,6 +258,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 authMode: "psk",
                 encryptionMode: "wpa3"
               };
+              changes.push(
+                { setting: "Security Protocol", oldValue: currentConfig.encryptionMode || "WPA2", newValue: "WPA3" },
+                { setting: "Auth Mode", oldValue: currentConfig.authMode || "psk", newValue: "psk" }
+              );
             } else if (securityGap.gap.includes("802.11w")) {
               // Enable 802.11w
               updatePayload = {
@@ -254,6 +270,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   required: true
                 }
               };
+              changes.push(
+                { setting: "PMF (802.11w)", oldValue: oldValues.dot11w, newValue: "Enabled (Required)" }
+              );
             } else if (securityGap.gap.includes("Open")) {
               // Change open network to WPA3
               updatePayload = {
@@ -261,6 +280,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 encryptionMode: "wpa3",
                 psk: "ChangeMeSecurely123!"
               };
+              changes.push(
+                { setting: "Security Protocol", oldValue: "Open", newValue: "WPA3" },
+                { setting: "Auth Mode", oldValue: "open", newValue: "psk" },
+                { setting: "Password", oldValue: "None", newValue: "Set (hidden)" }
+              );
             }
 
             // Make the real API call
@@ -275,6 +299,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               vendor: "Meraki",
               success: true,
               appliedConfig: updatePayload,
+              changes,
               apiResponse: result
             });
           } catch (error) {
@@ -314,8 +339,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
               continue;
             }
             
+            // Fetch current config BEFORE making changes
+            console.log(`📖 Fetching current config for ${networkName}...`);
+            const currentConfig = await ruckusClient.executeDynamicAPI({
+              method: "GET",
+              endpoint: `/rkszones/${zoneId}/wlans/${wlanId}`,
+              payload: {}
+            });
+            
+            // Extract current values
+            const oldValues: any = {
+              securityProtocol: currentConfig.encryption?.method || "Open",
+              encryption: currentConfig.encryption?.algorithm || "None",
+              pmf: currentConfig.advancedOptions?.mgmtFrameProtection || "Disabled",
+              vlan: currentConfig.vlan || currentConfig.vlanId || "Default"
+            };
+            
             // Determine the correct update based on security gap
             let updatePayload: any = {};
+            const changes: Array<{setting: string; oldValue: string; newValue: string}> = [];
             
             if (securityGap.gap.includes("WPA2")) {
               // Upgrade to WPA3
@@ -325,6 +367,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   algorithm: "AES"
                 }
               };
+              changes.push(
+                { setting: "Security Protocol", oldValue: oldValues.securityProtocol, newValue: "WPA3" },
+                { setting: "Encryption", oldValue: oldValues.encryption, newValue: "AES" }
+              );
             } else if (securityGap.gap.includes("802.11w")) {
               // Enable Protected Management Frames (802.11w)
               updatePayload = {
@@ -332,6 +378,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   mgmtFrameProtection: "required"
                 }
               };
+              changes.push(
+                { setting: "PMF (802.11w)", oldValue: oldValues.pmf, newValue: "Required" }
+              );
             } else if (securityGap.gap.includes("Open")) {
               // Change open network to WPA3
               updatePayload = {
@@ -341,6 +390,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   passphrase: "ChangeMeSecurely123!"
                 }
               };
+              changes.push(
+                { setting: "Security Protocol", oldValue: "Open", newValue: "WPA3" },
+                { setting: "Encryption", oldValue: "None", newValue: "AES" },
+                { setting: "Password", oldValue: "None", newValue: "Set (hidden)" }
+              );
             }
 
             // Make the real API call using executeDynamicAPI
@@ -359,6 +413,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               vendor: "Ruckus",
               success: true,
               appliedConfig: updatePayload,
+              changes,
               apiResponse: result
             });
           } catch (error) {
