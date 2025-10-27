@@ -305,10 +305,10 @@ export function NextStepsWithRemediation({ steps, onExecute }: NextStepsWithReme
                                         {change.setting}
                                       </TableCell>
                                       <TableCell className="text-xs text-muted-foreground py-2">
-                                        {change.oldValue}
+                                        {change.oldValue != null ? String(change.oldValue) : "N/A"}
                                       </TableCell>
                                       <TableCell className="text-xs font-semibold text-green-700 dark:text-green-400 py-2">
-                                        {change.newValue}
+                                        {change.newValue != null ? String(change.newValue) : "N/A"}
                                       </TableCell>
                                     </TableRow>
                                   ))}
