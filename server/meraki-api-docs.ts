@@ -1,6 +1,27 @@
 export const merakiApiDocumentation = `
 # Meraki Dashboard API Documentation
 
+## 🏥 Health Monitoring Queries - QUICK START GUIDE
+
+When user asks about **device health**, **network health**, **client health**, or **connection quality**, use these endpoints:
+
+### For Device Status (online/offline/alerting):
+1. Get organizationId from getOrganizations()
+2. **Use Method**: getOrganizationDevicesStatuses(organizationId) - Use this method instead of dynamic API
+3. Returns: All devices with status field → **Auto-renders Device Status Distribution pie chart**
+
+### For Wireless Client Health (RSSI, SNR, signal quality):
+**IMPORTANT**: Meraki API does NOT return RSSI/SNR in standard client endpoints.
+- Use GET /networks/{networkId}/wireless/clients/signalQualityHistory for historical signal data
+- Or recommend using Ruckus API for real-time client health metrics (RSSI, SNR, MCS)
+
+### For Connection Quality & Success Rates:
+1. Get networkId from getOrganizationNetworks()
+2. **Use Method**: getNetworkWirelessConnectionStats(networkId) - Use this method instead of dynamic API
+3. Returns: Connection stats (assoc, auth, dhcp, dns, success counts)
+
+**Common Mistake to Avoid**: Don't use dynamic API for health queries - use the dedicated methods above for better reliability.
+
 ## Authentication
 - API Key required in header: X-Cisco-Meraki-API-Key
 - Base URL: https://api.meraki.com/api/v1
@@ -214,20 +235,25 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
 - Returns: All devices across all networks in organization
 - Response fields: serial, model, name, networkId, mac, lanIp, tags, firmware, productType
 
-### Get Organization Device Statuses (Health Check)
+### Get Organization Device Statuses (Health Check) ⭐ RECOMMENDED FOR HEALTH QUERIES
 - Endpoint: GET /organizations/{organizationId}/devices/statuses
+- **Method Available**: getOrganizationDevicesStatuses(organizationId) - Use this method instead of dynamic API
 - Returns: Health status for all devices in organization
 - Response fields: name, serial, mac, productType, networkId, status, lastReportedAt, lanIp, publicIp, uplink, gateway, alerts
-- Status values: online, offline, alerting, dormant
+- **Status values**: online, offline, alerting, dormant
+- **Use case**: When user asks about device health, device status, or network health monitoring
+- **Chart visualization**: Results with status field will automatically render a Device Status Distribution pie chart
 
-### Get Network Wireless Connection Stats (Aggregated)
+### Get Network Wireless Connection Stats (Aggregated) ⭐ RECOMMENDED FOR HEALTH QUERIES
 - Endpoint: GET /networks/{networkId}/wireless/connectionStats
+- **Method Available**: getNetworkWirelessConnectionStats(networkId) - Use this method instead of dynamic API
 - Parameters:
   - timespan (optional): Duration in seconds (max 2592000 - 30 days)
   - t0, t1 (optional): Time range (ISO 8601)
   - band, ssid, vlan, apTag (optional): Filters
 - Returns: Aggregated connection statistics for entire network
 - Response fields: assoc, auth, dhcp, dns, success (connection attempt counts)
+- **Use case**: When user asks about connection quality, wireless health, or connection success rates
 
 ### Get Network Wireless Devices Connection Stats (Per-AP)
 - Endpoint: GET /networks/{networkId}/wireless/devices/connectionStats

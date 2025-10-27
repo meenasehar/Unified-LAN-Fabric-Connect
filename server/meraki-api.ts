@@ -120,6 +120,26 @@ export class MerakiAPIClient {
     }
   }
 
+  async getOrganizationDevicesStatuses(organizationId: string) {
+    try {
+      const response = await this.client.get(`/organizations/${organizationId}/devices/statuses`);
+      return response.data;
+    } catch (error: any) {
+      console.error('Meraki API error:', error.response?.data || error.message);
+      throw new Error(`Failed to get device statuses: ${error.response?.data?.errors?.[0]?.message || error.message}`);
+    }
+  }
+
+  async getNetworkWirelessConnectionStats(networkId: string) {
+    try {
+      const response = await this.client.get(`/networks/${networkId}/wireless/connectionStats`);
+      return response.data;
+    } catch (error: any) {
+      console.error('Meraki API error:', error.response?.data || error.message);
+      throw new Error(`Failed to get wireless connection stats: ${error.response?.data?.errors?.[0]?.message || error.message}`);
+    }
+  }
+
   async executeDynamicAPI(apiSpec: {
     method: string;
     endpoint: string;

@@ -28,14 +28,28 @@ function detectDeviceStatus(data: any): boolean {
 // Detect if data contains QoS statistics
 function detectQoSStatistics(data: any): boolean {
   if (!data) return false;
-  // Check for QoS-like fields
-  return (
-    data.connectionSuccessRate !== undefined ||
-    data.throughput !== undefined ||
-    (Array.isArray(data) && data.some((item: any) => 
-      item.connectionSuccessRate !== undefined || item.successRate !== undefined
-    ))
-  );
+  
+  // Direct QoS fields (Ruckus format)
+  if (data.connectionSuccessRate !== undefined || data.successRate !== undefined || data.throughput !== undefined) {
+    return true;
+  }
+  
+  // Meraki connectionStats format (direct or nested)
+  if (data.assoc !== undefined || data.connectionStats) {
+    return true;
+  }
+  
+  // Array of QoS objects
+  if (Array.isArray(data)) {
+    return data.some((item: any) => 
+      item.connectionSuccessRate !== undefined || 
+      item.successRate !== undefined ||
+      item.assoc !== undefined ||
+      item.connectionStats !== undefined
+    );
+  }
+  
+  return false;
 }
 
 // Aggregate RSSI data into signal strength distribution
@@ -51,7 +65,7 @@ function aggregateRSSIDistribution(data: any[]) {
   data.forEach((client: any) => {
     const rssi = Number(client.rssi);
     if (!isNaN(rssi)) {
-      const range = ranges.find(r => rssi > r.min && rssi <= r.max);
+      const range = ranges.find(r => rssi >= r.min && rssi < r.max);
       if (range) range.count++;
     }
   });
@@ -124,10 +138,107 @@ export function HealthMetricsCharts({ data }: HealthMetricsChartsProps) {
 
   const hasClientHealth = detectClientHealthMetrics(data);
   const hasDeviceStatus = detectDeviceStatus(data);
+  const hasQoSStats = detectQoSStatistics(data);
 
-  if (!hasClientHealth && !hasDeviceStatus) return null;
+  if (!hasClientHealth && !hasDeviceStatus && !hasQoSStats) return null;
 
   const charts = [];
+
+  // QoS Statistics Chart
+  if (hasQoSStats) {
+    // Handle both single object and array formats
+    const qosArray = Array.isArray(data) ? data : [data];
+    
+    // Look for QoS metrics in the data
+    qosArray.forEach((item: any, index: number) => {
+      let successRate: number | null = null;
+      let breakdown: { assoc?: number; auth?: number; dhcp?: number; dns?: number; success?: number } = {};
+      
+      // Direct success rate field (Ruckus format)
+      if (item.connectionSuccessRate !== undefined || item.successRate !== undefined) {
+        let rawRate = item.connectionSuccessRate ?? item.successRate ?? 0;
+        // Normalize to percentage if value is between 0-1 (ratio format)
+        successRate = rawRate <= 1 ? rawRate * 100 : rawRate;
+      }
+      // Meraki connection stats format - calculate success rate from counts
+      else if (item.connectionStats) {
+        const stats = item.connectionStats;
+        if (stats.success !== undefined) {
+          // Use assoc as denominator, fallback to other stages if assoc is 0 or missing
+          const denominator = stats.assoc || stats.auth || stats.dhcp || stats.dns || stats.success || 1;
+          successRate = (stats.success / denominator) * 100;
+          breakdown = { assoc: stats.assoc, auth: stats.auth, dhcp: stats.dhcp, dns: stats.dns, success: stats.success };
+        }
+      }
+      // Direct connection stats format (Meraki aggregate)
+      else if (item.success !== undefined) {
+        // Use assoc as denominator, fallback to other stages if assoc is 0 or missing
+        const denominator = item.assoc || item.auth || item.dhcp || item.dns || item.success || 1;
+        successRate = (item.success / denominator) * 100;
+        breakdown = { assoc: item.assoc, auth: item.auth, dhcp: item.dhcp, dns: item.dns, success: item.success };
+      }
+      
+      if (successRate !== null) {
+        charts.push(
+          <Card key={`qos-${index}`} data-testid="chart-qos-stats">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4" />
+                  Connection Success Rate
+                </CardTitle>
+                <Badge variant={successRate > 90 ? "default" : successRate > 70 ? "secondary" : "destructive"}>
+                  {successRate.toFixed(1)}%
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{successRate.toFixed(1)}%</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {successRate > 90 ? "Excellent connection quality" : 
+                 successRate > 70 ? "Good connection quality" : 
+                 "Poor connection quality - investigation needed"}
+              </p>
+              {Object.keys(breakdown).length > 0 && (
+                <div className="mt-4 grid grid-cols-5 gap-2 text-xs">
+                  {breakdown.assoc && (
+                    <div className="text-center">
+                      <div className="font-semibold">{breakdown.assoc}</div>
+                      <div className="text-muted-foreground">Assoc</div>
+                    </div>
+                  )}
+                  {breakdown.auth !== undefined && (
+                    <div className="text-center">
+                      <div className="font-semibold">{breakdown.auth}</div>
+                      <div className="text-muted-foreground">Auth</div>
+                    </div>
+                  )}
+                  {breakdown.dhcp !== undefined && (
+                    <div className="text-center">
+                      <div className="font-semibold">{breakdown.dhcp}</div>
+                      <div className="text-muted-foreground">DHCP</div>
+                    </div>
+                  )}
+                  {breakdown.dns !== undefined && (
+                    <div className="text-center">
+                      <div className="font-semibold">{breakdown.dns}</div>
+                      <div className="text-muted-foreground">DNS</div>
+                    </div>
+                  )}
+                  {breakdown.success !== undefined && (
+                    <div className="text-center">
+                      <div className="font-semibold">{breakdown.success}</div>
+                      <div className="text-muted-foreground">Success</div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      }
+    });
+  }
 
   // RSSI Distribution Chart
   if (hasClientHealth) {
