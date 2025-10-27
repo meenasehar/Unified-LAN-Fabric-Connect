@@ -74,7 +74,30 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
   - Rules apply to ALL clients on that SSID (not per-client)
 - Returns: Updated rule set
 - Use case: Block specific applications, domains, or categories on wireless SSIDs
-- Example payload:
+- Example payload for blocking social media (requires TWO category rules):
+  {
+    "rules": [
+      {
+        "policy": "deny",
+        "type": "applicationCategory",
+        "value": {
+          "id": "meraki:layer7/category/1",
+          "name": "Blogging"
+        },
+        "comment": "Block Blogging (part of social media)"
+      },
+      {
+        "policy": "deny",
+        "type": "applicationCategory",
+        "value": {
+          "id": "meraki:layer7/category/2",
+          "name": "Social & Photo Sharing"
+        },
+        "comment": "Block Social & Photo Sharing (part of social media)"
+      }
+    ]
+  }
+- Example payload for blocking specific application:
   {
     "rules": [
       {
@@ -82,15 +105,6 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
         "type": "application",
         "value": "meraki:layer7/application/5",
         "comment": "Block Facebook"
-      },
-      {
-        "policy": "deny",
-        "type": "applicationCategory",
-        "value": {
-          "id": "meraki:layer7/category/2",
-          "name": "Social Media"
-        },
-        "comment": "Block all Social Media"
       },
       {
         "policy": "deny",
@@ -114,9 +128,15 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
   - Instagram: meraki:layer7/application/267
   - TikTok: meraki:layer7/application/1141
 - **Common Categories** (use object format in rules):
-  - Social Media: {"id": "meraki:layer7/category/2", "name": "Social Media"}
+  - Blogging: {"id": "meraki:layer7/category/1", "name": "Blogging"}
+  - Social & Photo Sharing: {"id": "meraki:layer7/category/2", "name": "Social & Photo Sharing"}
   - Streaming Media: {"id": "meraki:layer7/category/4", "name": "Streaming Media"}
   - File Sharing: {"id": "meraki:layer7/category/6", "name": "File Sharing"}
+  
+- **CRITICAL: When user says "social media", block BOTH of these categories:**
+  1. Blogging (category 1)
+  2. Social & Photo Sharing (category 2)
+  **DO NOT block File Sharing when user says "social media" - file sharing is separate**
 
 ### Get Wireless SSIDs (needed for L7 blocking)
 - Endpoint: GET /networks/{networkId}/wireless/ssids
