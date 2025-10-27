@@ -192,11 +192,10 @@ Payload: {
   - name (network name)
   - ssid (SSID name - top level)
   - wlan.ssid (SSID name inside wlan object - MUST match top-level ssid)
+  - wlan.passphrase (WiFi password, 8-63 characters) - INSIDE the wlan object, NOT as top-level encryption.passphrase
   - wlan.encryption (encryption configuration with method and algorithm)
-  - For DPSK/PSK: encryption.passphrase (WiFi password, 8-63 characters)
-  - **CRITICAL**: ALWAYS use the environment variable WIFI_DEFAULT_PASSWORD for the passphrase value
-  - The system has process.env.WIFI_DEFAULT_PASSWORD = "test123$" configured
-  - DO NOT hardcode passwords - use process.env.WIFI_DEFAULT_PASSWORD in your API call payload
+  - **CRITICAL**: ALWAYS use "test123$" for the passphrase value (from environment WIFI_DEFAULT_PASSWORD)
+  - The passphrase goes in wlan.passphrase, not in a separate encryption object!
 
 **Complete DPSK Network Payload Example:**
 {
@@ -209,18 +208,14 @@ Payload: {
   "dpskEnabled": true,
   "wlan": {
     "ssid": "Corporate-WiFi",
+    "passphrase": "test123$",
     "encryption": {
       "method": "WPA2",
       "algorithm": "AES"
     }
-  },
-  "encryption": {
-    "method": "WPA2",
-    "passphrase": "test123$"
   }
 }
-**NOTE FOR DPSK**: The top-level "encryption" object should contain BOTH "method" and "passphrase" for DPSK type
-**NOTE FOR PSK**: The top-level "encryption" object should ONLY contain "passphrase" for PSK type (no "method")
+**CRITICAL**: The passphrase goes INSIDE the wlan object, not in a separate top-level encryption object!
 
 **Complete PSK Network Payload Example:**
 {
@@ -232,21 +227,20 @@ Payload: {
   "broadcastSsid": true,
   "wlan": {
     "ssid": "Guest-WiFi",
+    "passphrase": "test123$",
     "encryption": {
       "method": "WPA2",
       "algorithm": "AES"
     }
-  },
-  "encryption": {
-    "passphrase": "test123$"
   }
 }
-**CRITICAL FOR PSK**: The top-level "encryption" object should ONLY contain "passphrase" - DO NOT include "method" field here (it goes in wlan.encryption only)
+**CRITICAL**: The passphrase goes INSIDE the wlan object as wlan.passphrase, NOT in a separate top-level encryption object!
 
 ### Network Type Requirements:
-- **dpsk**: Requires wlan.ssid + wlan.encryption + encryption.passphrase (initial/temp password) + dpskEnabled: true
-- **psk**: Requires wlan.ssid + wlan.encryption + encryption.passphrase
-- **open**: Minimal fields (type, name, ssid, enabled)
+- **dpsk**: Requires wlan.ssid + wlan.passphrase + wlan.encryption + dpskEnabled: true
+- **psk**: Requires wlan.ssid + wlan.passphrase + wlan.encryption
+- **open**: Minimal fields (type, name, ssid, enabled) - no passphrase needed
+- **CRITICAL**: The passphrase is INSIDE wlan object: wlan.passphrase (not encryption.passphrase)
 - **IMPORTANT**: wlan.ssid MUST match the top-level ssid field
 - **Encryption methods**: "WPA2", "WPA3", "WPA2_WPA3_MIXED"
 - **Encryption algorithms**: "AES" (standard), "TKIP" (legacy)

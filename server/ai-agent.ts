@@ -150,11 +150,12 @@ DO NOT attempt to change the "type" field at all when updating existing networks
 - User says "create wifi for engineering team on vlan 50, use psk, password SecureEng99"
   → Generate name="Engineering-WiFi", ssid="Engineering-WiFi", wlan.ssid="Engineering-WiFi"
 
-Example DPSK payload: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"ssid": "Corporate-WiFi", "encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"method": "WPA2", "passphrase": "test123$"}} ✓
-Example PSK payload: {"type": "psk", "name": "Guest-WiFi", "ssid": "Guest-WiFi", "vlan": 100, "enabled": true, "wlan": {"ssid": "Guest-WiFi", "encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"passphrase": "test123$"}} ✓
-CRITICAL: For PSK type, the top-level "encryption" object should ONLY have "passphrase" (no "method"). For DPSK type, it needs both "method" and "passphrase".
-WRONG - PSK with method in encryption: {"type": "psk", ..., "encryption": {"method": "WPA2", "passphrase": "test123$"}} ✗
-WRONG - Missing wlan.ssid: {"type": "dpsk", "name": "Corp", "ssid": "Corp", "wlan": {"encryption": {...}}} ✗
+Example DPSK payload: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"ssid": "Corporate-WiFi", "passphrase": "test123$", "encryption": {"method": "WPA2", "algorithm": "AES"}}} ✓
+Example PSK payload: {"type": "psk", "name": "Guest-WiFi", "ssid": "Guest-WiFi", "vlan": 100, "enabled": true, "wlan": {"ssid": "Guest-WiFi", "passphrase": "test123$", "encryption": {"method": "WPA2", "algorithm": "AES"}}} ✓
+**CRITICAL**: The passphrase goes INSIDE wlan object as wlan.passphrase - NOT in a separate top-level encryption object!
+CORRECT: {"wlan": {"ssid": "...", "passphrase": "test123$", "encryption": {...}}} ✓
+WRONG - Passphrase outside wlan: {"wlan": {...}, "encryption": {"passphrase": "test123$"}} ✗
+WRONG - Missing wlan.passphrase: {"wlan": {"ssid": "Corp", "encryption": {...}}} ✗
 
 HANDLING MISSING INFORMATION:
 **CRITICAL**: You have everything you need! The default password "test123$" is ALWAYS available via process.env.WIFI_DEFAULT_PASSWORD
