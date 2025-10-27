@@ -1772,7 +1772,7 @@ export async function processDeviceOnboarding(
                     
                     for (const ssidList of ssidLists) {
                       const matchingSsid = ssidList.find((ssid: any) => 
-                        ssid.name === clientSsidName && ssid.hasOwnProperty('number')
+                        ssid.name.toLowerCase() === clientSsidName.toLowerCase() && ssid.hasOwnProperty('number')
                       );
                       if (matchingSsid) {
                         console.log(`   ✅ Matched SSID "${clientSsidName}" to number: ${matchingSsid.number}`);

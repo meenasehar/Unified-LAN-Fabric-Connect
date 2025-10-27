@@ -86,7 +86,7 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
         "policy": "deny",
         "type": "applicationCategory",
         "value": {
-          "id": "meraki:layer7/category/1",
+          "id": "meraki:layer7/category/2",
           "name": "Blogging"
         },
         "comment": "Block Blogging (part of social media)"
@@ -95,10 +95,10 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
         "policy": "deny",
         "type": "applicationCategory",
         "value": {
-          "id": "meraki:layer7/category/2",
-          "name": "Social & Photo Sharing"
+          "id": "meraki:layer7/category/9",
+          "name": "Social web & photo sharing"
         },
-        "comment": "Block Social & Photo Sharing (part of social media)"
+        "comment": "Block Social web & photo sharing (part of social media)"
       }
     ]
   }
@@ -145,14 +145,15 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
   - Instagram: {"id": "meraki:layer7/application/267", "name": "Instagram"}
   - TikTok: {"id": "meraki:layer7/application/1141", "name": "TikTok"}
 - **Common Categories** (use object format in rules):
-  - Blogging: {"id": "meraki:layer7/category/1", "name": "Blogging"}
-  - Social & Photo Sharing: {"id": "meraki:layer7/category/2", "name": "Social & Photo Sharing"}
+  - Email: {"id": "meraki:layer7/category/1", "name": "Email"}
+  - Blogging: {"id": "meraki:layer7/category/2", "name": "Blogging"}
   - Streaming Media: {"id": "meraki:layer7/category/4", "name": "Streaming Media"}
   - File Sharing: {"id": "meraki:layer7/category/6", "name": "File Sharing"}
+  - Social web & photo sharing: {"id": "meraki:layer7/category/9", "name": "Social web & photo sharing"}
   
 - **CRITICAL: When user says "social media", block BOTH of these categories:**
-  1. Blogging (category 1)
-  2. Social & Photo Sharing (category 2)
+  1. Blogging (category 2)
+  2. Social web & photo sharing (category 9)
   **DO NOT block File Sharing when user says "social media" - file sharing is separate**
 
 ### Get Wireless SSIDs (needed for L7 blocking)
