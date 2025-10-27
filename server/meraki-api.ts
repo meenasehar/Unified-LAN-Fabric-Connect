@@ -80,6 +80,16 @@ export class MerakiAPIClient {
     }
   }
 
+  async getNetworkWirelessSSID(networkId: string, ssidNumber: number) {
+    try {
+      const response = await this.client.get(`/networks/${networkId}/wireless/ssids/${ssidNumber}`);
+      return response.data;
+    } catch (error: any) {
+      console.error('Meraki API error:', error.response?.data || error.message);
+      throw new Error(`Failed to get wireless SSID: ${error.response?.data?.errors?.[0]?.message || error.message}`);
+    }
+  }
+
   async updateNetworkWirelessSSID(networkId: string, ssidNumber: string | number, config: any) {
     try {
       const response = await this.client.put(`/networks/${networkId}/wireless/ssids/${ssidNumber}`, config);

@@ -638,7 +638,8 @@ export default function LanFabricConnect() {
             <NextStepsWithRemediation
               steps={remediationSteps}
               onExecute={async (step) => {
-                await executeRemediationMutation.mutateAsync(step);
+                const result = await executeRemediationMutation.mutateAsync(step);
+                return result;
               }}
             />
           )}

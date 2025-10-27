@@ -31,7 +31,7 @@ interface RemediationResult {
 
 interface NextStepsWithRemediationProps {
   steps: RemediationStep[];
-  onExecute?: (step: RemediationStep) => Promise<void>;
+  onExecute?: (step: RemediationStep) => Promise<any>;
 }
 
 export function NextStepsWithRemediation({ steps, onExecute }: NextStepsWithRemediationProps) {
@@ -85,22 +85,65 @@ export function NextStepsWithRemediation({ steps, onExecute }: NextStepsWithReme
 
     setExecutingSteps(prev => new Set([...Array.from(prev), step.id]));
     try {
-      await onExecute(step);
+      const response = await onExecute(step);
       
-      // Create remediation result based on step details
-      const result: RemediationResult = {
-        stepId: step.id,
-        success: true,
-        summary: {
-          total: step.affectedEntities?.length || 0,
-          succeeded: step.affectedEntities?.length || 0,
-          failed: 0
-        },
-        affectedEntities: (step.affectedEntities || []).map(entity => ({
-          name: entity.name,
-          changes: generateChangesForStep(step, entity)
-        }))
-      };
+      // Use actual backend response if available, otherwise fall back to pattern matching
+      let result: RemediationResult;
+      
+      if (response && response.affectedEntities && Array.isArray(response.affectedEntities)) {
+        // Backend returned actual results with changes from execute-remediation endpoint
+        const affectedEntities = response.affectedEntities;
+        const succeeded = affectedEntities.filter((e: any) => e.success !== false).length;
+        const failed = affectedEntities.length - succeeded;
+        
+        result = {
+          stepId: step.id,
+          success: failed === 0,
+          summary: {
+            total: affectedEntities.length,
+            succeeded,
+            failed
+          },
+          affectedEntities: affectedEntities.map((entity: any) => ({
+            name: entity.name,
+            changes: entity.changes || generateChangesForStep(step, entity)
+          }))
+        };
+      } else if (response && response.results && Array.isArray(response.results)) {
+        // Backend returned actual results with changes from remediate-networks endpoint
+        const backendResults = response.results;
+        const succeeded = backendResults.filter((r: any) => r.success).length;
+        const failed = backendResults.length - succeeded;
+        
+        result = {
+          stepId: step.id,
+          success: failed === 0,
+          summary: {
+            total: backendResults.length,
+            succeeded,
+            failed
+          },
+          affectedEntities: backendResults.map((r: any) => ({
+            name: r.networkName,
+            changes: r.changes || generateChangesForStep(step, { name: r.networkName })
+          }))
+        };
+      } else {
+        // Fallback to pattern matching for legacy responses
+        result = {
+          stepId: step.id,
+          success: true,
+          summary: {
+            total: step.affectedEntities?.length || 0,
+            succeeded: step.affectedEntities?.length || 0,
+            failed: 0
+          },
+          affectedEntities: (step.affectedEntities || []).map(entity => ({
+            name: entity.name,
+            changes: generateChangesForStep(step, entity)
+          }))
+        };
+      }
       
       setCompletedSteps(prev => new Map(prev).set(step.id, result));
     } catch (error) {
