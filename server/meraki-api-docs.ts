@@ -59,7 +59,9 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
   - comment (optional): Human-readable description
 - Rule Types and Values:
   - application: "meraki:layer7/application/{appId}" (e.g., "meraki:layer7/application/5" for Facebook)
-  - applicationCategory: "meraki:layer7/category/{catId}" (e.g., "meraki:layer7/category/2" for Social Media)
+  - applicationCategory: **MUST BE OBJECT FORMAT** {"id": "meraki:layer7/category/{catId}", "name": "Category Name"}
+    Example: {"id": "meraki:layer7/category/2", "name": "Social Media"}
+    **CRITICAL: Do NOT use string format like "meraki:layer7/category/2" - it will fail with 400 error**
   - host: domain name (e.g., "facebook.com", "*.facebook.com")
   - ipRange: CIDR notation (e.g., "10.1.2.0/24" or "10.1.2.0/24:4444" with port)
   - port: port number as string (e.g., "23")
@@ -83,6 +85,15 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
       },
       {
         "policy": "deny",
+        "type": "applicationCategory",
+        "value": {
+          "id": "meraki:layer7/category/2",
+          "name": "Social Media"
+        },
+        "comment": "Block all Social Media"
+      },
+      {
+        "policy": "deny",
         "type": "host",
         "value": "*.tiktok.com",
         "comment": "Block TikTok domain"
@@ -102,10 +113,10 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
   - Twitter: meraki:layer7/application/194
   - Instagram: meraki:layer7/application/267
   - TikTok: meraki:layer7/application/1141
-- **Common Categories**:
-  - Social Media: meraki:layer7/category/2
-  - Streaming Media: meraki:layer7/category/4
-  - File Sharing: meraki:layer7/category/6
+- **Common Categories** (use object format in rules):
+  - Social Media: {"id": "meraki:layer7/category/2", "name": "Social Media"}
+  - Streaming Media: {"id": "meraki:layer7/category/4", "name": "Streaming Media"}
+  - File Sharing: {"id": "meraki:layer7/category/6", "name": "File Sharing"}
 
 ### Get Wireless SSIDs (needed for L7 blocking)
 - Endpoint: GET /networks/{networkId}/wireless/ssids
