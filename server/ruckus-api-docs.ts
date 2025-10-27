@@ -99,33 +99,73 @@ Authentication: OAuth 2.0 Bearer Token
 - Payload: {} (empty for all switches)
 - Returns: Array of switch objects
 
-## Events & Alarms ⚠️ LIMITED SUPPORT
+## Health Monitoring & Performance Metrics ✅
 
-**IMPORTANT**: Ruckus Cloud API has very limited events/alarms support compared to Meraki.
+**IMPORTANT**: While Ruckus lacks event logs, it provides EXCELLENT real-time health metrics through specialized endpoints.
+
+### QoS Statistics (KPI Dashboard Data)
+- Endpoint: POST /qosStatistics/query
+- Returns: Connection success rate, throughput trends, performance KPIs
+- Use cases: Dashboard visualization, trend analysis, connection quality monitoring
+- Payload: {} (empty for all statistics) or use filters for specific venues/APs/SSIDs
+- **This is the PRIMARY endpoint for health analytics and performance monitoring**
+
+### Client Health Metrics (Detailed per-client)
+- Endpoint: POST /venues/aps/clients/query  
+- Returns: Comprehensive client health indicators per wireless device
+- **Health Fields Available**:
+  - **mac**: Client MAC address
+  - **ssid**: Connected network name
+  - **rssi**: Received Signal Strength Indicator (signal quality)
+  - **snr**: Signal-to-Noise Ratio (connection quality)
+  - **mcs**: Modulation & Coding Scheme index (indicates connection speed/quality)
+  - **txBytes**: Transmitted bytes (upload throughput counter)
+  - **rxBytes**: Received bytes (download throughput counter)
+  - **lastSeen**: Last activity timestamp (detect idle/disconnected clients)
+- Additional fields: apSerial, apName, venueName, manufacturer, vlan, ipAddress
+- Use cases: Client troubleshooting, signal strength analysis, throughput monitoring, connectivity issues
 
 ### What DOESN'T Work:
 - ❌ POST /events/query - This endpoint DOES NOT EXIST (returns 404 error)
-- ❌ No centralized event log endpoint
+- ❌ No centralized event log like Meraki
 - ❌ No alert history endpoint
 - ❌ No webhooks for real-time alerts
 
-### What DOES Work (Alternative Health Monitoring):
-- ✅ Device Status in AP Query: POST /venues/aps/query returns operational status, lastSeen, connectionState for each AP
-- ✅ Client Counts: Network and AP queries include clientCount fields to monitor active connections
-- ✅ Network Configuration: Query wireless network settings to detect misconfigurations
+### Recommended Health Analysis Workflow for Ruckus:
+1. **Overall Performance**: Query QoS statistics for connection success rates and throughput trends
+2. **AP Status**: POST /venues/aps/query to check operational status, lastSeen, connectionState
+3. **Client Health**: POST /venues/aps/clients/query to get RSSI, SNR, MCS, throughput per client
+4. **Capacity Monitoring**: Check client counts per AP and network
+5. **Configuration Validation**: Query network settings to detect security misconfigurations
 
-**Recommended Health Monitoring Approach for Ruckus:**
-1. Query AP status to check for offline/disconnected devices
-2. Monitor client counts to detect capacity or connectivity issues  
-3. Query network configurations to validate security settings
-4. Note: For detailed event logs, Ruckus requires using their Dashboard UI or syslog integration (not available via API)
+**Health Indicators Available**:
+- ✅ Connection success rate (QoS statistics)
+- ✅ Throughput trends (QoS statistics)  
+- ✅ RSSI - Signal strength per client
+- ✅ SNR - Signal quality per client
+- ✅ MCS index - Connection speed indicator
+- ✅ Client throughput counters (tx/rx bytes)
+- ✅ AP operational status
+- ✅ Client last seen timestamps
 
-## Client Management
+## Client Management & Health Metrics
 
-### List All Wireless Clients (Connected to APs)
+### List All Wireless Clients with Health Data (Connected to APs)
 - Endpoint: POST /venues/aps/clients/query
 - Payload: {} (empty for all wireless clients)
-- Returns: Array of client objects with macAddress, ipAddress, username, ssid, apSerial, apName, venueName, manufacturer, vlan, rssi
+- Returns: Array of client objects with comprehensive health metrics
+- **Health & Performance Fields**:
+  - macAddress, ipAddress, username
+  - ssid (connected network)
+  - apSerial, apName, venueName
+  - manufacturer, vlan
+  - **rssi**: Received Signal Strength Indicator (typically -30 to -90 dBm, higher is better)
+  - **snr**: Signal-to-Noise Ratio (higher is better, >25 dB is excellent)
+  - **mcs**: Modulation & Coding Scheme index (0-11, higher means faster connection)
+  - **txBytes**: Total transmitted bytes (client upload)
+  - **rxBytes**: Total received bytes (client download)
+  - **lastSeen**: Last activity timestamp (ISO 8601 format)
+- Use cases: Troubleshoot poor connections (low RSSI/SNR), identify bandwidth hogs (high tx/rx bytes), detect idle clients (old lastSeen)
 
 ### List Clients Connected to Specific AP
 - Endpoint: POST /venues/aps/clients/query
