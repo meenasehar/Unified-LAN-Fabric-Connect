@@ -20,9 +20,11 @@ export const merakiApiDocumentation = `
 **REQUIRED WORKFLOW FOR BLOCKING (WHEN NETWORK-WIDE):**
 1. GET /organizations to get organizationId
 2. GET /organizations/{organizationId}/networks to get networkId
-3. GET /networks/{networkId}/wireless/ssids to get SSID number (usually 0 for primary)
+3. GET /networks/{networkId}/wireless/ssids to get SSID number (0-14)
+   **CRITICAL**: When writing the "purpose" field for this API call, use format: "Get SSID number for network {network_name}"
 4. GET /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules to get existing rules
 5. PUT /networks/{networkId}/wireless/ssids/{number}/firewall/l7FirewallRules with updated rules (includes existing + new)
+   **CRITICAL**: When writing the "purpose" field for this API call, use format: "Apply L7 rules on SSID {ssid_name}"
 
 **EXAMPLE: Blocking Facebook on primary SSID**
 Step 1: GET /networks/L_123/wireless/ssids → Returns [{number: 0, name: "Corporate-WiFi"}, {number: 1, name: "Guest"}]
@@ -155,6 +157,11 @@ Step 3: PUT /networks/L_123/wireless/ssids/0/firewall/l7FirewallRules with paylo
   1. Blogging (category 2)
   2. Social web & photo sharing (category 9)
   **DO NOT block File Sharing when user says "social media" - file sharing is separate**
+
+- **IMPORTANT: Use ONLY applicationCategory types for blocking**
+  - Specific application IDs may not exist in all networks and will cause 400 errors
+  - Category-based blocking is more reliable and covers all apps in that category
+  - Only use specific application IDs if you've verified they exist via GET applicationCategories endpoint
 
 ### Get Wireless SSIDs (needed for L7 blocking)
 - Endpoint: GET /networks/{networkId}/wireless/ssids

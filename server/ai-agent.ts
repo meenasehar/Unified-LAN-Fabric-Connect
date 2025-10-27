@@ -1704,21 +1704,26 @@ export async function processDeviceOnboarding(
                   
                   // Extract SSID name from purpose or description using regex
                   // Patterns supported:
-                  // - "for 'ssid_name'" or "for \"ssid_name\""
-                  // - "for ssid_name" (unquoted)
-                  // - "SSID 'ssid_name'" or "SSID ssid_name"
-                  // - "on ssid_name" or "to ssid_name"
+                  // - "for SSID 'ssid_name'" or "for SSID ssid_name"
+                  // - "on SSID ssid_name" or "on network ssid_name"
                   const purposeText = apiCall.purpose || apiCall.description || '';
                   
-                  // Try quoted SSID names first (more precise)
-                  let ssidNameMatch = purposeText.match(/(?:for|SSID|on|to|target)\s+['"]([^'"]+)['"]/i);
+                  // Common action verbs to exclude (these are not SSID names)
+                  const actionVerbs = ['block', 'create', 'update', 'delete', 'add', 'remove', 'modify', 'configure', 'set', 'get', 'list', 'show'];
+                  
+                  // Try quoted SSID names first (most precise)
+                  let ssidNameMatch = purposeText.match(/(?:for|on)\s+(?:SSID|network)\s+['"]([^'"]+)['"]/i);
                   if (ssidNameMatch) {
                     targetSsidName = ssidNameMatch[1].trim();
                   } else {
-                    // Try unquoted SSID names (capture word after keyword until space/punctuation)
-                    ssidNameMatch = purposeText.match(/(?:for|SSID|on|to|target)\s+([a-zA-Z0-9_-]+)/i);
+                    // Try unquoted SSID names with explicit "SSID" or "network" keyword
+                    ssidNameMatch = purposeText.match(/(?:for|on)\s+(?:SSID|network)\s+([a-zA-Z0-9_-]+)/i);
                     if (ssidNameMatch) {
-                      targetSsidName = ssidNameMatch[1].trim();
+                      const candidate = ssidNameMatch[1].trim();
+                      // Only accept if it's not an action verb
+                      if (!actionVerbs.includes(candidate.toLowerCase())) {
+                        targetSsidName = candidate;
+                      }
                     }
                   }
                   
