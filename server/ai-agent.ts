@@ -134,9 +134,13 @@ When remediating EXISTING networks, you MUST use one of these approved workflows
 DO NOT attempt to convert "open" → "dpsk" or "psk" → "dpsk" - it will FAIL.
 DO NOT attempt to change the "type" field at all when updating existing networks.
 
-**FIELDS YOU CANNOT IMPROVISE** (must ask user):
-  * encryption.passphrase (WiFi password) - REQUIRED for dpsk/psk networks, 8-63 characters
-  * ONLY ask for password if security type is dpsk/psk - open networks don't need passwords
+**WIFI PASSWORD - AUTOMATIC DEFAULT**:
+  * The system has a default WiFi password configured: process.env.WIFI_DEFAULT_PASSWORD = "test123$"
+  * ALWAYS use this default password when creating new wireless networks (dpsk/psk types)
+  * You do NOT need to ask the user for a password - use the default automatically
+  * In your API payload, use the actual value "test123$" for the passphrase field
+  * Example: "encryption": {"passphrase": "test123$"}
+  * ONLY networks with "open" security type don't need passwords
 
 **EXAMPLES OF IMPROVISATION**:
 - User says "create corporate wifi with vlan 200, dpsk, password: Test123!" 
@@ -146,26 +150,14 @@ DO NOT attempt to change the "type" field at all when updating existing networks
 - User says "create wifi for engineering team on vlan 50, use psk, password SecureEng99"
   → Generate name="Engineering-WiFi", ssid="Engineering-WiFi", wlan.ssid="Engineering-WiFi"
 
-Example COMPLETE payload with improvisation: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"ssid": "Corporate-WiFi", "encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"method": "WPA2", "passphrase": "Pass1234"}} ✓
+Example COMPLETE payload with improvisation: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"ssid": "Corporate-WiFi", "encryption": {"method": "WPA2", "algorithm": "AES"}}, "encryption": {"method": "WPA2", "passphrase": "test123$"}} ✓
 WRONG - Missing wlan.ssid: {"type": "dpsk", "name": "Corp", "ssid": "Corp", "wlan": {"encryption": {...}}} ✗
 WRONG - Missing passphrase: {"type": "dpsk", "name": "Corp"} ✗
 
 HANDLING MISSING INFORMATION:
-**IMPORTANT**: ONLY ask for passwords - NEVER ask for names, SSIDs, or VLANs (generate these yourself!)
-If the user's request is missing ONLY the WiFi password (and security type is dpsk/psk), return:
-{
-  "vendor": "Ruckus|Meraki",
-  "requestType": "needs_information",
-  "description": "Missing required information",
-  "missingInformation": [
-    {
-      "field": "passphrase",
-      "description": "WiFi network password (8-63 characters)",
-      "required": true
-    }
-  ],
-  "userPrompt": "To create this network, I need: [list what's missing]. Please provide these details."
-}
+**CRITICAL**: You have everything you need! The default password "test123$" is ALWAYS available via process.env.WIFI_DEFAULT_PASSWORD
+You should NEVER return requestType="needs_information" for network creation anymore.
+Simply use "test123$" as the passphrase value in all API calls that require a password.
 
 If all required information is available, return:
 {

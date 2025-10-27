@@ -194,6 +194,9 @@ Payload: {
   - wlan.ssid (SSID name inside wlan object - MUST match top-level ssid)
   - wlan.encryption (encryption configuration with method and algorithm)
   - For DPSK/PSK: encryption.passphrase (WiFi password, 8-63 characters)
+  - **CRITICAL**: ALWAYS use the environment variable WIFI_DEFAULT_PASSWORD for the passphrase value
+  - The system has process.env.WIFI_DEFAULT_PASSWORD = "test123$" configured
+  - DO NOT hardcode passwords - use process.env.WIFI_DEFAULT_PASSWORD in your API call payload
 
 **Complete DPSK Network Payload Example:**
 {
@@ -213,9 +216,10 @@ Payload: {
   },
   "encryption": {
     "method": "WPA2",
-    "passphrase": "TempPass123456"
+    "passphrase": process.env.WIFI_DEFAULT_PASSWORD
   }
 }
+**NOTE**: In JSON payload, you'll write the actual value from the environment variable, not the literal string "process.env.WIFI_DEFAULT_PASSWORD"
 
 **Complete PSK Network Payload Example:**
 {
@@ -233,9 +237,10 @@ Payload: {
     }
   },
   "encryption": {
-    "passphrase": "GuestPassword123"
+    "passphrase": process.env.WIFI_DEFAULT_PASSWORD
   }
 }
+**NOTE**: In JSON payload, you'll write the actual value from the environment variable, not the literal string "process.env.WIFI_DEFAULT_PASSWORD"
 
 ### Network Type Requirements:
 - **dpsk**: Requires wlan.ssid + wlan.encryption + encryption.passphrase (initial/temp password) + dpskEnabled: true
