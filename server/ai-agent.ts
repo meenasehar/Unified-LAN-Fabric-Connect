@@ -2900,18 +2900,53 @@ ${executionResult?.multiVendor ? `
 Provide THREE responses:
 
 1. **SUMMARY** (1-2 sentences): A direct, concise answer to the user's question based on available data
-2. **DETAILED ANALYSIS** (markdown formatted): Comprehensive insights with:
+2. **DETAILED ANALYSIS** (markdown formatted): Comprehensive insights with clear structure:
+
+   ${request.prompt.toLowerCase().includes('health') || request.prompt.toLowerCase().includes('status') || request.prompt.toLowerCase().includes('metric') ? `
+   **HEALTH QUERY DETECTED - Use this structured format:**
+   
+   ## Network Health Overview
+   [Brief overview paragraph summarizing overall health status]
+   
+   ### Key Findings
+   - **Total Networks/APs/Devices**: [Count with status breakdown]
+   - **Overall Health Status**: [Healthy/Degraded/Critical based on metrics]
+   - **Critical Issues**: [Number and brief description of urgent problems]
+   
+   ### Signal Quality Distribution
+   [Analysis of RSSI/SNR metrics - frontend will auto-render pie charts]
+   - Excellent signal: [count] clients (RSSI > -60 dBm)
+   - Good signal: [count] clients (RSSI -60 to -70 dBm)
+   - Fair signal: [count] clients (RSSI -70 to -80 dBm)
+   - Poor signal: [count] clients (RSSI < -80 dBm)
+   
+   ### Device Status
+   [Analysis of device operational states - frontend will auto-render pie charts]
+   - Online: [count] devices
+   - Offline: [count] devices
+   - Alerting: [count] devices
+   
+   ### Client Distribution
+   [Top APs by client count - frontend will auto-render bar charts if data available]
+   
+   ### Connection Quality
+   [QoS statistics if available - frontend will auto-render success rate charts]
+   - Connection success rate: [percentage]
+   - Failed authentications: [count]
+   - DHCP failures: [count]
+   
+   ### Issues Detected
+   - **[Issue Type]**: [Detailed description with affected devices/networks]
+   - **[Issue Type]**: [Detailed description with affected devices/networks]
+   
+   ### Root Cause Analysis
+   [Technical analysis of why issues are occurring]
+   ` : `
    - What the data shows${executionResult?.multiVendor ? ' (break down by vendor)' : ''}
    - Analysis and patterns${executionResult?.multiVendor ? ' across vendors' : ''}
+   `}
    ${hasPartialResults && hasError ? '- Note any limitations due to missing data from failed API calls' : ''}
-   **CRITICAL FOR HEALTH QUERIES**: If the user asked about "health", "status", or "issues", your analysis MUST include:
-   - Connection issues (disconnects, failed authentications)
-   - Latency metrics (response times, delays >100ms are concerning)
-   - Signal strength issues (RSSI < -70 dBm is poor for wireless)
-   - Open incidents/alerts (devices in alerting/degraded state)
-   - Client-specific problems (which clients/MACs are affected)
-   - SSID-specific issues (which networks are degraded)
-   - Root cause analysis for any detected problems
+
 3. **NEXT STEPS** (3-5 specific, actionable recommendations as markdown list):
 ${plan.requestType === 'action' && !hasError ? 
 `   **IMPORTANT**: The user's requested action has been completed successfully. Your next steps should focus on verification and monitoring, NOT on repeating the configuration that was just applied.
@@ -2967,7 +3002,40 @@ Examples of BAD next steps (too generic):
 ${plan.requestType === 'action' && !hasError ? 
 `DO NOT use the 'provide_remediation_steps' tool for this query. The user requested an action ("${request.prompt}") and all API calls completed successfully. The configuration has already been applied. There is nothing left to remediate.` 
 : 
-`If you identify issues that can be fixed with specific API calls, you MUST use the 'provide_remediation_steps' tool to provide structured auto-remediation workflows.`} Include:
+`If you identify issues that can be fixed with specific API calls, you MUST use the 'provide_remediation_steps' tool to provide structured auto-remediation workflows.
+
+${request.prompt.toLowerCase().includes('health') || request.prompt.toLowerCase().includes('status') || request.prompt.toLowerCase().includes('metric') ? `
+**HEALTH QUERY REMEDIATION - Look for these auto-remediable issues:**
+
+1. **Poor Signal Quality** (remediable="manual"):
+   - Clients with RSSI < -75 dBm
+   - Recommendation: Relocate AP or add additional coverage
+   - Title: "Improve wireless coverage in [location]"
+   
+2. **Offline/Alerting Devices** (remediable="auto"):
+   - APs showing offline or in alerting state
+   - API Call: Reboot device or run diagnostics via vendor API
+   - Title: "Investigate and recover offline access points"
+   
+3. **High Client Load** (remediable="auto"):
+   - APs with >50 clients (Ruckus) or >30 clients (Meraki)
+   - API Call: Adjust radio settings or enable load balancing
+   - Title: "Enable load balancing on overloaded APs"
+   
+4. **Missing Security Features** (remediable="auto"):
+   - PMF disabled (pmfEnabled: false)
+   - WPA2 instead of WPA3
+   - No client isolation on guest networks
+   - API Call: Update network configuration with security upgrades
+   - Title: "Enable 802.11w PMF on [network names]"
+   
+5. **Connection Failures** (remediable="manual"):
+   - High authentication failure rate
+   - DHCP timeout issues
+   - Recommendation: Investigate RADIUS/authentication server or DHCP pool
+   - Title: "Troubleshoot authentication failures on [SSID]"
+` : ''}
+`} Include:
 - Steps marked remediable="auto" with complete apiCalls array (method, endpoint, payload, purpose)
 - Steps marked remediable="manual" for issues requiring physical access or human verification
 - Steps marked remediable="info" for monitoring/informational recommendations

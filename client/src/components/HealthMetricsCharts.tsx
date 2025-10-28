@@ -10,19 +10,80 @@ interface HealthMetricsChartsProps {
 
 // Detect if data contains client health metrics (RSSI, SNR, MCS)
 function detectClientHealthMetrics(data: any): boolean {
-  if (!Array.isArray(data)) return false;
-  return data.some((item: any) => 
-    (item.rssi !== undefined || item.snr !== undefined || item.mcs !== undefined) &&
-    (item.mac || item.macAddress || item.clientMac)
-  );
+  // Check for direct array format
+  if (Array.isArray(data)) {
+    return data.some((item: any) => 
+      (item.rssi !== undefined || item.snr !== undefined || item.mcs !== undefined) &&
+      (item.mac || item.macAddress || item.clientMac)
+    );
+  }
+  
+  // Check for multi-vendor format: {multiVendor: true, vendors: {Ruckus: {clients: [...]}, Meraki: {...}}}
+  if (data?.multiVendor && data?.vendors) {
+    return Object.values(data.vendors).some((vendorData: any) => {
+      // Ruckus format: {clients: [...]}
+      if (vendorData?.clients && Array.isArray(vendorData.clients)) {
+        return vendorData.clients.some((item: any) => 
+          (item.rssi !== undefined || item.snr !== undefined || item.mcs !== undefined) &&
+          (item.mac || item.macAddress || item.clientMac)
+        );
+      }
+      return false;
+    });
+  }
+  
+  // Check for wrapped format: {clients: [...], aps: [...]}
+  if (data?.clients && Array.isArray(data.clients)) {
+    return data.clients.some((item: any) => 
+      (item.rssi !== undefined || item.snr !== undefined || item.mcs !== undefined) &&
+      (item.mac || item.macAddress || item.clientMac)
+    );
+  }
+  
+  return false;
 }
 
 // Detect if data contains device status information
 function detectDeviceStatus(data: any): boolean {
-  if (!Array.isArray(data)) return false;
-  return data.some((item: any) => 
-    item.status && (item.serial || item.serialNumber || item.name)
-  );
+  // Check for direct array format
+  if (Array.isArray(data)) {
+    return data.some((item: any) => 
+      item.status && (item.serial || item.serialNumber || item.name)
+    );
+  }
+  
+  // Check for multi-vendor format: {multiVendor: true, vendors: {Meraki: {devices: [...]}, ...}}
+  if (data?.multiVendor && data?.vendors) {
+    return Object.values(data.vendors).some((vendorData: any) => {
+      // Meraki format: {devices: [...]}
+      if (vendorData?.devices && Array.isArray(vendorData.devices)) {
+        return vendorData.devices.some((item: any) => 
+          item.status && (item.serial || item.serialNumber || item.name)
+        );
+      }
+      // Ruckus AP format: {aps: [...]}
+      if (vendorData?.aps && Array.isArray(vendorData.aps)) {
+        return vendorData.aps.some((item: any) => 
+          item.status && (item.serial || item.serialNumber || item.name)
+        );
+      }
+      return false;
+    });
+  }
+  
+  // Check for wrapped format: {devices: [...]} or {aps: [...]}
+  if (data?.devices && Array.isArray(data.devices)) {
+    return data.devices.some((item: any) => 
+      item.status && (item.serial || item.serialNumber || item.name)
+    );
+  }
+  if (data?.aps && Array.isArray(data.aps)) {
+    return data.aps.some((item: any) => 
+      item.status && (item.serial || item.serialNumber || item.name)
+    );
+  }
+  
+  return false;
 }
 
 // Detect if data contains QoS statistics
@@ -47,6 +108,41 @@ function detectQoSStatistics(data: any): boolean {
       item.assoc !== undefined ||
       item.connectionStats !== undefined
     );
+  }
+  
+  // Multi-vendor format: {multiVendor: true, vendors: {Meraki: {connectionStats: [...]}, Ruckus: {qosStatistics: ...}}}
+  if (data?.multiVendor && data?.vendors) {
+    return Object.values(data.vendors).some((vendorData: any) => {
+      // Meraki format: {connectionStats: [...]}
+      if (vendorData?.connectionStats && Array.isArray(vendorData.connectionStats)) {
+        return vendorData.connectionStats.some((item: any) =>
+          item.connectionSuccessRate !== undefined ||
+          item.successRate !== undefined ||
+          item.assoc !== undefined ||
+          item.connectionStats !== undefined
+        );
+      }
+      // Meraki format: {latencyStats: [...]}
+      if (vendorData?.latencyStats && Array.isArray(vendorData.latencyStats)) {
+        return true;
+      }
+      // Ruckus format: {qosStatistics: {...}} or {qosStatistics: [...]}
+      if (vendorData?.qosStatistics) {
+        // Check if it's an array of QoS objects
+        if (Array.isArray(vendorData.qosStatistics)) {
+          return vendorData.qosStatistics.some((item: any) =>
+            item.connectionSuccessRate !== undefined ||
+            item.successRate !== undefined ||
+            item.throughput !== undefined
+          );
+        }
+        // Check if it's a single QoS object
+        return vendorData.qosStatistics.connectionSuccessRate !== undefined ||
+               vendorData.qosStatistics.successRate !== undefined ||
+               vendorData.qosStatistics.throughput !== undefined;
+      }
+      return false;
+    });
   }
   
   return false;
@@ -133,6 +229,109 @@ function aggregateClientsByAP(data: any[]) {
     .slice(0, 10); // Top 10 APs
 }
 
+// Extract client data from various data structures
+function extractClientData(data: any): any[] {
+  // Direct array
+  if (Array.isArray(data)) {
+    return data;
+  }
+  
+  // Multi-vendor format
+  if (data?.multiVendor && data?.vendors) {
+    const allClients: any[] = [];
+    Object.values(data.vendors).forEach((vendorData: any) => {
+      if (vendorData?.clients && Array.isArray(vendorData.clients)) {
+        allClients.push(...vendorData.clients);
+      }
+    });
+    return allClients;
+  }
+  
+  // Wrapped format
+  if (data?.clients && Array.isArray(data.clients)) {
+    return data.clients;
+  }
+  
+  return [];
+}
+
+// Extract device data from various data structures
+function extractDeviceData(data: any): any[] {
+  // Direct array
+  if (Array.isArray(data)) {
+    return data;
+  }
+  
+  // Multi-vendor format
+  if (data?.multiVendor && data?.vendors) {
+    const allDevices: any[] = [];
+    Object.values(data.vendors).forEach((vendorData: any) => {
+      if (vendorData?.devices && Array.isArray(vendorData.devices)) {
+        allDevices.push(...vendorData.devices);
+      }
+      if (vendorData?.aps && Array.isArray(vendorData.aps)) {
+        allDevices.push(...vendorData.aps);
+      }
+    });
+    return allDevices;
+  }
+  
+  // Wrapped format
+  if (data?.devices && Array.isArray(data.devices)) {
+    return data.devices;
+  }
+  if (data?.aps && Array.isArray(data.aps)) {
+    return data.aps;
+  }
+  
+  return [];
+}
+
+// Extract QoS data from various data structures
+function extractQoSData(data: any): any[] {
+  // Direct array
+  if (Array.isArray(data)) {
+    return data;
+  }
+  
+  // Direct single object with QoS stats
+  if (data?.connectionSuccessRate !== undefined || data?.successRate !== undefined || 
+      data?.assoc !== undefined || data?.connectionStats !== undefined) {
+    return [data];
+  }
+  
+  // Multi-vendor format
+  if (data?.multiVendor && data?.vendors) {
+    const allQoSData: any[] = [];
+    Object.values(data.vendors).forEach((vendorData: any) => {
+      // Meraki connectionStats
+      if (vendorData?.connectionStats && Array.isArray(vendorData.connectionStats)) {
+        allQoSData.push(...vendorData.connectionStats);
+      }
+      // Meraki latencyStats
+      if (vendorData?.latencyStats && Array.isArray(vendorData.latencyStats)) {
+        allQoSData.push(...vendorData.latencyStats);
+      }
+      // Ruckus QoS format (if present)
+      if (vendorData?.qosStatistics) {
+        if (Array.isArray(vendorData.qosStatistics)) {
+          allQoSData.push(...vendorData.qosStatistics);
+        } else {
+          allQoSData.push(vendorData.qosStatistics);
+        }
+      }
+    });
+    return allQoSData;
+  }
+  
+  // Wrapped format: {connectionStats: [...]}
+  if (data?.connectionStats && Array.isArray(data.connectionStats)) {
+    return data.connectionStats;
+  }
+  
+  return [];
+}
+
 export function HealthMetricsCharts({ data }: HealthMetricsChartsProps) {
   if (!data) return null;
 
@@ -143,11 +342,15 @@ export function HealthMetricsCharts({ data }: HealthMetricsChartsProps) {
   if (!hasClientHealth && !hasDeviceStatus && !hasQoSStats) return null;
 
   const charts = [];
+  
+  // Extract client, device, and QoS arrays from data structure
+  const clientData = extractClientData(data);
+  const deviceData = extractDeviceData(data);
+  const qosData = extractQoSData(data);
 
   // QoS Statistics Chart
-  if (hasQoSStats) {
-    // Handle both single object and array formats
-    const qosArray = Array.isArray(data) ? data : [data];
+  if (hasQoSStats && qosData.length > 0) {
+    const qosArray = qosData;
     
     // Look for QoS metrics in the data
     qosArray.forEach((item: any, index: number) => {
@@ -241,8 +444,8 @@ export function HealthMetricsCharts({ data }: HealthMetricsChartsProps) {
   }
 
   // RSSI Distribution Chart
-  if (hasClientHealth) {
-    const rssiData = aggregateRSSIDistribution(data);
+  if (hasClientHealth && clientData.length > 0) {
+    const rssiData = aggregateRSSIDistribution(clientData);
     if (rssiData.length > 0) {
       const totalClients = rssiData.reduce((sum, r) => sum + r.count, 0);
       
@@ -286,7 +489,7 @@ export function HealthMetricsCharts({ data }: HealthMetricsChartsProps) {
     }
 
     // SNR Distribution Chart
-    const snrData = aggregateSNRDistribution(data);
+    const snrData = aggregateSNRDistribution(clientData);
     if (snrData.length > 0) {
       const totalClients = snrData.reduce((sum, r) => sum + r.count, 0);
       
@@ -330,7 +533,7 @@ export function HealthMetricsCharts({ data }: HealthMetricsChartsProps) {
     }
 
     // Clients by AP Chart
-    const apData = aggregateClientsByAP(data);
+    const apData = aggregateClientsByAP(clientData);
     if (apData.length > 0) {
       const chartConfig = {
         count: {
@@ -366,8 +569,8 @@ export function HealthMetricsCharts({ data }: HealthMetricsChartsProps) {
   }
 
   // Device Status Chart
-  if (hasDeviceStatus) {
-    const statusData = aggregateDeviceStatus(data);
+  if (hasDeviceStatus && deviceData.length > 0) {
+    const statusData = aggregateDeviceStatus(deviceData);
     if (statusData.length > 0) {
       const totalDevices = statusData.reduce((sum, s) => sum + s.count, 0);
       
