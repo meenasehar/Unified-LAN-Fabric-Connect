@@ -103,19 +103,11 @@ Authentication: OAuth 2.0 Bearer Token
 
 **IMPORTANT**: While Ruckus lacks event logs, it provides EXCELLENT real-time health metrics through specialized endpoints.
 
-### QoS Statistics (KPI Dashboard Data)
+### QoS Statistics (KPI Dashboard Data) - ⚠️ UNRELIABLE - DO NOT USE
 - Endpoint: POST /qosStatistics/query
-- Returns: Connection success rate, throughput trends, performance KPIs
-- Use cases: Dashboard visualization, trend analysis, connection quality monitoring
-- **IMPORTANT**: This endpoint typically REQUIRES filters and may not work with empty payload
-- **Recommended Filters**: Use venueId, ssid, or time range filters to scope the query
-- Payload Example with venue filter:
-  {"filters": {"venueId": ["venue-id-here"]}}
-- Payload Example with time range:
-  {"filters": {"venueId": ["venue-id-here"]}, "startTime": "2024-01-01T00:00:00Z", "endTime": "2024-01-02T00:00:00Z"}
-- **Best Practice**: Query venues first, then use venue IDs to filter QoS statistics
-- **Fallback**: If qosStatistics fails, use /venues/aps/clients/query for client-level health metrics (RSSI, SNR, throughput)
-- **This is the PRIMARY endpoint for health analytics and performance monitoring**
+- **STATUS**: This endpoint frequently returns 400 errors even with correct parameters
+- **DO NOT USE THIS ENDPOINT** for health queries - it is unreliable and not worth attempting
+- Use /venues/aps/clients/query instead - it provides all the same health data in a more reliable format
 
 ### Client Health Metrics (Detailed per-client)
 - Endpoint: POST /venues/aps/clients/query  
@@ -139,21 +131,24 @@ Authentication: OAuth 2.0 Bearer Token
 - ❌ No webhooks for real-time alerts
 
 ### Recommended Health Analysis Workflow for Ruckus:
-1. **Get Venues**: GET /venues to retrieve venue IDs (REQUIRED for qosStatistics filtering)
-2. **Overall Performance**: Query QoS statistics with venue filters for connection success rates and throughput trends
-   - If qosStatistics fails (400 error), skip it and rely on client-level metrics instead
-3. **AP Status**: POST /venues/aps/query to check operational status, lastSeen, connectionState
-4. **Client Health**: POST /venues/aps/clients/query to get RSSI, SNR, MCS, throughput per client
-   - This is the MOST RELIABLE health data source for Ruckus
-5. **Capacity Monitoring**: Check client counts per AP and network
-6. **Configuration Validation**: Query network settings to detect security misconfigurations
+1. **Network Configuration**: POST /wifiNetworks/query to get all SSIDs with configuration and client counts
+2. **AP Status**: POST /venues/aps/query to check operational status, lastSeen, connectionState, and client distribution
+3. **Client Health**: POST /venues/aps/clients/query to get RSSI, SNR, MCS, throughput per client
+   - **This is the PRIMARY and MOST RELIABLE health data source for Ruckus**
+   - Provides all necessary metrics for health analysis without needing QoS statistics
+4. **Capacity Monitoring**: Aggregate client counts per AP and network from the above queries
+5. **Configuration Validation**: Analyze network settings from wifiNetworks to detect security misconfigurations
 
-**Health Indicators Available**:
-- ✅ Connection success rate (QoS statistics)
-- ✅ Throughput trends (QoS statistics)  
-- ✅ RSSI - Signal strength per client
-- ✅ SNR - Signal quality per client
-- ✅ MCS index - Connection speed indicator
+**DO NOT query /qosStatistics/query - it is unreliable and returns 400 errors**
+
+**Health Indicators Available from Client Metrics**:
+- ✅ RSSI - Signal strength per client (aggregate to calculate connection quality)
+- ✅ SNR - Signal quality per client (identify poor connections)
+- ✅ MCS index - Connection speed indicator (detect slow connections)
+- ✅ Throughput - txBytes/rxBytes per client (bandwidth usage and trends)
+- ✅ Connection success - Count of connected clients vs total (implicit success rate)
+- ✅ AP health - Operational status, lastSeen timestamps
+- ✅ Capacity - Client counts per AP and SSID
 - ✅ Client throughput counters (tx/rx bytes)
 - ✅ AP operational status
 - ✅ Client last seen timestamps
