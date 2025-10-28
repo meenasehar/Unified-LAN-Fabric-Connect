@@ -2903,7 +2903,7 @@ Provide THREE responses:
 2. **DETAILED ANALYSIS** (markdown formatted): Comprehensive insights with clear structure:
 
    ${request.prompt.toLowerCase().includes('health') || request.prompt.toLowerCase().includes('status') || request.prompt.toLowerCase().includes('metric') ? `
-   **HEALTH QUERY DETECTED - Use this structured format:**
+   **HEALTH QUERY DETECTED - Your ANALYSIS section must use this structured markdown format:**
    
    ## Network Health Overview
    [Brief overview paragraph summarizing overall health status]
@@ -2914,33 +2914,33 @@ Provide THREE responses:
    - **Critical Issues**: [Number and brief description of urgent problems]
    
    ### Signal Quality Distribution
-   [Analysis of RSSI/SNR metrics - frontend will auto-render pie charts]
+   [Analysis of RSSI/SNR metrics - frontend will auto-render pie charts from the data]
    - Excellent signal: [count] clients (RSSI > -60 dBm)
    - Good signal: [count] clients (RSSI -60 to -70 dBm)
    - Fair signal: [count] clients (RSSI -70 to -80 dBm)
    - Poor signal: [count] clients (RSSI < -80 dBm)
    
    ### Device Status
-   [Analysis of device operational states - frontend will auto-render pie charts]
+   [Analysis of device operational states - frontend will auto-render pie charts from the data]
    - Online: [count] devices
    - Offline: [count] devices
    - Alerting: [count] devices
    
    ### Client Distribution
    [Top APs by client count - frontend will auto-render bar charts if data available]
+   - List top 5-10 APs with client counts
    
-   ### Connection Quality
-   [QoS statistics if available - frontend will auto-render success rate charts]
+   ### Connection Quality (QoS)
+   [QoS statistics if available - frontend will auto-render success rate charts from the data]
    - Connection success rate: [percentage]
-   - Failed authentications: [count]
-   - DHCP failures: [count]
+   - Failed connections breakdown: Authentication ([count]), DHCP ([count]), DNS ([count])
    
    ### Issues Detected
-   - **[Issue Type]**: [Detailed description with affected devices/networks]
-   - **[Issue Type]**: [Detailed description with affected devices/networks]
+   - **[Issue Type]**: [Detailed description with specific affected devices/networks and counts]
+   - **[Issue Type]**: [Detailed description with specific affected devices/networks and counts]
    
    ### Root Cause Analysis
-   [Technical analysis of why issues are occurring]
+   [Technical analysis of why issues are occurring and impact on network performance]
    ` : `
    - What the data shows${executionResult?.multiVendor ? ' (break down by vendor)' : ''}
    - Analysis and patterns${executionResult?.multiVendor ? ' across vendors' : ''}
@@ -3302,18 +3302,23 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
         console.log(`🔧 Tool use detected:`, toolUse ? 'YES' : 'NO');
         if (toolUse && toolUse.type === 'tool_use' && toolUse.name === 'provide_remediation_steps') {
           const toolInput = toolUse.input as { steps: any[] };
+          console.log(`📋 Tool input received:`, JSON.stringify(toolInput, null, 2).substring(0, 500));
           if (toolInput.steps && Array.isArray(toolInput.steps)) {
+            console.log(`🔢 Processing ${toolInput.steps.length} remediation step(s)...`);
             const validatedSteps: RemediationStep[] = [];
             for (const step of toolInput.steps) {
               const result = remediationStepSchema.safeParse(step);
               if (result.success) {
                 validatedSteps.push(result.data);
               } else {
-                console.error(`⚠️ Invalid remediation step from tool:`, result.error.errors);
+                console.error(`⚠️ Invalid remediation step from tool:`, JSON.stringify(result.error.errors, null, 2));
+                console.error(`   Step data:`, JSON.stringify(step, null, 2));
               }
             }
             parsedNextSteps = validatedSteps;
             console.log(`✅ Validated ${validatedSteps.length}/${toolInput.steps.length} remediation step(s) from tool`);
+          } else {
+            console.log(`⚠️ Tool input missing steps array or steps is not an array:`, typeof toolInput.steps);
           }
         }
         
