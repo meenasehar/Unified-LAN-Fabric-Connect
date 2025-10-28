@@ -1904,9 +1904,10 @@ export async function processDeviceOnboarding(
           if (apiCall.payload && typeof apiCall.payload === 'object' && allResults.length > 0) {
             const payloadStr = JSON.stringify(apiCall.payload);
             // Match both formats: {venueId} OR VENUE_ID_FROM_STEP_1
-            const placeholderPattern = /\{[a-zA-Z][a-zA-Z0-9]*\}|[A-Z][A-Z_]*_FROM_[A-Z_\d]+/g;
+            // Note: Don't use /g flag with .test() as it maintains state!
+            const hasPlaceholders = /\{[a-zA-Z][a-zA-Z0-9]*\}|[A-Z][A-Z_]*_FROM_[A-Z_\d]+/.test(payloadStr);
             
-            if (placeholderPattern.test(payloadStr)) {
+            if (hasPlaceholders) {
               console.log('🔍 Resolving payload placeholders...');
               
               // Recursive function to replace placeholders in nested objects
