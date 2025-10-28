@@ -1532,6 +1532,85 @@ export async function processDeviceOnboarding(
               }
             }
             
+            // RESOLVE PAYLOAD PLACEHOLDERS: Handle placeholders like VENUE_ID_FROM_STEP_1
+            if (apiCall.payload && typeof apiCall.payload === 'object' && vendorResults.length > 0) {
+              const payloadStr = JSON.stringify(apiCall.payload);
+              const hasPlaceholders = /[A-Z][A-Z_]*_FROM_[A-Z_\d]+/.test(payloadStr);
+              
+              if (hasPlaceholders) {
+                console.log('🔍 Resolving payload placeholders...');
+                
+                // Recursive function to replace placeholders in nested objects
+                const replacePayloadPlaceholders = (obj: any): any => {
+                  if (Array.isArray(obj)) {
+                    return obj.map(item => replacePayloadPlaceholders(item));
+                  } else if (obj !== null && typeof obj === 'object') {
+                    const result: any = {};
+                    for (const [key, value] of Object.entries(obj)) {
+                      result[key] = replacePayloadPlaceholders(value);
+                    }
+                    return result;
+                  } else if (typeof obj === 'string') {
+                    // Check for placeholder pattern: VENUE_ID_FROM_STEP_1, etc.
+                    const placeholderMatch = obj.match(/^[A-Z][A-Z_]*_FROM_[A-Z_\d]+$/);
+                    if (placeholderMatch) {
+                      const placeholder = obj;
+                      
+                      // Extract the field name (VENUE_ID → id, venueId)
+                      const fieldMappings: Record<string, string[]> = {
+                        'VENUE_ID': ['id', 'venueId'],
+                        'ORGANIZATION_ID': ['id', 'organizationId'],
+                        'NETWORK_ID': ['id', 'networkId'],
+                        'AP_ID': ['id', 'apId', 'serialNumber'],
+                      };
+                      
+                      const baseField = placeholder.split('_FROM_')[0];
+                      const possibleFields = fieldMappings[baseField] || ['id'];
+                      
+                      // Search through previous results for the value
+                      for (let j = vendorResults.length - 1; j >= 0; j--) {
+                        const result = vendorResults[j];
+                        
+                        // Try each possible field name
+                        for (const fieldName of possibleFields) {
+                          // Handle wrapped responses with .data array
+                          if (result?.data && Array.isArray(result.data) && result.data.length > 0) {
+                            if (result.data[0][fieldName]) {
+                              const resolvedValue = result.data[0][fieldName];
+                              console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}].data[0].${fieldName})`);
+                              return resolvedValue;
+                            }
+                          }
+                          
+                          // Handle direct array response
+                          if (Array.isArray(result) && result.length > 0 && result[0][fieldName]) {
+                            const resolvedValue = result[0][fieldName];
+                            console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}][0].${fieldName})`);
+                            return resolvedValue;
+                          }
+                          
+                          // Handle single object response
+                          if (result && !Array.isArray(result) && result[fieldName]) {
+                            const resolvedValue = result[fieldName];
+                            console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}].${fieldName})`);
+                            return resolvedValue;
+                          }
+                        }
+                      }
+                      
+                      // Placeholder not resolved - leave as-is and warn
+                      console.log(`   ⚠️  Could not resolve placeholder: ${placeholder}`);
+                      return obj;
+                    }
+                    return obj;
+                  }
+                  return obj;
+                };
+                
+                apiCall.payload = replacePayloadPlaceholders(apiCall.payload);
+              }
+            }
+            
             // Execute the API call
             const result = await apiClient.executeDynamicAPI({
               method: apiCall.method,
