@@ -1903,7 +1903,8 @@ export async function processDeviceOnboarding(
           // RESOLVE PAYLOAD PLACEHOLDERS: Handle placeholders in request body
           if (apiCall.payload && typeof apiCall.payload === 'object' && allResults.length > 0) {
             const payloadStr = JSON.stringify(apiCall.payload);
-            const placeholderPattern = /[A-Z][A-Z_]*_FROM_[A-Z_\d]+/g;
+            // Match both formats: {venueId} OR VENUE_ID_FROM_STEP_1
+            const placeholderPattern = /\{[a-zA-Z][a-zA-Z0-9]*\}|[A-Z][A-Z_]*_FROM_[A-Z_\d]+/g;
             
             if (placeholderPattern.test(payloadStr)) {
               console.log('🔍 Resolving payload placeholders...');
@@ -1919,7 +1920,58 @@ export async function processDeviceOnboarding(
                   }
                   return result;
                 } else if (typeof obj === 'string') {
-                  // Check if this is a placeholder string (e.g., VENUE_ID_FROM_PREVIOUS_CALL, AP_ID_FROM_STEP_1)
+                  // Check for curly brace format: {venueId}, {organizationId}, etc.
+                  const curlyMatch = obj.match(/^\{([a-zA-Z][a-zA-Z0-9]*)\}$/);
+                  if (curlyMatch) {
+                    const placeholder = obj;
+                    const fieldNameCamel = curlyMatch[1]; // e.g., "venueId"
+                    
+                    // Map camelCase to actual field name
+                    const fieldMappings: Record<string, string> = {
+                      'venueId': 'id',
+                      'organizationId': 'id',
+                      'networkId': 'id',
+                      'apId': 'id',
+                      'deviceId': 'id',
+                    };
+                    
+                    const fieldName = fieldMappings[fieldNameCamel] || fieldNameCamel;
+                    
+                    // Search through previous results for the value
+                    for (let j = allResults.length - 1; j >= 0; j--) {
+                      const result = allResults[j];
+                      
+                      // Handle wrapped responses with .data array
+                      if (result?.data && Array.isArray(result.data)) {
+                        if (result.data.length > 0 && result.data[0][fieldName]) {
+                          const resolvedValue = result.data[0][fieldName];
+                          console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}].data[0].${fieldName})`);
+                          return resolvedValue;
+                        }
+                      }
+                      
+                      // Handle plain arrays
+                      if (Array.isArray(result)) {
+                        if (result.length > 0 && result[0][fieldName]) {
+                          const resolvedValue = result[0][fieldName];
+                          console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}][0].${fieldName})`);
+                          return resolvedValue;
+                        }
+                      }
+                      
+                      // Handle single object
+                      if (result[fieldName]) {
+                        const resolvedValue = result[fieldName];
+                        console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}].${fieldName})`);
+                        return resolvedValue;
+                      }
+                    }
+                    
+                    console.log(`   ⚠️ ${placeholder} → NOT FOUND (looking for field: ${fieldName})`);
+                    return obj; // Return original if not found
+                  }
+                  
+                  // Check for uppercase format: VENUE_ID_FROM_STEP_1
                   const match = obj.match(/^([A-Z][A-Z_]*)_FROM_[A-Z_\d]+$/);
                   if (match) {
                     const placeholder = obj;
