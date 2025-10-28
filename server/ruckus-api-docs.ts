@@ -107,7 +107,14 @@ Authentication: OAuth 2.0 Bearer Token
 - Endpoint: POST /qosStatistics/query
 - Returns: Connection success rate, throughput trends, performance KPIs
 - Use cases: Dashboard visualization, trend analysis, connection quality monitoring
-- Payload: {} (empty for all statistics) or use filters for specific venues/APs/SSIDs
+- **IMPORTANT**: This endpoint typically REQUIRES filters and may not work with empty payload
+- **Recommended Filters**: Use venueId, ssid, or time range filters to scope the query
+- Payload Example with venue filter:
+  {"filters": {"venueId": ["venue-id-here"]}}
+- Payload Example with time range:
+  {"filters": {"venueId": ["venue-id-here"]}, "startTime": "2024-01-01T00:00:00Z", "endTime": "2024-01-02T00:00:00Z"}
+- **Best Practice**: Query venues first, then use venue IDs to filter QoS statistics
+- **Fallback**: If qosStatistics fails, use /venues/aps/clients/query for client-level health metrics (RSSI, SNR, throughput)
 - **This is the PRIMARY endpoint for health analytics and performance monitoring**
 
 ### Client Health Metrics (Detailed per-client)
@@ -132,11 +139,14 @@ Authentication: OAuth 2.0 Bearer Token
 - ❌ No webhooks for real-time alerts
 
 ### Recommended Health Analysis Workflow for Ruckus:
-1. **Overall Performance**: Query QoS statistics for connection success rates and throughput trends
-2. **AP Status**: POST /venues/aps/query to check operational status, lastSeen, connectionState
-3. **Client Health**: POST /venues/aps/clients/query to get RSSI, SNR, MCS, throughput per client
-4. **Capacity Monitoring**: Check client counts per AP and network
-5. **Configuration Validation**: Query network settings to detect security misconfigurations
+1. **Get Venues**: GET /venues to retrieve venue IDs (REQUIRED for qosStatistics filtering)
+2. **Overall Performance**: Query QoS statistics with venue filters for connection success rates and throughput trends
+   - If qosStatistics fails (400 error), skip it and rely on client-level metrics instead
+3. **AP Status**: POST /venues/aps/query to check operational status, lastSeen, connectionState
+4. **Client Health**: POST /venues/aps/clients/query to get RSSI, SNR, MCS, throughput per client
+   - This is the MOST RELIABLE health data source for Ruckus
+5. **Capacity Monitoring**: Check client counts per AP and network
+6. **Configuration Validation**: Query network settings to detect security misconfigurations
 
 **Health Indicators Available**:
 - ✅ Connection success rate (QoS statistics)
