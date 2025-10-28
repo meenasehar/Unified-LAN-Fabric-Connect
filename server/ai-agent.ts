@@ -1907,6 +1907,13 @@ export async function processDeviceOnboarding(
             // Note: Don't use /g flag with .test() as it maintains state!
             const hasPlaceholders = /\{[a-zA-Z][a-zA-Z0-9]*\}|[A-Z][A-Z_]*_FROM_[A-Z_\d]+/.test(payloadStr);
             
+            console.log(`🔍 Checking for placeholders in payload: ${payloadStr}`);
+            console.log(`   Has placeholders: ${hasPlaceholders}`);
+            console.log(`   Previous results count: ${allResults.length}`);
+            if (allResults.length > 0) {
+              console.log(`   First result structure:`, JSON.stringify(allResults[0], null, 2).substring(0, 500));
+            }
+            
             if (hasPlaceholders) {
               console.log('🔍 Resolving payload placeholders...');
               
