@@ -28,8 +28,9 @@ Preferred communication style: Simple, everyday language.
 **Storage Layer**: Abstracted `IStorage` interface with `MemStorage` for development, designed for database-backed implementation.
 **AI Agent Enhancement**: Supports multi-vendor queries (Ruckus, Meraki) by dynamically selecting API clients, improvising defaults for non-critical fields, preventing duplicate network names, and applying security best practices. Handles API quirks and enhances JSON parsing. Multi-vendor queries are automatically executed and results aggregated.
 **Meraki Traffic Analytics Integration**: Includes comprehensive application visibility and traffic analytics endpoints, enabling AI to answer queries about top applications, bandwidth usage, and network analytics.
-**PathParamResolver SSID Matching**: Intelligent 3-tier resolution for Meraki SSID number placeholders, using regex patterns and client SSID matching.
+**PathParamResolver & Payload Placeholder Resolution**: Intelligent 3-tier resolution for Meraki SSID number placeholders, using regex patterns and client SSID matching. Automatically resolves AI-generated placeholders (e.g., "VENUE_ID_FROM_STEP_1") in both URL path parameters and request payload bodies by extracting values from previous API responses. Supports nested payload structures and matches placeholders to appropriate field names (VENUE_ID → id, AP_ID → id, etc.).
 **Meraki L7 Category IDs**: AI is guided to use only category-based blocking (e.g., Email, Blogging, Social web & photo sharing) rather than specific application IDs to avoid API errors.
+**AI Model**: Uses Claude Sonnet 4.5 (claude-sonnet-4-5-20250929) for intelligent API planning and execution.
 
 ### Database Design
 **ORM**: Drizzle ORM for PostgreSQL with Neon serverless driver.

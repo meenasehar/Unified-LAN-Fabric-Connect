@@ -1900,6 +1900,83 @@ export async function processDeviceOnboarding(
             }
           }
           
+          // RESOLVE PAYLOAD PLACEHOLDERS: Handle placeholders in request body
+          if (apiCall.payload && typeof apiCall.payload === 'object' && allResults.length > 0) {
+            const payloadStr = JSON.stringify(apiCall.payload);
+            const placeholderPattern = /VENUE_ID_FROM_STEP_\d+|VENUE_ID_FROM_\w+|AP_ID_FROM_\w+|NETWORK_ID_FROM_\w+|[A-Z_]+_FROM_[A-Z_\d]+/g;
+            
+            if (placeholderPattern.test(payloadStr)) {
+              console.log('🔍 Resolving payload placeholders...');
+              
+              // Recursive function to replace placeholders in nested objects
+              const replacePayloadPlaceholders = (obj: any): any => {
+                if (Array.isArray(obj)) {
+                  return obj.map(item => replacePayloadPlaceholders(item));
+                } else if (obj !== null && typeof obj === 'object') {
+                  const result: any = {};
+                  for (const [key, value] of Object.entries(obj)) {
+                    result[key] = replacePayloadPlaceholders(value);
+                  }
+                  return result;
+                } else if (typeof obj === 'string') {
+                  // Check if this is a placeholder string
+                  const match = obj.match(/^([A-Z_]+)_FROM_[A-Z_\d]+$/);
+                  if (match) {
+                    const placeholder = obj;
+                    // Normalize to field name (e.g., VENUE_ID_FROM_STEP_1 → venueId)
+                    const fieldNamePart = match[1]; // e.g., "VENUE_ID"
+                    
+                    // Special case mappings
+                    const specialCases: Record<string, string> = {
+                      'VENUE_ID': 'id', // venues endpoint returns 'id' field
+                      'AP_ID': 'id',
+                      'NETWORK_ID': 'id',
+                      'ORG_ID': 'id',
+                    };
+                    
+                    const fieldName = specialCases[fieldNamePart] || fieldNamePart.toLowerCase();
+                    
+                    // Search through previous results for the value
+                    for (let j = allResults.length - 1; j >= 0; j--) {
+                      const result = allResults[j];
+                      
+                      // Handle wrapped responses with .data array
+                      if (result?.data && Array.isArray(result.data)) {
+                        if (result.data.length > 0 && result.data[0][fieldName]) {
+                          const resolvedValue = result.data[0][fieldName];
+                          console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}].data[0].${fieldName})`);
+                          return resolvedValue;
+                        }
+                      }
+                      
+                      // Handle plain arrays
+                      if (Array.isArray(result)) {
+                        if (result.length > 0 && result[0][fieldName]) {
+                          const resolvedValue = result[0][fieldName];
+                          console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}][0].${fieldName})`);
+                          return resolvedValue;
+                        }
+                      }
+                      
+                      // Handle single object
+                      if (result[fieldName]) {
+                        const resolvedValue = result[fieldName];
+                        console.log(`   ✅ ${placeholder} → "${resolvedValue}" (from result[${j}].${fieldName})`);
+                        return resolvedValue;
+                      }
+                    }
+                    
+                    console.log(`   ⚠️ ${placeholder} → NOT FOUND (looking for field: ${fieldName})`);
+                    return obj; // Return original if not found
+                  }
+                }
+                return obj;
+              };
+              
+              apiCall.payload = replacePayloadPlaceholders(apiCall.payload);
+            }
+          }
+          
           // DUPLICATE CHECK: If this is a network creation call and we have previous query results
           if (apiCall.method === 'POST' && 
               apiCall.endpoint === '/wifiNetworks' && 
