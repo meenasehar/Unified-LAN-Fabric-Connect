@@ -1141,7 +1141,7 @@ export async function processDeviceOnboarding(
     ).join(", ");
 
     const message = await anthropic.messages.create({
-      model: "claude-3-sonnet-20240229",
+      model: "claude-3-5-sonnet-20241022",
       max_tokens: 2048,
       messages: [
         {
@@ -2839,7 +2839,7 @@ Examples of issues that should use the tool:
 Be conversational and helpful. If you detect issues, provide root cause analysis. If asked about predictions or capacity, provide data-driven insights. If some data is missing due to API failures, acknowledge it and work with what's available.`;
 
         const analysisResponse = await anthropic.messages.create({
-          model: "claude-3-sonnet-20240229",
+          model: "claude-3-5-sonnet-20241022",
           max_tokens: 4000,
           tools: [
             {
