@@ -1903,7 +1903,7 @@ export async function processDeviceOnboarding(
           // RESOLVE PAYLOAD PLACEHOLDERS: Handle placeholders in request body
           if (apiCall.payload && typeof apiCall.payload === 'object' && allResults.length > 0) {
             const payloadStr = JSON.stringify(apiCall.payload);
-            const placeholderPattern = /[A-Z][A-Z_]*_FROM_[A-Z\d_]+/g;
+            const placeholderPattern = /[A-Z][A-Z_]*_FROM_[A-Z_\d]+/g;
             
             if (placeholderPattern.test(payloadStr)) {
               console.log('🔍 Resolving payload placeholders...');
@@ -1920,7 +1920,7 @@ export async function processDeviceOnboarding(
                   return result;
                 } else if (typeof obj === 'string') {
                   // Check if this is a placeholder string (e.g., VENUE_ID_FROM_PREVIOUS_CALL, AP_ID_FROM_STEP_1)
-                  const match = obj.match(/^([A-Z][A-Z_]*)_FROM_[A-Z\d_]+$/);
+                  const match = obj.match(/^([A-Z][A-Z_]*)_FROM_[A-Z_\d]+$/);
                   if (match) {
                     const placeholder = obj;
                     // Normalize to field name (e.g., VENUE_ID_FROM_STEP_1 → venueId)
