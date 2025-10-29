@@ -255,6 +255,12 @@ export default function LanFabricConnect() {
       const gaps = response.securityGaps || [];
       const remediationStepsData = response.remediationSteps || [];
       
+      // DEBUG: Check if analysis has newlines
+      console.log('🔍 Frontend received analysis length:', analysis.length);
+      console.log('🔍 Frontend analysis has newlines:', analysis.includes('\n') ? 'YES' : 'NO');
+      console.log('🔍 Frontend analysis has tables:', analysis.includes('|') ? 'YES' : 'NO');
+      console.log('🔍 Frontend analysis preview (first 500):', analysis.substring(0, 500));
+      
       setAiLogs(logs);
       setAiSteps(steps);
       setDeviceData(deviceData);
