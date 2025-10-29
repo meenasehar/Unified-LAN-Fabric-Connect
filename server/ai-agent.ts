@@ -3620,6 +3620,19 @@ Be conversational and helpful. If you detect issues, provide root cause analysis
         aiAnalysis = analysisMatch ? analysisMatch[1].trim() : fullResponse;
         aiNextSteps = nextStepsMatch ? nextStepsMatch[1].trim() : "";
         
+        // DEBUG: Log raw analysis to check for table formatting
+        console.log('📝 Raw aiAnalysis length:', aiAnalysis.length);
+        console.log('📝 aiAnalysis preview (first 500 chars):', aiAnalysis.substring(0, 500));
+        console.log('📝 Contains newlines:', aiAnalysis.includes('\n') ? 'YES' : 'NO');
+        console.log('📝 Contains pipe tables:', aiAnalysis.includes('|') ? 'YES' : 'NO');
+        if (aiAnalysis.includes('|')) {
+          const tableLines = aiAnalysis.split('\n').filter(line => line.includes('|'));
+          console.log(`📝 Table lines found: ${tableLines.length}`);
+          if (tableLines.length > 0) {
+            console.log('📝 First table line:', tableLines[0].substring(0, 200));
+          }
+        }
+        
         // Auto-generate remediation steps from NEXT_STEPS text if Claude didn't provide them via tool
         if ((!parsedNextSteps || parsedNextSteps.length === 0) && aiNextSteps) {
           console.log('🔄 Auto-generating remediation steps from NEXT_STEPS text...');
