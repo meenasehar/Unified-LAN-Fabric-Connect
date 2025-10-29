@@ -1600,44 +1600,69 @@ export async function processDeviceOnboarding(
                       for (let j = vendorResults.length - 1; j >= 0; j--) {
                         const result = vendorResults[j];
                         
-                        // Look for array of clients with ssidNumber (Meraki format)
-                        let clients: any[] = [];
-                        if (Array.isArray(result)) {
-                          clients = result;
-                        } else if (result?.data && Array.isArray(result.data)) {
-                          clients = result.data;
-                        }
-                        
-                        // If no specific network name, extract from client data
-                        if (!targetSsidName && clients.length > 0) {
-                          for (const client of clients) {
-                            if (client.hasOwnProperty('ssidNumber') && typeof client.ssidNumber === 'number') {
-                              console.log(`   ✅ ${obj} → ${client.ssidNumber} (extracted from client data, SSID: ${client.ssid || 'unknown'})`);
-                              return client.ssidNumber; // Return first valid ssidNumber found
-                            }
-                          }
-                        }
-                        
-                        // Look for array of SSIDs for name-based matching
+                        // Look for array of SSIDs first (most reliable source)
                         let ssids: any[] = [];
                         if (Array.isArray(result)) {
-                          ssids = result;
+                          // Check if this is an array of SSID objects (they should have 'number' and 'name' fields)
+                          if (result.length > 0 && result[0].hasOwnProperty('number') && result[0].hasOwnProperty('name')) {
+                            ssids = result;
+                          }
                         } else if (result?.data && Array.isArray(result.data)) {
-                          ssids = result.data;
+                          if (result.data.length > 0 && result.data[0].hasOwnProperty('number') && result.data[0].hasOwnProperty('name')) {
+                            ssids = result.data;
+                          }
                         } else if (result?.ssids && Array.isArray(result.ssids)) {
                           ssids = result.ssids;
                         }
                         
-                        // Find SSID by name match (only if targetSsidName is specified)
-                        if (targetSsidName && ssids.length > 0) {
-                          for (const ssid of ssids) {
-                            if (ssid.name && typeof ssid.name === 'string') {
-                              const ssidNameNormalized = ssid.name.toLowerCase().replace(/[_\s-]/g, '');
-                              if (ssidNameNormalized === targetSsidName || ssid.name.toLowerCase() === targetSsidName.toLowerCase()) {
-                                if (ssid.hasOwnProperty('number') && typeof ssid.number === 'number') {
-                                  console.log(`   ✅ ${obj} → ${ssid.number} (found SSID "${ssid.name}" with number ${ssid.number})`);
-                                  return ssid.number; // Return as integer, not string
+                        // If we found SSIDs, search for the right one
+                        if (ssids.length > 0) {
+                          // If targetSsidName is specified, find exact match
+                          if (targetSsidName) {
+                            for (const ssid of ssids) {
+                              if (ssid.name && typeof ssid.name === 'string') {
+                                const ssidNameNormalized = ssid.name.toLowerCase().replace(/[_\s-]/g, '');
+                                if (ssidNameNormalized === targetSsidName || ssid.name.toLowerCase() === targetSsidName.toLowerCase()) {
+                                  if (ssid.hasOwnProperty('number') && typeof ssid.number === 'number') {
+                                    console.log(`   ✅ ${obj} → ${ssid.number} (found SSID "${ssid.name}" with number ${ssid.number})`);
+                                    return ssid.number; // Return as integer, not string
+                                  }
                                 }
+                              }
+                            }
+                          } else {
+                            // No specific name - return the first enabled SSID with a number, or just the first one
+                            for (const ssid of ssids) {
+                              if (ssid.hasOwnProperty('number') && typeof ssid.number === 'number' && ssid.enabled === true) {
+                                console.log(`   ✅ ${obj} → ${ssid.number} (found enabled SSID "${ssid.name || 'unknown'}" with number ${ssid.number})`);
+                                return ssid.number;
+                              }
+                            }
+                            // Fallback: return first SSID with a number
+                            for (const ssid of ssids) {
+                              if (ssid.hasOwnProperty('number') && typeof ssid.number === 'number') {
+                                console.log(`   ✅ ${obj} → ${ssid.number} (found SSID "${ssid.name || 'unknown'}" with number ${ssid.number})`);
+                                return ssid.number;
+                              }
+                            }
+                          }
+                        }
+                        
+                        // Fallback: Look for array of clients with ssidNumber (Meraki format)
+                        if (!targetSsidName) {
+                          let clients: any[] = [];
+                          if (Array.isArray(result) && result.length > 0 && result[0].hasOwnProperty('mac')) {
+                            clients = result;
+                          } else if (result?.data && Array.isArray(result.data) && result.data.length > 0 && result.data[0].hasOwnProperty('mac')) {
+                            clients = result.data;
+                          }
+                          
+                          // Extract from client data
+                          if (clients.length > 0) {
+                            for (const client of clients) {
+                              if (client.hasOwnProperty('ssidNumber') && typeof client.ssidNumber === 'number') {
+                                console.log(`   ✅ ${obj} → ${client.ssidNumber} (extracted from client data, SSID: ${client.ssid || 'unknown'})`);
+                                return client.ssidNumber; // Return first valid ssidNumber found
                               }
                             }
                           }
