@@ -663,26 +663,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (apiCall && apiCall.payload) {
             const payload = apiCall.payload;
             
+            // Helper to extract value from nested paths
+            const getNestedValue = (obj: any, path: string): any => {
+              return path.split('.').reduce((acc, part) => acc?.[part], obj);
+            };
+            
             // Map payload fields to human-readable changes
-            if (payload['wlan.advancedCustomization.clientIsolation'] !== undefined) {
+            // Support both dot-notation and nested object structures
+            if (payload['wlan.advancedCustomization.clientIsolation'] !== undefined || 
+                getNestedValue(payload, 'wlan.advancedCustomization.clientIsolation') !== undefined) {
               changes.push({
                 setting: 'Client Isolation',
                 oldValue: 'Disabled',
                 newValue: 'Enabled'
               });
             }
-            if (payload['wlan.advancedCustomization.userUplinkRateLimiting']) {
+            if (payload['wlan.advancedCustomization.userUplinkRateLimiting'] || 
+                getNestedValue(payload, 'wlan.advancedCustomization.userUplinkRateLimiting')) {
+              const value = payload['wlan.advancedCustomization.userUplinkRateLimiting'] || 
+                           getNestedValue(payload, 'wlan.advancedCustomization.userUplinkRateLimiting');
               changes.push({
                 setting: 'Upload Rate Limit',
                 oldValue: 'None',
-                newValue: `${payload['wlan.advancedCustomization.userUplinkRateLimiting']} Mbps`
+                newValue: `${value} Mbps`
               });
             }
-            if (payload['wlan.advancedCustomization.userDownlinkRateLimiting']) {
+            if (payload['wlan.advancedCustomization.userDownlinkRateLimiting'] || 
+                getNestedValue(payload, 'wlan.advancedCustomization.userDownlinkRateLimiting')) {
+              const value = payload['wlan.advancedCustomization.userDownlinkRateLimiting'] || 
+                           getNestedValue(payload, 'wlan.advancedCustomization.userDownlinkRateLimiting');
               changes.push({
                 setting: 'Download Rate Limit',
                 oldValue: 'None',
-                newValue: `${payload['wlan.advancedCustomization.userDownlinkRateLimiting']} Mbps`
+                newValue: `${value} Mbps`
               });
             }
             if (payload.vlan !== undefined) {
@@ -699,19 +712,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 newValue: payload.enableDhcp ? 'Enabled' : 'Disabled'
               });
             }
-            if (payload.pmfEnabled !== undefined || payload['wlan.managementFrameProtection']) {
+            if (payload.pmfEnabled !== undefined || payload['wlan.managementFrameProtection'] || 
+                getNestedValue(payload, 'wlan.managementFrameProtection')) {
               changes.push({
                 setting: 'PMF (802.11w)',
                 oldValue: 'Disabled',
                 newValue: 'Required'
               });
             }
-            if (payload.securityProtocol) {
+            if (payload.securityProtocol || getNestedValue(payload, 'encryption.method')) {
+              const newProtocol = payload.securityProtocol || getNestedValue(payload, 'encryption.method');
               changes.push({
                 setting: 'Security Protocol',
                 oldValue: 'WPA2Personal',
-                newValue: payload.securityProtocol
+                newValue: newProtocol
               });
+            }
+            
+            // Dot11w (Meraki PMF)
+            if (payload.dot11w?.enabled !== undefined || payload.dot11w?.required !== undefined) {
+              changes.push({
+                setting: 'PMF (802.11w)',
+                oldValue: 'Disabled',
+                newValue: payload.dot11w.required ? 'Required' : 'Enabled'
+              });
+            }
+            
+            // L7 Firewall Rules (Meraki)
+            if (payload.rules && Array.isArray(payload.rules)) {
+              const blockedCategories = payload.rules
+                .filter((r: any) => r.policy === 'deny')
+                .map((r: any) => r.value?.name || r.type)
+                .join(', ');
+              if (blockedCategories) {
+                changes.push({
+                  setting: 'L7 Firewall Rules',
+                  oldValue: 'None',
+                  newValue: `Blocking: ${blockedCategories}`
+                });
+              }
+            }
+            
+            // If no changes detected but we have a PUT/PATCH, show generic update
+            if (changes.length === 0 && (apiCall.method === 'PUT' || apiCall.method === 'PATCH')) {
+              // Try to extract any meaningful fields from payload
+              const meaningfulFields = Object.keys(payload).filter(k => 
+                !['id', 'type', 'name', 'ssid'].includes(k)
+              );
+              if (meaningfulFields.length > 0) {
+                meaningfulFields.slice(0, 3).forEach(field => {
+                  changes.push({
+                    setting: field.charAt(0).toUpperCase() + field.slice(1).replace(/([A-Z])/g, ' $1'),
+                    oldValue: '(previous value)',
+                    newValue: String(payload[field])
+                  });
+                });
+              }
             }
           }
         }
