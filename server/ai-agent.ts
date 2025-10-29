@@ -3060,6 +3060,10 @@ provide_remediation_steps({
 
 DO NOT send an empty object like provide_remediation_steps({}) - you MUST include the steps array with actual remediation steps.
 
+**CRITICAL REQUIREMENT**: For ANY health/status/metric query where you identify actionable issues in your NEXT_STEPS section, you MUST ALSO call the provide_remediation_steps tool with those SAME recommendations in structured format. Do not just write them in NEXT_STEPS - you must call the tool with the full steps array.
+
+If you write "Upgrade 5 corporate networks from WPA2 to WPA3" in NEXT_STEPS, you MUST ALSO include that in the tool call with all required fields (id, title, description, remediable, riskLevel, confidence, scope, vendor, affectedEntities, apiCalls).
+
 ${request.prompt.toLowerCase().includes('health') || request.prompt.toLowerCase().includes('status') || request.prompt.toLowerCase().includes('metric') ? `
 **HEALTH QUERY REMEDIATION - Look for these auto-remediable issues:**
 
