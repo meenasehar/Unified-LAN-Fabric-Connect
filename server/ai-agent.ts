@@ -3088,17 +3088,29 @@ Provide THREE responses:
 1. **SUMMARY** (1-2 sentences): A direct, concise answer to the user's question based on available data
 2. **DETAILED ANALYSIS** (markdown formatted): Comprehensive insights with clear structure:
 
-   **IMPORTANT DATA FORMATTING RULES**:
-   - If the data includes application usage, bandwidth, or traffic analytics, you MUST format it as a clean markdown table
-   - Use this format for application data:
-     | Rank | Application | Data Received | Data Sent | Total Data | Usage Pattern |
-     |------|-------------|---------------|-----------|------------|---------------|
-     | 1 | Google Services | 73.08 KB | 75.18 KB | 148.26 KB | Heavy sync, location, notifications |
-     | 2 | Gmail | 995 KB | 99 KB | 1,094 KB | Email retrieval and sync |
-   - Include only the top 10-15 applications for readability
-   - Use human-readable units (KB, MB, GB) instead of raw bytes
-   - Add a usage pattern column to explain what the traffic represents
-   - NEVER output raw JSON or pipe-separated values for application data
+   **🚨 CRITICAL APPLICATION DATA FORMATTING RULES 🚨**:
+   
+   **IF YOUR ANALYSIS INCLUDES APPLICATION/TRAFFIC DATA:**
+   
+   ✅ CORRECT FORMAT - Use a proper markdown table like this:
+   
+   ## Top Applications by Data Usage
+   
+   | Rank | Application | Data Received | Data Sent | Total Data | Usage Pattern |
+   |------|-------------|---------------|-----------|------------|---------------|
+   | 1 | Google Services | 73.08 KB | 75.18 KB | 148.26 KB | Cloud sync, location, notifications |
+   | 2 | Gmail | 995 KB | 99 KB | 1.09 MB | Email retrieval and sync |
+   | 3 | YouTube | 5.2 MB | 120 KB | 5.32 MB | Video streaming |
+   
+   ❌ WRONG FORMAT - DO NOT use pipe-separated single-line format
+   
+   **MANDATORY REQUIREMENTS**:
+   - Use PROPER markdown table syntax with header row and separator row
+   - Each data row must be on its own line
+   - Limit to top 10-15 applications
+   - Use human-readable units (KB, MB, GB) - convert from bytes
+   - Add usage pattern explanations
+   - If you output pipe-separated values or single-line tables, you have FAILED this task
 
    ${request.prompt.toLowerCase().includes('health') || request.prompt.toLowerCase().includes('status') || request.prompt.toLowerCase().includes('metric') ? `
    **HEALTH QUERY DETECTED - Your ANALYSIS section must use this structured markdown format:**
