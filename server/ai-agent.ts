@@ -2628,7 +2628,7 @@ export async function processDeviceOnboarding(
           
           // VLAN FIX: Disabled - user prefers to manually set VLANs only when explicitly requested
           // Ruckus API ignores VLAN during POST, but we'll only apply it if user explicitly asked for a VLAN
-          if (false && apiCall.method === 'POST' && 
+          if (false && apiClient && apiCall.method === 'POST' && 
               apiCall.endpoint === '/wifiNetworks' && 
               apiCall.payload?.vlan && 
               apiCall.payload.vlan !== 1 &&
@@ -2656,7 +2656,7 @@ export async function processDeviceOnboarding(
                 await new Promise(resolve => setTimeout(resolve, retryDelay));
               }
               
-              const queryResult = await apiClient.executeDynamicAPI({
+              const queryResult = await apiClient!.executeDynamicAPI({
                 method: 'POST',
                 endpoint: '/wifiNetworks/query',
                 payload: {}
@@ -2693,7 +2693,7 @@ export async function processDeviceOnboarding(
               console.log(`   Step 3: Updating via PUT with VLAN ${specifiedVlan}...`);
               console.log(`   PUT payload keys: ${Object.keys(updatedConfig).join(', ')}`);
               
-              const updateResult = await apiClient.executeDynamicAPI({
+              const updateResult = await apiClient!.executeDynamicAPI({
                 method: 'PUT',
                 endpoint: `/wifiNetworks/${networkId}`,
                 payload: updatedConfig
