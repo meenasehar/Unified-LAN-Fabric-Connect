@@ -1536,8 +1536,8 @@ export async function processDeviceOnboarding(
             // RESOLVE PAYLOAD PLACEHOLDERS: Handle placeholders like VENUE_ID_FROM_STEP_1 or {venueId}
             if (apiCall.payload && typeof apiCall.payload === 'object' && vendorResults.length > 0) {
               const payloadStr = JSON.stringify(apiCall.payload);
-              // Match both formats: {venueId} OR VENUE_ID_FROM_STEP_1
-              const hasPlaceholders = /\{[a-zA-Z][a-zA-Z0-9]*\}|[A-Z][A-Z_]*_FROM_[A-Z_\d]+/.test(payloadStr);
+              // Match both formats: {venueId}, {comma_separated_mac_list} OR VENUE_ID_FROM_STEP_1
+              const hasPlaceholders = /\{[a-zA-Z][a-zA-Z0-9_]*\}|[A-Z][A-Z_]*_FROM_[A-Z_\d]+/.test(payloadStr);
               
               if (hasPlaceholders) {
                 console.log('🔍 Resolving payload placeholders...');
@@ -1553,8 +1553,45 @@ export async function processDeviceOnboarding(
                     }
                     return result;
                   } else if (typeof obj === 'string') {
+                    // SPECIAL CASE: Handle instructional placeholders like {comma_separated_mac_list}
+                    if (obj === '{comma_separated_mac_list}' || obj.includes('comma_separated') || obj.includes('mac_list')) {
+                      console.log(`   🔍 Special placeholder detected: ${obj} - extracting MAC addresses from clients`);
+                      
+                      // Search through previous results for clients array
+                      for (let j = vendorResults.length - 1; j >= 0; j--) {
+                        const result = vendorResults[j];
+                        
+                        // Look for array of clients (could be direct array or wrapped in .data)
+                        let clients: any[] = [];
+                        if (Array.isArray(result)) {
+                          clients = result;
+                        } else if (result?.data && Array.isArray(result.data)) {
+                          clients = result.data;
+                        } else if (result?.clients && Array.isArray(result.clients)) {
+                          clients = result.clients;
+                        }
+                        
+                        // Extract MAC addresses from clients
+                        if (clients.length > 0 && clients[0].mac) {
+                          const macList = clients
+                            .filter(client => client.mac)
+                            .map(client => client.mac)
+                            .slice(0, 50) // Limit to 50 clients as per API constraints
+                            .join(',');
+                          
+                          if (macList) {
+                            console.log(`   ✅ ${obj} → "${macList.substring(0, 100)}..." (${clients.length} clients found, using ${macList.split(',').length})`);
+                            return macList;
+                          }
+                        }
+                      }
+                      
+                      console.log(`   ⚠️ ${obj} → NOT FOUND (no clients with MAC addresses in previous results)`);
+                      return obj; // Return original if not found
+                    }
+                    
                     // Check for curly brace format: {venueId}, {organizationId}, etc.
-                    const curlyMatch = obj.match(/^\{([a-zA-Z][a-zA-Z0-9]*)\}$/);
+                    const curlyMatch = obj.match(/^\{([a-zA-Z][a-zA-Z0-9_]*)\}$/);
                     if (curlyMatch) {
                       const placeholder = obj;
                       const fieldNameCamel = curlyMatch[1]; // e.g., "venueId"
@@ -2036,9 +2073,9 @@ export async function processDeviceOnboarding(
           // RESOLVE PAYLOAD PLACEHOLDERS: Handle placeholders in request body
           if (apiCall.payload && typeof apiCall.payload === 'object' && allResults.length > 0) {
             const payloadStr = JSON.stringify(apiCall.payload);
-            // Match both formats: {venueId} OR VENUE_ID_FROM_STEP_1
+            // Match both formats: {venueId}, {comma_separated_mac_list} OR VENUE_ID_FROM_STEP_1
             // Note: Don't use /g flag with .test() as it maintains state!
-            const hasPlaceholders = /\{[a-zA-Z][a-zA-Z0-9]*\}|[A-Z][A-Z_]*_FROM_[A-Z_\d]+/.test(payloadStr);
+            const hasPlaceholders = /\{[a-zA-Z][a-zA-Z0-9_]*\}|[A-Z][A-Z_]*_FROM_[A-Z_\d]+/.test(payloadStr);
             
             console.log(`🔍 Checking for placeholders in payload: ${payloadStr}`);
             console.log(`   Has placeholders: ${hasPlaceholders}`);
@@ -2061,8 +2098,45 @@ export async function processDeviceOnboarding(
                   }
                   return result;
                 } else if (typeof obj === 'string') {
+                  // SPECIAL CASE: Handle instructional placeholders like {comma_separated_mac_list}
+                  if (obj === '{comma_separated_mac_list}' || obj.includes('comma_separated') || obj.includes('mac_list')) {
+                    console.log(`   🔍 Special placeholder detected: ${obj} - extracting MAC addresses from clients`);
+                    
+                    // Search through previous results for clients array
+                    for (let j = allResults.length - 1; j >= 0; j--) {
+                      const result = allResults[j];
+                      
+                      // Look for array of clients (could be direct array or wrapped in .data)
+                      let clients: any[] = [];
+                      if (Array.isArray(result)) {
+                        clients = result;
+                      } else if (result?.data && Array.isArray(result.data)) {
+                        clients = result.data;
+                      } else if (result?.clients && Array.isArray(result.clients)) {
+                        clients = result.clients;
+                      }
+                      
+                      // Extract MAC addresses from clients
+                      if (clients.length > 0 && clients[0].mac) {
+                        const macList = clients
+                          .filter(client => client.mac)
+                          .map(client => client.mac)
+                          .slice(0, 50) // Limit to 50 clients as per API constraints
+                          .join(',');
+                        
+                        if (macList) {
+                          console.log(`   ✅ ${obj} → "${macList.substring(0, 100)}..." (${clients.length} clients found, using ${macList.split(',').length})`);
+                          return macList;
+                        }
+                      }
+                    }
+                    
+                    console.log(`   ⚠️ ${obj} → NOT FOUND (no clients with MAC addresses in previous results)`);
+                    return obj; // Return original if not found
+                  }
+                  
                   // Check for curly brace format: {venueId}, {organizationId}, etc.
-                  const curlyMatch = obj.match(/^\{([a-zA-Z][a-zA-Z0-9]*)\}$/);
+                  const curlyMatch = obj.match(/^\{([a-zA-Z][a-zA-Z0-9_]*)\}$/);
                   if (curlyMatch) {
                     const placeholder = obj;
                     const fieldNameCamel = curlyMatch[1]; // e.g., "venueId"
