@@ -1590,6 +1590,46 @@ export async function processDeviceOnboarding(
                       return obj; // Return original if not found
                     }
                     
+                    // SPECIAL CASE: Handle SSID number placeholders like SSID_NUMBER_FOR_GOODLUCK7
+                    const ssidMatch = obj.match(/^SSID_NUMBER_FOR_(.+)$/i);
+                    if (ssidMatch) {
+                      const targetSsidName = ssidMatch[1].toLowerCase().replace(/_/g, ''); // "goodluck7"
+                      console.log(`   🔍 Special placeholder detected: ${obj} - looking for SSID named "${targetSsidName}"`);
+                      
+                      // Search through previous results for SSID/network data
+                      for (let j = vendorResults.length - 1; j >= 0; j--) {
+                        const result = vendorResults[j];
+                        
+                        // Look for array of SSIDs
+                        let ssids: any[] = [];
+                        if (Array.isArray(result)) {
+                          ssids = result;
+                        } else if (result?.data && Array.isArray(result.data)) {
+                          ssids = result.data;
+                        } else if (result?.ssids && Array.isArray(result.ssids)) {
+                          ssids = result.ssids;
+                        }
+                        
+                        // Find SSID by name match
+                        if (ssids.length > 0) {
+                          for (const ssid of ssids) {
+                            if (ssid.name && typeof ssid.name === 'string') {
+                              const ssidNameNormalized = ssid.name.toLowerCase().replace(/[_\s-]/g, '');
+                              if (ssidNameNormalized === targetSsidName || ssid.name.toLowerCase() === targetSsidName.toLowerCase()) {
+                                if (ssid.hasOwnProperty('number') && typeof ssid.number === 'number') {
+                                  console.log(`   ✅ ${obj} → ${ssid.number} (found SSID "${ssid.name}" with number ${ssid.number})`);
+                                  return ssid.number; // Return as integer, not string
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                      
+                      console.log(`   ⚠️ ${obj} → NOT FOUND (no SSID with name matching "${targetSsidName}")`);
+                      return obj; // Return original if not found
+                    }
+                    
                     // Check for curly brace format: {venueId}, {organizationId}, etc.
                     const curlyMatch = obj.match(/^\{([a-zA-Z][a-zA-Z0-9_]*)\}$/);
                     if (curlyMatch) {
@@ -2132,6 +2172,46 @@ export async function processDeviceOnboarding(
                     }
                     
                     console.log(`   ⚠️ ${obj} → NOT FOUND (no clients with MAC addresses in previous results)`);
+                    return obj; // Return original if not found
+                  }
+                  
+                  // SPECIAL CASE: Handle SSID number placeholders like SSID_NUMBER_FOR_GOODLUCK7
+                  const ssidMatch = obj.match(/^SSID_NUMBER_FOR_(.+)$/i);
+                  if (ssidMatch) {
+                    const targetSsidName = ssidMatch[1].toLowerCase().replace(/_/g, ''); // "goodluck7"
+                    console.log(`   🔍 Special placeholder detected: ${obj} - looking for SSID named "${targetSsidName}"`);
+                    
+                    // Search through previous results for SSID/network data
+                    for (let j = allResults.length - 1; j >= 0; j--) {
+                      const result = allResults[j];
+                      
+                      // Look for array of SSIDs
+                      let ssids: any[] = [];
+                      if (Array.isArray(result)) {
+                        ssids = result;
+                      } else if (result?.data && Array.isArray(result.data)) {
+                        ssids = result.data;
+                      } else if (result?.ssids && Array.isArray(result.ssids)) {
+                        ssids = result.ssids;
+                      }
+                      
+                      // Find SSID by name match
+                      if (ssids.length > 0) {
+                        for (const ssid of ssids) {
+                          if (ssid.name && typeof ssid.name === 'string') {
+                            const ssidNameNormalized = ssid.name.toLowerCase().replace(/[_\s-]/g, '');
+                            if (ssidNameNormalized === targetSsidName || ssid.name.toLowerCase() === targetSsidName.toLowerCase()) {
+                              if (ssid.hasOwnProperty('number') && typeof ssid.number === 'number') {
+                                console.log(`   ✅ ${obj} → ${ssid.number} (found SSID "${ssid.name}" with number ${ssid.number})`);
+                                return ssid.number; // Return as integer, not string
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                    
+                    console.log(`   ⚠️ ${obj} → NOT FOUND (no SSID with name matching "${targetSsidName}")`);
                     return obj; // Return original if not found
                   }
                   
