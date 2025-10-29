@@ -57,6 +57,8 @@ import { insertVendorIntegrationSchema, type VendorIntegration } from "@shared/s
 import { z } from "zod";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 type InsertVendorIntegration = z.infer<typeof insertVendorIntegrationSchema>;
 
@@ -616,7 +618,37 @@ export default function LanFabricConnect() {
                   </div>
                   <div className="flex-1">
                     <h3 className="text-sm font-semibold mb-2">AI Response</h3>
-                    <p className="text-base leading-relaxed" data-testid="summary-text">{aiSummary}</p>
+                    <div className="prose prose-sm dark:prose-invert max-w-none" data-testid="summary-text">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          h1: ({ children }) => <h1 className="text-lg font-semibold mb-2">{children}</h1>,
+                          h2: ({ children }) => <h2 className="text-base font-semibold mb-2 mt-4">{children}</h2>,
+                          h3: ({ children }) => <h3 className="text-sm font-semibold mb-1 mt-3">{children}</h3>,
+                          p: ({ children }) => <p className="mb-3 text-sm leading-relaxed">{children}</p>,
+                          ul: ({ children }) => <ul className="list-disc pl-5 mb-3 space-y-1">{children}</ul>,
+                          ol: ({ children }) => <ol className="list-decimal pl-5 mb-3 space-y-1">{children}</ol>,
+                          li: ({ children }) => <li className="text-sm">{children}</li>,
+                          strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+                          code: ({ children }) => <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">{children}</code>,
+                          pre: ({ children }) => <pre className="bg-muted p-3 rounded-md overflow-x-auto mb-3">{children}</pre>,
+                          table: ({ children }) => (
+                            <div className="mb-4 overflow-x-auto">
+                              <table className="min-w-full divide-y divide-border text-sm border border-border rounded-md">
+                                {children}
+                              </table>
+                            </div>
+                          ),
+                          thead: ({ children }) => <thead className="bg-muted/50">{children}</thead>,
+                          tbody: ({ children }) => <tbody className="divide-y divide-border">{children}</tbody>,
+                          tr: ({ children }) => <tr className="hover-elevate">{children}</tr>,
+                          th: ({ children }) => <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">{children}</th>,
+                          td: ({ children }) => <td className="px-4 py-2 text-sm text-muted-foreground">{children}</td>,
+                        }}
+                      >
+                        {aiSummary}
+                      </ReactMarkdown>
+                    </div>
                   </div>
                 </div>
               </CardContent>
