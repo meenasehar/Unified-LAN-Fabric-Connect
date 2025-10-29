@@ -3004,6 +3004,62 @@ ${plan.requestType === 'action' && !hasError ?
 : 
 `If you identify issues that can be fixed with specific API calls, you MUST use the 'provide_remediation_steps' tool to provide structured auto-remediation workflows.
 
+**CONCRETE EXAMPLE - HOW TO USE THE TOOL**:
+If you detect dormant APs and security issues in the health data, you MUST call the tool like this:
+
+provide_remediation_steps({
+  "steps": [
+    {
+      "id": "recover-dormant-aps",
+      "title": "Investigate and recover offline access points",
+      "description": "2 Meraki APs (Samus, 9172H) have been dormant for extended periods, reducing network coverage and creating security gaps.",
+      "remediable": "manual",
+      "riskLevel": "medium",
+      "confidence": 90,
+      "scope": "2 Meraki access points",
+      "vendor": "Meraki",
+      "affectedEntities": [
+        {"id": "Q5AJ-MUZ7-RLW4", "name": "Samus", "type": "AP"},
+        {"id": "Q5BD-N5EN-2CBN", "name": "9172H", "type": "AP"}
+      ]
+    },
+    {
+      "id": "upgrade-wpa2-to-wpa3",
+      "title": "Upgrade Corporate Networks to WPA2/WPA3 Mixed Mode",
+      "description": "5 Ruckus corporate networks are using WPA2-Personal. Upgrade to WPA2_WPA3_MIXED for enhanced security.",
+      "remediable": "auto",
+      "riskLevel": "medium",
+      "confidence": 95,
+      "scope": "5 Ruckus corporate networks",
+      "vendor": "Ruckus",
+      "affectedEntities": [
+        {"id": "493500f74f34b4e8893206...", "name": "Demo-Client", "type": "network"},
+        {"id": "128ad7aa5584e...", "name": "Lake View Apartments", "type": "network"}
+      ],
+      "apiCalls": [
+        {
+          "method": "GET",
+          "endpoint": "/wifiNetworks/{networkId}",
+          "purpose": "Retrieve current network configuration"
+        },
+        {
+          "method": "PUT",
+          "endpoint": "/wifiNetworks/{networkId}",
+          "payload": {
+            "securityProtocol": "WPA2_WPA3_MIXED",
+            "pmfEnabled": true,
+            "wlan.encryption.method": "WPA2",
+            "wlan.encryption.algorithm": "AES"
+          },
+          "purpose": "Upgrade network to WPA2/WPA3 mixed mode with PMF"
+        }
+      ]
+    }
+  ]
+})
+
+DO NOT send an empty object like provide_remediation_steps({}) - you MUST include the steps array with actual remediation steps.
+
 ${request.prompt.toLowerCase().includes('health') || request.prompt.toLowerCase().includes('status') || request.prompt.toLowerCase().includes('metric') ? `
 **HEALTH QUERY REMEDIATION - Look for these auto-remediable issues:**
 
