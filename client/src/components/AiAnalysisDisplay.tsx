@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Brain, Lightbulb } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { ApiExecutionTimeline } from "./ApiExecutionTimeline";
 
 interface AiAnalysisDisplayProps {
@@ -31,6 +32,7 @@ export function AiAnalysisDisplay({ analysis, steps }: AiAnalysisDisplayProps) {
               data-testid="analysis-content"
             >
               <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
                 components={{
                   h1: ({ children }) => <h1 className="text-lg font-semibold mb-2 flex items-center gap-2"><Lightbulb className="h-4 w-4 text-ai-accent" />{children}</h1>,
                   h2: ({ children }) => <h2 className="text-base font-semibold mb-2 mt-4">{children}</h2>,

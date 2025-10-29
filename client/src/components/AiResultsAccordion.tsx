@@ -4,6 +4,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Brain, Lightbulb, CheckCircle, AlertCircle, Clock, Loader2, Circle, XCircle } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { format } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 
@@ -98,6 +99,7 @@ export function AiResultsAccordion({ analysis, steps = [], logs = [] }: AiResult
                   data-testid="analysis-content"
                 >
                   <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
                     components={{
                       h1: ({ children }) => <h1 className="text-lg font-semibold mb-2 flex items-center gap-2"><Lightbulb className="h-4 w-4 text-ai-accent" />{children}</h1>,
                       h2: ({ children }) => <h2 className="text-base font-semibold mb-2 mt-4">{children}</h2>,

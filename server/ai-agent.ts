@@ -1590,17 +1590,35 @@ export async function processDeviceOnboarding(
                       return obj; // Return original if not found
                     }
                     
-                    // SPECIAL CASE: Handle SSID number placeholders like SSID_NUMBER_FOR_GOODLUCK7
-                    const ssidMatch = obj.match(/^SSID_NUMBER_FOR_(.+)$/i);
+                    // SPECIAL CASE: Handle SSID number placeholders like SSID_NUMBER_FOR_GOODLUCK7 or SSID_NUMBER_FROM_CLIENT_DATA
+                    const ssidMatch = obj.match(/^SSID_NUMBER_(?:FOR_(.+)|FROM_.+)$/i);
                     if (ssidMatch) {
-                      const targetSsidName = ssidMatch[1].toLowerCase().replace(/_/g, ''); // "goodluck7"
-                      console.log(`   🔍 Special placeholder detected: ${obj} - looking for SSID named "${targetSsidName}"`);
+                      const targetSsidName = ssidMatch[1] ? ssidMatch[1].toLowerCase().replace(/_/g, '') : null; // "goodluck7" or null
+                      console.log(`   🔍 Special placeholder detected: ${obj} - looking for SSID ${targetSsidName ? `named "${targetSsidName}"` : 'from previous results'}`);
                       
                       // Search through previous results for SSID/network data
                       for (let j = vendorResults.length - 1; j >= 0; j--) {
                         const result = vendorResults[j];
                         
-                        // Look for array of SSIDs
+                        // Look for array of clients with ssidNumber (Meraki format)
+                        let clients: any[] = [];
+                        if (Array.isArray(result)) {
+                          clients = result;
+                        } else if (result?.data && Array.isArray(result.data)) {
+                          clients = result.data;
+                        }
+                        
+                        // If no specific network name, extract from client data
+                        if (!targetSsidName && clients.length > 0) {
+                          for (const client of clients) {
+                            if (client.hasOwnProperty('ssidNumber') && typeof client.ssidNumber === 'number') {
+                              console.log(`   ✅ ${obj} → ${client.ssidNumber} (extracted from client data, SSID: ${client.ssid || 'unknown'})`);
+                              return client.ssidNumber; // Return first valid ssidNumber found
+                            }
+                          }
+                        }
+                        
+                        // Look for array of SSIDs for name-based matching
                         let ssids: any[] = [];
                         if (Array.isArray(result)) {
                           ssids = result;
@@ -1610,8 +1628,8 @@ export async function processDeviceOnboarding(
                           ssids = result.ssids;
                         }
                         
-                        // Find SSID by name match
-                        if (ssids.length > 0) {
+                        // Find SSID by name match (only if targetSsidName is specified)
+                        if (targetSsidName && ssids.length > 0) {
                           for (const ssid of ssids) {
                             if (ssid.name && typeof ssid.name === 'string') {
                               const ssidNameNormalized = ssid.name.toLowerCase().replace(/[_\s-]/g, '');
@@ -1626,7 +1644,7 @@ export async function processDeviceOnboarding(
                         }
                       }
                       
-                      console.log(`   ⚠️ ${obj} → NOT FOUND (no SSID with name matching "${targetSsidName}")`);
+                      console.log(`   ⚠️ ${obj} → NOT FOUND (no SSID ${targetSsidName ? `with name matching "${targetSsidName}"` : 'number in client data'})`);
                       return obj; // Return original if not found
                     }
                     
