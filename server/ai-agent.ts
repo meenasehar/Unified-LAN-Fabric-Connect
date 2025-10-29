@@ -1450,6 +1450,7 @@ export async function processDeviceOnboarding(
 
     let executionResult = null;
     const allResults: any[] = [];
+    const createdNetworks: Array<{ name: string; id: string; vendor: string; ssid?: string }> = [];
     
     // MULTI-VENDOR QUERY SUPPORT: Check if this is a multi-vendor query
     if (plan.vendor === 'All' && plan.vendorPlans) {
@@ -2405,6 +2406,24 @@ export async function processDeviceOnboarding(
           
           allResults.push(result);
           
+          // Track newly created networks for context-aware next steps
+          if (apiCall.method === 'POST' && 
+              (apiCall.endpoint === '/wifiNetworks' || apiCall.endpoint?.includes('/wireless/ssids'))) {
+            const networkName = apiCall.payload?.name || apiCall.payload?.ssid;
+            const networkId = result?.response?.id || result?.id || result?.number;
+            const networkSsid = apiCall.payload?.ssid || apiCall.payload?.name;
+            
+            if (networkName && networkId) {
+              createdNetworks.push({
+                name: networkName,
+                id: String(networkId),
+                vendor: vendor || 'Unknown',
+                ssid: networkSsid
+              });
+              console.log(`📝 Tracked newly created network: "${networkName}" (ID: ${networkId}, Vendor: ${vendor})`);
+            }
+          }
+          
           // Mark step as completed
           if (steps[i]) {
             steps[i].status = "completed";
@@ -2877,6 +2896,17 @@ IMPORTANT FILTERING CONTEXT:
           resultsText = `API results:\n${JSON.stringify(executionResult, null, 2)}`;
         }
         
+        // Build context about newly created networks
+        let creationContext = '';
+        if (createdNetworks.length > 0) {
+          creationContext = `
+**NEWLY CREATED NETWORKS**:
+${createdNetworks.map(net => `- "${net.name}" (ID: ${net.id}, SSID: ${net.ssid || net.name}, Vendor: ${net.vendor})`).join('\n')}
+
+**CRITICAL**: The user just created ${createdNetworks.length === 1 ? 'this network' : 'these networks'}. Your NEXT_STEPS must be EXCLUSIVELY focused on ${createdNetworks.length === 1 ? 'this newly created network' : 'these newly created networks'}.
+DO NOT provide generic recommendations. Only recommend actions directly relevant to: ${createdNetworks.map(n => `"${n.name}"`).join(', ')}.`;
+        }
+
         const analysisPrompt = `You are a network troubleshooting expert. The user asked: "${request.prompt}"
 
 I've executed the following:
@@ -2884,6 +2914,7 @@ ${apiStatusText}
 
 ${hasPartialResults && hasError ? 'Note: Some operations failed, but I have partial results from successful ones.' : ''}
 ${filteringContext}
+${creationContext}
 
 Here are the available results:
 ${resultsText}
@@ -2948,7 +2979,26 @@ Provide THREE responses:
    ${hasPartialResults && hasError ? '- Note any limitations due to missing data from failed API calls' : ''}
 
 3. **NEXT STEPS** (3-5 specific, actionable recommendations as markdown list):
-${plan.requestType === 'action' && !hasError ? 
+${createdNetworks.length > 0 ?
+`   **NETWORK CREATION DETECTED**: The user just created ${createdNetworks.length === 1 ? 'a new network' : 'new networks'}: ${createdNetworks.map(n => `"${n.name}"`).join(', ')}.
+   
+   **CRITICAL FILTERING RULES FOR NEXT_STEPS**:
+   - ONLY provide recommendations relevant to the newly created network(s): ${createdNetworks.map(n => `"${n.name}"`).join(', ')}
+   - Focus on: Testing connectivity, verifying configuration, assigning APs, validating security settings
+   - Mention the specific network name(s) in each recommendation
+   - DO NOT provide generic recommendations about existing networks
+   - DO NOT suggest actions unrelated to the newly created network(s)
+   
+   Example GOOD next steps:
+   - **Test "${createdNetworks[0].name}" Connectivity**: Connect a client device to verify authentication works
+   - **Assign APs to "${createdNetworks[0].name}"**: Configure access points to broadcast this SSID
+   - **Verify "${createdNetworks[0].name}" Security**: Confirm WPA3/WPA2 settings are active
+   
+   Example BAD next steps (DO NOT DO THIS):
+   - "Review all networks for security issues" (too generic, not specific to new network)
+   - "Monitor overall network health" (not specific to newly created network)
+   `
+: plan.requestType === 'action' && !hasError ? 
 `   **IMPORTANT**: The user's requested action has been completed successfully. Your next steps should focus on verification and monitoring, NOT on repeating the configuration that was just applied.
    - Recommend verifying the changes took effect
    - Suggest testing the functionality
