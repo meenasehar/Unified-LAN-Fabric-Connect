@@ -115,15 +115,15 @@ CRITICAL FOR RUCKUS NETWORK CREATION:
 **FIELDS YOU CAN IMPROVISE** (if not provided by user):
   * name: Generate from context (e.g., "Corporate-WiFi", "Guest-Network", "Office-Wireless")
   * ssid: Use same as name or generate meaningful SSID
-  * vlan: Use sensible defaults (100 for guest, 200 for corporate, 10 for general)
+  * vlan: ONLY specify if user explicitly mentions VLAN (e.g., "put on VLAN 100"). Otherwise omit VLAN from payload to use system default
   * encryption method: Default to WPA2/AES (or WPA3/WPA2_WPA3_MIXED for enhanced security)
 
 **SECURITY BEST PRACTICES** (apply when CREATING NEW networks only - NOT for updating existing networks):
-  * **Corporate Networks (NEW NETWORKS ONLY)**: Use VLAN 200, DPSK (dynamic PSK) for better security, WPA3 or WPA2_WPA3_MIXED encryption
-  * **Guest Networks (NEW NETWORKS ONLY)**: Use VLAN 100 (isolated), PSK or open, WPA2/AES minimum
+  * **Corporate Networks (NEW NETWORKS ONLY)**: DPSK (dynamic PSK) for better security, WPA3 or WPA2_WPA3_MIXED encryption
+  * **Guest Networks (NEW NETWORKS ONLY)**: PSK or open, WPA2/AES minimum
   * **Encryption Priority**: WPA3 > WPA2_WPA3_MIXED > WPA2 (always use AES algorithm)
   * **Password Strength**: Minimum 12 characters recommended (8-63 allowed)
-  * **Network Segmentation**: Different VLANs for corporate (200), guest (100), IoT (50), etc.
+  * **VLAN Assignment**: ONLY set VLAN if explicitly requested by user. DO NOT apply default VLANs
 
 **⛔ CRITICAL - EXISTING NETWORK REMEDIATION RULES ⛔**:
 You CANNOT change the "type" field on existing Ruckus networks (error WIFI-10006: "Network type can not be changed").
@@ -144,14 +144,14 @@ DO NOT attempt to change the "type" field at all when updating existing networks
 
 **EXAMPLES OF IMPROVISATION**:
 - User says "create corporate wifi with vlan 200, dpsk, password: Test123!" 
-  → Generate name="Corporate-WiFi", ssid="Corporate-WiFi", wlan.ssid="Corporate-WiFi"
+  → Generate name="Corporate-WiFi", ssid="Corporate-WiFi", wlan.ssid="Corporate-WiFi", vlan=200 (user specified)
 - User says "make a guest network, password: Guest2024"
-  → Generate name="Guest-Network", ssid="Guest-Network", wlan.ssid="Guest-Network", vlan=100 (sensible default)
+  → Generate name="Guest-Network", ssid="Guest-Network", wlan.ssid="Guest-Network" (no VLAN - user didn't specify)
 - User says "create wifi for engineering team on vlan 50, use psk, password SecureEng99"
-  → Generate name="Engineering-WiFi", ssid="Engineering-WiFi", wlan.ssid="Engineering-WiFi"
+  → Generate name="Engineering-WiFi", ssid="Engineering-WiFi", wlan.ssid="Engineering-WiFi", vlan=50 (user specified)
 
-Example DPSK payload: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"ssid": "Corporate-WiFi", "passphrase": "test123$", "encryption": {"method": "WPA2", "algorithm": "AES"}}} ✓
-Example PSK payload: {"type": "psk", "name": "Guest-WiFi", "ssid": "Guest-WiFi", "vlan": 100, "enabled": true, "wlan": {"ssid": "Guest-WiFi", "passphrase": "test123$", "encryption": {"method": "WPA2", "algorithm": "AES"}}} ✓
+Example DPSK payload with VLAN: {"type": "dpsk", "name": "Corporate-WiFi", "ssid": "Corporate-WiFi", "vlan": 200, "dpskEnabled": true, "wlan": {"ssid": "Corporate-WiFi", "passphrase": "test123$", "encryption": {"method": "WPA2", "algorithm": "AES"}}} ✓
+Example PSK payload without VLAN: {"type": "psk", "name": "Guest-WiFi", "ssid": "Guest-WiFi", "enabled": true, "wlan": {"ssid": "Guest-WiFi", "passphrase": "test123$", "encryption": {"method": "WPA2", "algorithm": "AES"}}} ✓
 **CRITICAL**: The passphrase goes INSIDE wlan object as wlan.passphrase - NOT in a separate top-level encryption object!
 CORRECT: {"wlan": {"ssid": "...", "passphrase": "test123$", "encryption": {...}}} ✓
 WRONG - Passphrase outside wlan: {"wlan": {...}, "encryption": {"passphrase": "test123$"}} ✗
@@ -2429,8 +2429,9 @@ export async function processDeviceOnboarding(
             steps[i].status = "completed";
           }
           
-          // VLAN FIX: Ruckus API ignores VLAN during POST, so we auto-update via PUT if VLAN was specified
-          if (apiCall.method === 'POST' && 
+          // VLAN FIX: Disabled - user prefers to manually set VLANs only when explicitly requested
+          // Ruckus API ignores VLAN during POST, but we'll only apply it if user explicitly asked for a VLAN
+          if (false && apiCall.method === 'POST' && 
               apiCall.endpoint === '/wifiNetworks' && 
               apiCall.payload?.vlan && 
               apiCall.payload.vlan !== 1 &&
