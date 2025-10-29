@@ -26,7 +26,6 @@ import { AgentActivityLog } from "@/components/AgentActivityLog";
 import { DeviceDataDisplay } from "@/components/DeviceDataDisplay";
 import { QueryHistory } from "@/components/QueryHistory";
 import { AiAnalysisDisplay } from "@/components/AiAnalysisDisplay";
-import { NextStepsRecommendations } from "@/components/NextStepsRecommendations";
 import { AiResultsAccordion } from "@/components/AiResultsAccordion";
 import { SecurityGapTable, type SecurityGap } from "@/components/SecurityGapTable";
 import { NetworkRemediationModal } from "@/components/NetworkRemediationModal";
@@ -681,8 +680,6 @@ export default function LanFabricConnect() {
             steps={aiSteps}
             logs={aiLogs}
           />
-
-          <NextStepsRecommendations steps={aiSteps} summary={aiSummary} nextSteps={aiNextSteps} />
 
           {deviceData && (
             <DeviceDataDisplay deviceData={deviceData} isCollapsible={true} />
