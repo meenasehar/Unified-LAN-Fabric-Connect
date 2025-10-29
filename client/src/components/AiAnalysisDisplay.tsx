@@ -42,6 +42,18 @@ export function AiAnalysisDisplay({ analysis, steps }: AiAnalysisDisplayProps) {
                   strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
                   code: ({ children }) => <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">{children}</code>,
                   pre: ({ children }) => <pre className="bg-muted p-3 rounded-md overflow-x-auto mb-3">{children}</pre>,
+                  table: ({ children }) => (
+                    <div className="mb-4 overflow-x-auto">
+                      <table className="min-w-full divide-y divide-border text-sm border border-border rounded-md">
+                        {children}
+                      </table>
+                    </div>
+                  ),
+                  thead: ({ children }) => <thead className="bg-muted/50">{children}</thead>,
+                  tbody: ({ children }) => <tbody className="divide-y divide-border">{children}</tbody>,
+                  tr: ({ children }) => <tr className="hover-elevate">{children}</tr>,
+                  th: ({ children }) => <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">{children}</th>,
+                  td: ({ children }) => <td className="px-4 py-2 text-sm text-muted-foreground">{children}</td>,
                 }}
               >
                 {analysis}
