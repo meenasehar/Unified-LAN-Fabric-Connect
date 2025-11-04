@@ -422,11 +422,11 @@ export function NetworkTopology({
                                   <button
                                     key={clientCat.type}
                                     onClick={() => handleClientTypeClick(clientCat.type, ap.id, ap.name, clientCat.count)}
-                                    className={`p-1.5 hover:scale-105 active:scale-95 cursor-pointer transition-all duration-200 flex flex-col items-center gap-1`}
+                                    className={`p-2 hover:scale-105 active:scale-95 cursor-pointer transition-all duration-200 flex flex-col items-center gap-1`}
                                     data-testid={`client-icon-${ap.id}-${clientCat.type}`}
                                     title={`${clientCat.count} ${clientCat.type}${clientCat.count > 1 ? 's' : ''}`}
                                   >
-                                    <Icon className={`h-5 w-5 text-foreground ${getClientTypeColor(clientCat.type)}`} />
+                                    <Icon className={`h-6 w-6 text-foreground ${getClientTypeColor(clientCat.type)}`} />
                                     <span className="text-[10px] font-bold text-foreground">{clientCat.count}</span>
                                   </button>
                                 );
