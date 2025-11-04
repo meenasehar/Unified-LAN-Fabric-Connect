@@ -256,21 +256,21 @@ export function NetworkTopology({
   // Get vibrant color for glowing nodes
   const getNodeGlowColor = (deviceStatus: string) => {
     switch (deviceStatus) {
-      case "healthy": return "shadow-[0_0_20px_rgba(34,197,94,0.5)]"; // green glow
-      case "degraded": return "shadow-[0_0_20px_rgba(234,179,8,0.5)]"; // yellow glow
-      case "critical": return "shadow-[0_0_20px_rgba(239,68,68,0.5)]"; // red glow
-      default: return "shadow-[0_0_10px_rgba(100,116,139,0.3)]";
+      case "healthy": return "drop-shadow-[0_0_10px_rgba(34,197,94,0.9)]"; // green glow
+      case "degraded": return "drop-shadow-[0_0_10px_rgba(234,179,8,0.9)]"; // yellow glow
+      case "critical": return "drop-shadow-[0_0_10px_rgba(239,68,68,0.9)]"; // red glow
+      default: return "drop-shadow-[0_0_8px_rgba(100,116,139,0.6)]";
     }
   };
 
   const getClientTypeColor = (type: string) => {
     switch (type) {
-      case "laptop": return "shadow-[0_0_15px_rgba(59,130,246,0.6)] bg-blue-500/20"; // blue
-      case "phone": return "shadow-[0_0_15px_rgba(168,85,247,0.6)] bg-purple-500/20"; // purple
-      case "printer": return "shadow-[0_0_15px_rgba(236,72,153,0.6)] bg-pink-500/20"; // pink
-      case "camera": return "shadow-[0_0_15px_rgba(234,179,8,0.6)] bg-yellow-500/20"; // yellow
-      case "iot": return "shadow-[0_0_15px_rgba(14,165,233,0.6)] bg-cyan-500/20"; // cyan
-      default: return "shadow-[0_0_10px_rgba(100,116,139,0.3)] bg-muted";
+      case "laptop": return "drop-shadow-[0_0_8px_rgba(59,130,246,0.8)]"; // blue
+      case "phone": return "drop-shadow-[0_0_8px_rgba(168,85,247,0.8)]"; // purple
+      case "printer": return "drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]"; // pink
+      case "camera": return "drop-shadow-[0_0_8px_rgba(234,179,8,0.8)]"; // yellow
+      case "iot": return "drop-shadow-[0_0_8px_rgba(14,165,233,0.8)]"; // cyan
+      default: return "drop-shadow-[0_0_6px_rgba(100,116,139,0.5)]";
     }
   };
 
@@ -347,11 +347,11 @@ export function NetworkTopology({
                     incidents: wanIncidents,
                     vendor: "Prisma SD-WAN",
                   })}
-                  className={`rounded-full p-4 backdrop-blur-sm ${getStatusBg(wanStatus)} ${getNodeGlowColor(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                  className={`p-2 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
                   data-testid="topology-device-wan"
                   data-device-id="wan"
                 >
-                  <img src={prismaLogo} alt="Prisma SD-WAN" className="h-10 w-auto" />
+                  <img src={prismaLogo} alt="Prisma SD-WAN" className={`h-10 w-auto ${getNodeGlowColor(wanStatus)}`} />
                 </button>
                 <span className="text-[9px] font-medium text-muted-foreground">Prisma SD-WAN</span>
               </div>
@@ -372,11 +372,11 @@ export function NetworkTopology({
                           incidents: sw.incidents,
                           vendor: "HP",
                         })}
-                        className={`rounded-full p-3 backdrop-blur-sm ${getStatusBg(sw.status)} ${getNodeGlowColor(sw.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                        className={`p-2 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
                         data-testid={`topology-device-${sw.id}`}
                         data-device-id={sw.id}
                       >
-                        <Network className={`h-8 w-8 ${getStatusColor(sw.status)}`} />
+                        <Network className={`h-8 w-8 ${getStatusColor(sw.status)} ${getNodeGlowColor(sw.status)}`} />
                       </button>
                       <span className="text-[9px] font-medium text-muted-foreground">HP</span>
                     </div>
@@ -405,11 +405,11 @@ export function NetworkTopology({
                                   connectionFailures: ap.connectionFailures,
                                   avgLatency: ap.avgLatency,
                                 })}
-                                className={`rounded-full p-2.5 backdrop-blur-sm ${getStatusBg(ap.status)} ${getNodeGlowColor(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                                className={`p-2 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
                                 data-testid={`topology-device-${ap.id}`}
                                 data-device-id={ap.id}
                               >
-                                <Wifi className={`h-6 w-6 ${getStatusColor(ap.status)}`} />
+                                <Wifi className={`h-6 w-6 ${getStatusColor(ap.status)} ${getNodeGlowColor(ap.status)}`} />
                               </button>
                               <span className="text-[9px] font-medium text-muted-foreground">{vendor}</span>
                             </div>
@@ -422,11 +422,11 @@ export function NetworkTopology({
                                   <button
                                     key={clientCat.type}
                                     onClick={() => handleClientTypeClick(clientCat.type, ap.id, ap.name, clientCat.count)}
-                                    className={`rounded-full p-2.5 backdrop-blur-sm ${getClientTypeColor(clientCat.type)} hover-elevate active-elevate-2 cursor-pointer transition-all duration-200 flex flex-col items-center gap-1`}
+                                    className={`p-1.5 hover:scale-105 active:scale-95 cursor-pointer transition-all duration-200 flex flex-col items-center gap-1`}
                                     data-testid={`client-icon-${ap.id}-${clientCat.type}`}
                                     title={`${clientCat.count} ${clientCat.type}${clientCat.count > 1 ? 's' : ''}`}
                                   >
-                                    <Icon className="h-5 w-5 text-foreground" />
+                                    <Icon className={`h-5 w-5 text-foreground ${getClientTypeColor(clientCat.type)}`} />
                                     <span className="text-[10px] font-bold text-foreground">{clientCat.count}</span>
                                   </button>
                                 );
