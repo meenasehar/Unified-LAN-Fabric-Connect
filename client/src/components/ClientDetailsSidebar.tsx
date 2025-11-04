@@ -100,6 +100,31 @@ export function ClientDetailsSidebar({ clientType, apId, apName, clientCount, on
         ? `${dataUsageMB} MB`
         : `${(dataUsageMB / 1024).toFixed(1)} GB`;
 
+      // Realistic SSID and VLAN assignments
+      let ssid: string;
+      let vlan: number;
+      
+      if (type === "camera") {
+        ssid = "SecurityCams";
+        vlan = 30;
+      } else if (type === "iot") {
+        ssid = "SmartHome";
+        vlan = 40;
+      } else if (type === "printer") {
+        ssid = "Corporate";
+        vlan = 10;
+      } else if (type === "phone") {
+        // Most smartphones connect to guest network
+        const isGuest = Math.random() > 0.3; // 70% guest, 30% corporate
+        ssid = isGuest ? "Guest-WiFi" : "Corporate";
+        vlan = isGuest ? 20 : 10;
+      } else {
+        // Laptops - mix of corporate and guest
+        const isGuest = Math.random() > 0.7; // 30% guest, 70% corporate
+        ssid = isGuest ? "Guest-WiFi" : "Corporate";
+        vlan = isGuest ? 20 : 10;
+      }
+
       return {
         id: `client-${type}-${i}`,
         hostname: `${randomPrefix}-${String(i + 1).padStart(3, '0')}`,
@@ -109,8 +134,8 @@ export function ClientDetailsSidebar({ clientType, apId, apName, clientCount, on
         signalStrength,
         connectedTime,
         dataUsage,
-        vlan: type === "camera" ? 30 : type === "iot" ? 40 : 10,
-        ssid: type === "camera" ? "SecurityCams" : type === "iot" ? "SmartHome" : "Corporate",
+        vlan,
+        ssid,
       };
     });
   };

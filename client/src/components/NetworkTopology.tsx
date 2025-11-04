@@ -99,25 +99,40 @@ export function NetworkTopology({
   };
 
   const generateClientCategories = (apStatus: "healthy" | "degraded" | "critical"): ClientCategory[] => {
-    // Even critical APs may have some connected clients (reduced capacity/performance)
+    // Randomize total client count based on AP status
+    const getRandomCount = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+    
+    let totalClients: number;
     if (apStatus === "critical") {
-      // Critical APs: 21 total clients with specific distribution
-      return [
-        { type: "laptop", count: 8 },
-        { type: "phone", count: 7 },
-        { type: "printer", count: 3 },
-        { type: "camera", count: 2 },
-        { type: "iot", count: 1 },
-      ];
+      totalClients = getRandomCount(8, 18);
+    } else if (apStatus === "degraded") {
+      totalClients = getRandomCount(15, 28);
+    } else {
+      totalClients = getRandomCount(25, 45);
     }
     
-    const baseClients = apStatus === "degraded" ? 14 : 24;
+    // Randomize device type distribution (some APs may have more phones, others more laptops, etc.)
+    const distributions = [
+      // Office-heavy distribution
+      { laptop: 0.40, phone: 0.35, printer: 0.10, camera: 0.08, iot: 0.07 },
+      // Guest/BYOD distribution
+      { laptop: 0.20, phone: 0.55, printer: 0.05, camera: 0.10, iot: 0.10 },
+      // Conference room distribution
+      { laptop: 0.50, phone: 0.30, printer: 0.08, camera: 0.05, iot: 0.07 },
+      // Security-heavy distribution
+      { laptop: 0.15, phone: 0.20, printer: 0.10, camera: 0.40, iot: 0.15 },
+      // Balanced distribution
+      { laptop: 0.30, phone: 0.35, printer: 0.12, camera: 0.13, iot: 0.10 },
+    ];
+    
+    const dist = distributions[Math.floor(Math.random() * distributions.length)];
+    
     return [
-      { type: "laptop", count: Math.floor(baseClients * 0.35) },
-      { type: "phone", count: Math.floor(baseClients * 0.30) },
-      { type: "printer", count: Math.floor(baseClients * 0.15) },
-      { type: "camera", count: Math.floor(baseClients * 0.12) },
-      { type: "iot", count: Math.floor(baseClients * 0.08) },
+      { type: "laptop", count: Math.floor(totalClients * dist.laptop) },
+      { type: "phone", count: Math.floor(totalClients * dist.phone) },
+      { type: "printer", count: Math.floor(totalClients * dist.printer) },
+      { type: "camera", count: Math.floor(totalClients * dist.camera) },
+      { type: "iot", count: Math.floor(totalClients * dist.iot) },
     ];
   };
 
