@@ -347,7 +347,7 @@ export function NetworkTopology({
                     incidents: wanIncidents,
                     vendor: "Prisma SD-WAN",
                   })}
-                  className={`p-2 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
+                  className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
                   data-testid="topology-device-wan"
                   data-device-id="wan"
                 >
@@ -372,7 +372,7 @@ export function NetworkTopology({
                           incidents: sw.incidents,
                           vendor: "HP",
                         })}
-                        className={`p-2 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
+                        className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
                         data-testid={`topology-device-${sw.id}`}
                         data-device-id={sw.id}
                       >
@@ -405,7 +405,7 @@ export function NetworkTopology({
                                   connectionFailures: ap.connectionFailures,
                                   avgLatency: ap.avgLatency,
                                 })}
-                                className={`p-2 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
+                                className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer`}
                                 data-testid={`topology-device-${ap.id}`}
                                 data-device-id={ap.id}
                               >
@@ -422,7 +422,7 @@ export function NetworkTopology({
                                   <button
                                     key={clientCat.type}
                                     onClick={() => handleClientTypeClick(clientCat.type, ap.id, ap.name, clientCat.count)}
-                                    className={`p-2 hover:scale-105 active:scale-95 cursor-pointer transition-all duration-200 flex flex-col items-center gap-1`}
+                                    className={`p-2 min-w-[44px] min-h-[44px] hover:scale-105 active:scale-95 cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-1`}
                                     data-testid={`client-icon-${ap.id}-${clientCat.type}`}
                                     title={`${clientCat.count} ${clientCat.type}${clientCat.count > 1 ? 's' : ''}`}
                                   >
