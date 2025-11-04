@@ -52,19 +52,19 @@ export function ClientDetailsSidebar({ clientType, apId, apName, clientCount, on
   // Generate realistic client data based on device type
   const generateClientData = (type: string, count: number): ClientInfo[] => {
     const manufacturers = {
-      laptop: ["Apple", "Dell", "HP", "Lenovo", "Microsoft"],
-      phone: ["Apple", "Samsung", "Google", "OnePlus", "Xiaomi"],
-      printer: ["HP", "Canon", "Epson", "Brother", "Xerox"],
-      camera: ["Hikvision", "Axis", "Dahua", "Hanwha", "Uniview"],
-      iot: ["Amazon", "Google", "Philips", "Nest", "Ring"],
+      laptop: ["Apple", "Dell", "HP", "Lenovo", "Microsoft", "Asus", "Acer", "MSI", "Razer", "LG"],
+      phone: ["Apple", "Samsung", "Google", "OnePlus", "Xiaomi", "Motorola", "Nokia", "Oppo", "Realme", "Sony"],
+      printer: ["HP", "Canon", "Epson", "Brother", "Xerox", "Ricoh", "Lexmark", "Kyocera"],
+      camera: ["Hikvision", "Axis", "Dahua", "Hanwha", "Uniview", "Bosch", "Vivotek", "Avigilon"],
+      iot: ["Amazon", "Google", "Philips", "Nest", "Ring", "TP-Link", "Sonos", "Wyze", "Lutron", "Ecobee"],
     };
 
     const hostnamePrefixes = {
-      laptop: ["MacBook", "ThinkPad", "Latitude", "Surface", "Pavilion"],
-      phone: ["iPhone", "Galaxy", "Pixel", "OnePlus", "Mi"],
-      printer: ["LaserJet", "Pixma", "EcoTank", "MFC", "WorkCentre"],
-      camera: ["IPCam", "AxisCam", "SecCam", "ViewCam", "NetCam"],
-      iot: ["Echo", "Nest", "Hue", "Ring", "SmartHub"],
+      laptop: ["MacBook", "ThinkPad", "Latitude", "Surface", "Pavilion", "EliteBook", "Inspiron", "Vostro", "ZenBook", "Swift"],
+      phone: ["iPhone", "Galaxy", "Pixel", "OnePlus", "Mi", "Moto", "Nokia", "Reno", "Nord", "Xperia"],
+      printer: ["LaserJet", "Pixma", "EcoTank", "MFC", "WorkCentre", "Phaser", "OfficeJet", "ImageRunner"],
+      camera: ["IPCam", "AxisCam", "SecCam", "ViewCam", "NetCam", "DomeCam", "BulletCam", "PTZCam"],
+      iot: ["Echo", "Nest", "Hue", "Ring", "SmartHub", "HomePod", "Chromecast", "WyzeCam", "SmartLock", "Thermostat"],
     };
 
     const mfr = manufacturers[type as keyof typeof manufacturers] || ["Unknown"];
