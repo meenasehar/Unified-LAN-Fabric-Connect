@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Wifi, Network } from "lucide-react";
+import { Wifi, Network, Laptop, Smartphone, Printer, Camera, Cpu } from "lucide-react";
 import { DeviceDetailsSidebar } from "./DeviceDetailsSidebar";
+import { ClientDetailsSidebar } from "./ClientDetailsSidebar";
 import prismaLogo from "@assets/prisma-sdwan-logo.png";
 
 interface ClientCategory {
@@ -60,6 +61,7 @@ export function NetworkTopology({
   status 
 }: NetworkTopologyProps) {
   const [selectedDevice, setSelectedDevice] = useState<DeviceDetails | null>(null);
+  const [selectedClientType, setSelectedClientType] = useState<{ type: string; apId: string; apName: string } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [connections, setConnections] = useState<Array<{ from: DOMRect; to: DOMRect; status: string }>>([]);
 
@@ -255,9 +257,25 @@ export function NetworkTopology({
     setSelectedDevice(device);
   };
 
+  const handleClientTypeClick = (clientType: string, apId: string, apName: string) => {
+    setSelectedClientType({ type: clientType, apId, apName });
+    setSelectedDevice(null); // Close device sidebar when opening client sidebar
+  };
+
+  const getClientIcon = (type: string) => {
+    switch (type) {
+      case "laptop": return Laptop;
+      case "phone": return Smartphone;
+      case "printer": return Printer;
+      case "camera": return Camera;
+      case "iot": return Cpu;
+      default: return Laptop;
+    }
+  };
+
   return (
     <div className="flex gap-4">
-      <Card className={`overflow-hidden transition-all duration-300 ${selectedDevice ? 'flex-1' : 'w-full'}`}>
+      <Card className={`overflow-hidden transition-all duration-300 ${(selectedDevice || selectedClientType) ? 'flex-1' : 'w-full'}`}>
         <CardContent className="p-6">
           {/* Branch Name Header */}
           <div className="mb-6 text-center">
@@ -343,33 +361,54 @@ export function NetworkTopology({
                     </div>
 
                     {/* Access Points - Right of each switch */}
-                    <div className="flex flex-wrap gap-2 flex-1">
+                    <div className="flex flex-wrap gap-4 flex-1">
                       {sw.accessPoints.map((ap) => {
                         const vendor = getApVendor(switchIndex);
                         return (
-                          <div key={ap.id} className="flex flex-col items-center gap-1">
-                            <button
-                              onClick={() => handleDeviceClick({
-                                id: ap.id,
-                                name: ap.name,
-                                type: "access-point",
-                                status: ap.status,
-                                uptime: ap.uptime,
-                                vendor,
-                                clients: ap.clients,
-                                totalClients: ap.totalClients,
-                                incidents: ap.incidents,
-                                radioHealth: ap.radioHealth,
-                                connectionFailures: ap.connectionFailures,
-                                avgLatency: ap.avgLatency,
+                          <div key={ap.id} className="flex flex-col items-center gap-2 p-2 rounded-md bg-muted/20">
+                            {/* AP Device */}
+                            <div className="flex flex-col items-center gap-1">
+                              <button
+                                onClick={() => handleDeviceClick({
+                                  id: ap.id,
+                                  name: ap.name,
+                                  type: "access-point",
+                                  status: ap.status,
+                                  uptime: ap.uptime,
+                                  vendor,
+                                  clients: ap.clients,
+                                  totalClients: ap.totalClients,
+                                  incidents: ap.incidents,
+                                  radioHealth: ap.radioHealth,
+                                  connectionFailures: ap.connectionFailures,
+                                  avgLatency: ap.avgLatency,
+                                })}
+                                className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                                data-testid={`topology-device-${ap.id}`}
+                                data-device-id={ap.id}
+                              >
+                                <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
+                              </button>
+                              <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{vendor}</span>
+                            </div>
+                            
+                            {/* Client Device Icons */}
+                            <div className="flex items-center gap-2 pt-1 border-t border-border/50">
+                              {ap.clients.filter(c => c.count > 0).map((clientCat) => {
+                                const Icon = getClientIcon(clientCat.type);
+                                return (
+                                  <button
+                                    key={clientCat.type}
+                                    onClick={() => handleClientTypeClick(clientCat.type, ap.id, ap.name)}
+                                    className="flex flex-col items-center gap-0.5 p-1.5 rounded hover-elevate active-elevate-2 cursor-pointer transition-all duration-200"
+                                    data-testid={`client-icon-${ap.id}-${clientCat.type}`}
+                                  >
+                                    <Icon className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-[8px] font-semibold text-foreground">{clientCat.count}</span>
+                                  </button>
+                                );
                               })}
-                              className={`rounded-lg border-2 p-2 backdrop-blur-sm ${getStatusBg(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
-                              data-testid={`topology-device-${ap.id}`}
-                              data-device-id={ap.id}
-                            >
-                              <Wifi className={`h-5 w-5 ${getStatusColor(ap.status)}`} />
-                            </button>
-                            <span className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{vendor}</span>
+                            </div>
                           </div>
                         );
                       })}
@@ -405,6 +444,15 @@ export function NetworkTopology({
         <DeviceDetailsSidebar 
           device={selectedDevice} 
           onClose={() => setSelectedDevice(null)} 
+        />
+      )}
+
+      {selectedClientType && (
+        <ClientDetailsSidebar 
+          clientType={selectedClientType.type}
+          apId={selectedClientType.apId}
+          apName={selectedClientType.apName}
+          onClose={() => setSelectedClientType(null)} 
         />
       )}
     </div>
