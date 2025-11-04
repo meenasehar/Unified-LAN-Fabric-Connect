@@ -127,13 +127,34 @@ export function NetworkTopology({
     
     const dist = distributions[Math.floor(Math.random() * distributions.length)];
     
-    return [
+    // Calculate base counts
+    const categories: ClientCategory[] = [
       { type: "laptop", count: Math.floor(totalClients * dist.laptop) },
       { type: "phone", count: Math.floor(totalClients * dist.phone) },
       { type: "printer", count: Math.floor(totalClients * dist.printer) },
       { type: "camera", count: Math.floor(totalClients * dist.camera) },
       { type: "iot", count: Math.floor(totalClients * dist.iot) },
     ];
+    
+    // Distribute remainder to maintain exact total
+    const currentTotal = categories.reduce((sum, cat) => sum + cat.count, 0);
+    let remainder = totalClients - currentTotal;
+    
+    // Add remainder to categories in order of their fractional parts (most deserving first)
+    const fractionalParts = [
+      { type: "laptop", frac: (totalClients * dist.laptop) % 1 },
+      { type: "phone", frac: (totalClients * dist.phone) % 1 },
+      { type: "printer", frac: (totalClients * dist.printer) % 1 },
+      { type: "camera", frac: (totalClients * dist.camera) % 1 },
+      { type: "iot", frac: (totalClients * dist.iot) % 1 },
+    ].sort((a, b) => b.frac - a.frac);
+    
+    for (let i = 0; i < remainder && i < fractionalParts.length; i++) {
+      const cat = categories.find(c => c.type === fractionalParts[i].type);
+      if (cat) cat.count++;
+    }
+    
+    return categories;
   };
 
   const apsPerSwitch = Math.floor(apCount / switchCount);
