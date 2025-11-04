@@ -141,6 +141,7 @@ export function NetworkTopology({
     let remainder = totalClients - currentTotal;
     
     // Add remainder to categories in order of their fractional parts (most deserving first)
+    // Cycle through categories if remainder > number of categories
     const fractionalParts = [
       { type: "laptop", frac: (totalClients * dist.laptop) % 1 },
       { type: "phone", frac: (totalClients * dist.phone) % 1 },
@@ -149,9 +150,12 @@ export function NetworkTopology({
       { type: "iot", frac: (totalClients * dist.iot) % 1 },
     ].sort((a, b) => b.frac - a.frac);
     
-    for (let i = 0; i < remainder && i < fractionalParts.length; i++) {
-      const cat = categories.find(c => c.type === fractionalParts[i].type);
+    let idx = 0;
+    while (remainder > 0) {
+      const cat = categories.find(c => c.type === fractionalParts[idx].type);
       if (cat) cat.count++;
+      remainder--;
+      idx = (idx + 1) % fractionalParts.length;
     }
     
     return categories;
