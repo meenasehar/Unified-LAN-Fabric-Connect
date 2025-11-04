@@ -385,17 +385,6 @@ export function NetworkTopology({
                     <div className="flex flex-col gap-6 flex-1">
                       {sw.accessPoints.map((ap) => {
                         const vendor = getApVendor(switchIndex);
-                        // Generate individual client nodes
-                        const clientNodes: { id: string; type: string; index: number }[] = [];
-                        ap.clients.forEach((clientCat) => {
-                          for (let i = 0; i < clientCat.count; i++) {
-                            clientNodes.push({
-                              id: `${ap.id}-${clientCat.type}-${i}`,
-                              type: clientCat.type,
-                              index: clientNodes.length,
-                            });
-                          }
-                        });
                         
                         return (
                           <div key={ap.id} className="flex items-center gap-6">
@@ -425,20 +414,20 @@ export function NetworkTopology({
                               <span className="text-[9px] font-medium text-muted-foreground">{vendor}</span>
                             </div>
                             
-                            {/* Individual Client Nodes */}
-                            <div className="flex flex-wrap gap-2 flex-1">
-                              {clientNodes.map((client) => {
-                                const Icon = getClientIcon(client.type);
-                                const clientCategory = ap.clients.find(c => c.type === client.type);
+                            {/* Grouped Client Device Icons with Counts */}
+                            <div className="flex items-center gap-3">
+                              {ap.clients.filter(c => c.count > 0).map((clientCat) => {
+                                const Icon = getClientIcon(clientCat.type);
                                 return (
                                   <button
-                                    key={client.id}
-                                    onClick={() => handleClientTypeClick(client.type, ap.id, ap.name, clientCategory?.count || 0)}
-                                    className={`rounded-full border p-2 backdrop-blur-sm ${getClientTypeColor(client.type)} hover-elevate active-elevate-2 cursor-pointer transition-all duration-200`}
-                                    data-testid={`client-node-${client.id}`}
-                                    title={`${client.type.charAt(0).toUpperCase() + client.type.slice(1)}`}
+                                    key={clientCat.type}
+                                    onClick={() => handleClientTypeClick(clientCat.type, ap.id, ap.name, clientCat.count)}
+                                    className={`rounded-full border p-2.5 backdrop-blur-sm ${getClientTypeColor(clientCat.type)} hover-elevate active-elevate-2 cursor-pointer transition-all duration-200 flex flex-col items-center gap-1`}
+                                    data-testid={`client-icon-${ap.id}-${clientCat.type}`}
+                                    title={`${clientCat.count} ${clientCat.type}${clientCat.count > 1 ? 's' : ''}`}
                                   >
-                                    <Icon className="h-4 w-4 text-foreground" />
+                                    <Icon className="h-5 w-5 text-foreground" />
+                                    <span className="text-[10px] font-bold text-foreground">{clientCat.count}</span>
                                   </button>
                                 );
                               })}
