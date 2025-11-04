@@ -265,12 +265,12 @@ export function NetworkTopology({
 
   const getClientTypeColor = (type: string) => {
     switch (type) {
-      case "laptop": return "shadow-[0_0_15px_rgba(59,130,246,0.6)] bg-blue-500/20 border-blue-500"; // blue
-      case "phone": return "shadow-[0_0_15px_rgba(168,85,247,0.6)] bg-purple-500/20 border-purple-500"; // purple
-      case "printer": return "shadow-[0_0_15px_rgba(236,72,153,0.6)] bg-pink-500/20 border-pink-500"; // pink
-      case "camera": return "shadow-[0_0_15px_rgba(234,179,8,0.6)] bg-yellow-500/20 border-yellow-500"; // yellow
-      case "iot": return "shadow-[0_0_15px_rgba(14,165,233,0.6)] bg-cyan-500/20 border-cyan-500"; // cyan
-      default: return "shadow-[0_0_10px_rgba(100,116,139,0.3)] bg-muted border-border";
+      case "laptop": return "shadow-[0_0_15px_rgba(59,130,246,0.6)] bg-blue-500/20"; // blue
+      case "phone": return "shadow-[0_0_15px_rgba(168,85,247,0.6)] bg-purple-500/20"; // purple
+      case "printer": return "shadow-[0_0_15px_rgba(236,72,153,0.6)] bg-pink-500/20"; // pink
+      case "camera": return "shadow-[0_0_15px_rgba(234,179,8,0.6)] bg-yellow-500/20"; // yellow
+      case "iot": return "shadow-[0_0_15px_rgba(14,165,233,0.6)] bg-cyan-500/20"; // cyan
+      default: return "shadow-[0_0_10px_rgba(100,116,139,0.3)] bg-muted";
     }
   };
 
@@ -347,7 +347,7 @@ export function NetworkTopology({
                     incidents: wanIncidents,
                     vendor: "Prisma SD-WAN",
                   })}
-                  className={`rounded-full border-2 p-4 backdrop-blur-sm ${getStatusBg(wanStatus)} ${getNodeGlowColor(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                  className={`rounded-full p-4 backdrop-blur-sm ${getStatusBg(wanStatus)} ${getNodeGlowColor(wanStatus)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
                   data-testid="topology-device-wan"
                   data-device-id="wan"
                 >
@@ -372,7 +372,7 @@ export function NetworkTopology({
                           incidents: sw.incidents,
                           vendor: "HP",
                         })}
-                        className={`rounded-full border-2 p-3 backdrop-blur-sm ${getStatusBg(sw.status)} ${getNodeGlowColor(sw.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                        className={`rounded-full p-3 backdrop-blur-sm ${getStatusBg(sw.status)} ${getNodeGlowColor(sw.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
                         data-testid={`topology-device-${sw.id}`}
                         data-device-id={sw.id}
                       >
@@ -405,7 +405,7 @@ export function NetworkTopology({
                                   connectionFailures: ap.connectionFailures,
                                   avgLatency: ap.avgLatency,
                                 })}
-                                className={`rounded-full border-2 p-2.5 backdrop-blur-sm ${getStatusBg(ap.status)} ${getNodeGlowColor(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
+                                className={`rounded-full p-2.5 backdrop-blur-sm ${getStatusBg(ap.status)} ${getNodeGlowColor(ap.status)} hover-elevate active-elevate-2 transition-all duration-200 cursor-pointer`}
                                 data-testid={`topology-device-${ap.id}`}
                                 data-device-id={ap.id}
                               >
@@ -422,7 +422,7 @@ export function NetworkTopology({
                                   <button
                                     key={clientCat.type}
                                     onClick={() => handleClientTypeClick(clientCat.type, ap.id, ap.name, clientCat.count)}
-                                    className={`rounded-full border p-2.5 backdrop-blur-sm ${getClientTypeColor(clientCat.type)} hover-elevate active-elevate-2 cursor-pointer transition-all duration-200 flex flex-col items-center gap-1`}
+                                    className={`rounded-full p-2.5 backdrop-blur-sm ${getClientTypeColor(clientCat.type)} hover-elevate active-elevate-2 cursor-pointer transition-all duration-200 flex flex-col items-center gap-1`}
                                     data-testid={`client-icon-${ap.id}-${clientCat.type}`}
                                     title={`${clientCat.count} ${clientCat.type}${clientCat.count > 1 ? 's' : ''}`}
                                   >
