@@ -22,10 +22,11 @@ interface ClientDetailsSidebarProps {
   clientType: string;
   apId: string;
   apName: string;
+  clientCount: number;
   onClose: () => void;
 }
 
-export function ClientDetailsSidebar({ clientType, apId, apName, onClose }: ClientDetailsSidebarProps) {
+export function ClientDetailsSidebar({ clientType, apId, apName, clientCount, onClose }: ClientDetailsSidebarProps) {
   const getClientIcon = (type: string) => {
     switch (type) {
       case "laptop": return Laptop;
@@ -114,21 +115,9 @@ export function ClientDetailsSidebar({ clientType, apId, apName, onClose }: Clie
     });
   };
 
-  // Generate client count based on type (matching NetworkTopology logic)
-  const getClientCount = (type: string) => {
-    const baseCounts = {
-      laptop: 8,
-      phone: 7,
-      printer: 3,
-      camera: 3,
-      iot: 2,
-    };
-    return baseCounts[type as keyof typeof baseCounts] || 5;
-  };
-
   const clients = useMemo(
-    () => generateClientData(clientType, getClientCount(clientType)),
-    [clientType]
+    () => generateClientData(clientType, clientCount),
+    [clientType, clientCount, apId]
   );
 
   const Icon = getClientIcon(clientType);

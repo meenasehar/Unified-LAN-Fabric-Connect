@@ -61,7 +61,7 @@ export function NetworkTopology({
   status 
 }: NetworkTopologyProps) {
   const [selectedDevice, setSelectedDevice] = useState<DeviceDetails | null>(null);
-  const [selectedClientType, setSelectedClientType] = useState<{ type: string; apId: string; apName: string } | null>(null);
+  const [selectedClientType, setSelectedClientType] = useState<{ type: string; apId: string; apName: string; clientCount: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [connections, setConnections] = useState<Array<{ from: DOMRect; to: DOMRect; status: string }>>([]);
 
@@ -257,8 +257,8 @@ export function NetworkTopology({
     setSelectedDevice(device);
   };
 
-  const handleClientTypeClick = (clientType: string, apId: string, apName: string) => {
-    setSelectedClientType({ type: clientType, apId, apName });
+  const handleClientTypeClick = (clientType: string, apId: string, apName: string, clientCount: number) => {
+    setSelectedClientType({ type: clientType, apId, apName, clientCount });
     setSelectedDevice(null); // Close device sidebar when opening client sidebar
   };
 
@@ -399,7 +399,7 @@ export function NetworkTopology({
                                 return (
                                   <button
                                     key={clientCat.type}
-                                    onClick={() => handleClientTypeClick(clientCat.type, ap.id, ap.name)}
+                                    onClick={() => handleClientTypeClick(clientCat.type, ap.id, ap.name, clientCat.count)}
                                     className="flex flex-col items-center gap-0.5 p-1.5 rounded hover-elevate active-elevate-2 cursor-pointer transition-all duration-200"
                                     data-testid={`client-icon-${ap.id}-${clientCat.type}`}
                                   >
@@ -452,6 +452,7 @@ export function NetworkTopology({
           clientType={selectedClientType.type}
           apId={selectedClientType.apId}
           apName={selectedClientType.apName}
+          clientCount={selectedClientType.clientCount}
           onClose={() => setSelectedClientType(null)} 
         />
       )}
