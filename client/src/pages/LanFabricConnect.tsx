@@ -537,6 +537,7 @@ export default function LanFabricConnect() {
                   switches={selectedBranchData.switches}
                   accessPoints={selectedBranchData.accessPoints}
                   status={selectedBranchData.status}
+                  incidents={selectedBranchData.incidents}
                 />
               ) : (
                 <WorldMap />

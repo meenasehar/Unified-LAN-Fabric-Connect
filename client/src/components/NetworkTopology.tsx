@@ -52,13 +52,15 @@ interface NetworkTopologyProps {
   switches: number;
   accessPoints: number;
   status: "healthy" | "degraded" | "critical";
+  incidents?: number;
 }
 
 export function NetworkTopology({ 
   branchName, 
   switches: switchCount, 
   accessPoints: apCount,
-  status 
+  status,
+  incidents: totalIncidents = 0
 }: NetworkTopologyProps) {
   const [selectedDevice, setSelectedDevice] = useState<DeviceDetails | null>(null);
   const [selectedClientType, setSelectedClientType] = useState<{ type: string; apId: string; apName: string; clientCount: number } | null>(null);
@@ -167,6 +169,64 @@ export function NetworkTopology({
   // Assign vendors to APs based on their parent switch
   const getApVendor = (switchIndex: number) => switchIndex % 2 === 0 ? "Ruckus" : "Meraki";
   
+  // Distribute incidents across devices based on their status
+  const distributeIncidents = () => {
+    const incidentMap = {
+      wan: 0,
+      switches: new Map<number, number>(),
+      aps: new Map<number, number>(),
+    };
+    
+    if (totalIncidents === 0) return incidentMap;
+    
+    // Count devices by status
+    const wanStatusValue = status === "critical" ? "critical" : status === "degraded" ? "degraded" : "healthy";
+    const criticalAps = Math.ceil(apCount / 3); // Number of critical APs when status is critical
+    
+    // Priority distribution: assign incidents to devices with problems
+    let remainingIncidents = totalIncidents;
+    
+    // 1. Assign to WAN if degraded or critical
+    if (wanStatusValue === "critical" && remainingIncidents > 0) {
+      incidentMap.wan = Math.min(remainingIncidents, 2);
+      remainingIncidents -= incidentMap.wan;
+    } else if (wanStatusValue === "degraded" && remainingIncidents > 0) {
+      incidentMap.wan = 1;
+      remainingIncidents -= 1;
+    }
+    
+    // 2. Assign to critical APs first (if branch is critical)
+    if (status === "critical" && remainingIncidents > 0) {
+      const incidentsPerCriticalAp = Math.min(Math.ceil(remainingIncidents / criticalAps), 3);
+      for (let i = 0; i < criticalAps && remainingIncidents > 0; i++) {
+        const apIncidents = Math.min(incidentsPerCriticalAp, remainingIncidents);
+        incidentMap.aps.set(i, apIncidents);
+        remainingIncidents -= apIncidents;
+      }
+    }
+    
+    // 3. Assign to degraded switch (if any)
+    if (status === "degraded" && remainingIncidents > 0) {
+      incidentMap.switches.set(0, 1);
+      remainingIncidents -= 1;
+    } else if (status === "critical" && remainingIncidents > 0) {
+      incidentMap.switches.set(0, Math.min(remainingIncidents, 1));
+      remainingIncidents -= incidentMap.switches.get(0) || 0;
+    }
+    
+    // 4. Distribute any remaining incidents to other APs
+    let apIndex = criticalAps;
+    while (remainingIncidents > 0 && apIndex < apCount) {
+      incidentMap.aps.set(apIndex, 1);
+      remainingIncidents -= 1;
+      apIndex++;
+    }
+    
+    return incidentMap;
+  };
+  
+  const incidentDistribution = useMemo(() => distributeIncidents(), [totalIncidents, status, apCount, branchName]);
+  
   const switches: Switch[] = useMemo(() => Array.from({ length: switchCount }, (_, switchIndex) => {
     const apCountForSwitch = apsPerSwitch + (switchIndex < remainder ? 1 : 0);
     const startApIndex = switchIndex * apsPerSwitch + Math.min(switchIndex, remainder);
@@ -189,7 +249,7 @@ export function NetworkTopology({
         radioHealth: apStatus === "critical" ? 0 : apStatus === "degraded" ? 65 : 98,
         connectionFailures: apStatus === "critical" ? 85 : apStatus === "degraded" ? 12 : 2,
         avgLatency: apStatus === "critical" ? 450 : apStatus === "degraded" ? 125 : 28,
-        incidents: apStatus === "critical" ? 3 : apStatus === "degraded" ? 1 : 0,
+        incidents: incidentDistribution.aps.get(globalApIndex) || 0,
       };
     });
 
@@ -198,14 +258,14 @@ export function NetworkTopology({
       name: `${branchName} Switch ${switchIndex + 1}`,
       status: switchStatus,
       uptime: switchStatus === "degraded" ? "95.2%" : "99.8%",
-      incidents: switchStatus === "degraded" ? 1 : 0,
+      incidents: incidentDistribution.switches.get(switchIndex) || 0,
       accessPoints,
     };
-  }), [branchName, switchCount, apCount, status]);
+  }), [branchName, switchCount, apCount, status, incidentDistribution]);
 
   const wanStatus = status === "critical" ? "critical" : status === "degraded" ? "degraded" : "healthy";
   const wanUptime = wanStatus === "critical" ? "92.3%" : wanStatus === "degraded" ? "97.5%" : "99.9%";
-  const wanIncidents = wanStatus === "critical" ? 2 : wanStatus === "degraded" ? 1 : 0;
+  const wanIncidents = incidentDistribution.wan;
 
   // Calculate connection lines after render and when layout changes (horizontal layout)
   useEffect(() => {
