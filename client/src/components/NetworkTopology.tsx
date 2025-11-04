@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Wifi, Network, Laptop, Smartphone, Printer, Camera, Cpu } from "lucide-react";
+import { Wifi, Network, Laptop, Smartphone, Printer, Video, Cpu } from "lucide-react";
 import { DeviceDetailsSidebar } from "./DeviceDetailsSidebar";
 import { ClientDetailsSidebar } from "./ClientDetailsSidebar";
 import prismaLogo from "@assets/prisma-sdwan-logo.png";
@@ -328,7 +328,7 @@ export function NetworkTopology({
       case "laptop": return Laptop;
       case "phone": return Smartphone;
       case "printer": return Printer;
-      case "camera": return Camera;
+      case "camera": return Video;
       case "iot": return Cpu;
       default: return Laptop;
     }

@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { X, Laptop, Smartphone, Printer, Camera, Cpu, Wifi, Clock, HardDrive } from "lucide-react";
+import { X, Laptop, Smartphone, Printer, Video, Cpu, Wifi, Clock, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useMemo } from "react";
@@ -32,7 +32,7 @@ export function ClientDetailsSidebar({ clientType, apId, apName, clientCount, on
       case "laptop": return Laptop;
       case "phone": return Smartphone;
       case "printer": return Printer;
-      case "camera": return Camera;
+      case "camera": return Video;
       case "iot": return Cpu;
       default: return Laptop;
     }
