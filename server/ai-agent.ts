@@ -2262,7 +2262,77 @@ export async function processDeviceOnboarding(
                   const curlyMatch = obj.match(/^\{([a-zA-Z][a-zA-Z0-9_]*)\}$/);
                   if (curlyMatch) {
                     const placeholder = obj;
-                    const fieldNameCamel = curlyMatch[1]; // e.g., "venueId"
+                    const fieldNameCamel = curlyMatch[1]; // e.g., "venueId" or "goodluck7_ssid_number"
+                    
+                    // SPECIAL CASE: Handle SSID number placeholders like {goodluck7_ssid_number} or {ssidNumber}
+                    // Check if placeholder contains keywords related to SSID numbers
+                    const lowerFieldName = fieldNameCamel.toLowerCase();
+                    if ((lowerFieldName.includes('ssid') && lowerFieldName.includes('number')) || 
+                        lowerFieldName.endsWith('_ssid_number') || 
+                        lowerFieldName.startsWith('ssid_number_')) {
+                      console.log(`   🔍 SSID number placeholder detected: ${placeholder}`);
+                      
+                      // Try to extract SSID name from the placeholder
+                      // Patterns: {goodluck7_ssid_number}, {ssid_number_goodluck7}, {ssidNumber}
+                      let targetSsidName: string | null = null;
+                      
+                      // Pattern 1: {name_ssid_number} or {ssid_number_name}
+                      const nameMatch = fieldNameCamel.match(/^(.+?)_ssid_number$/i) || 
+                                       fieldNameCamel.match(/^ssid_number_(.+)$/i);
+                      if (nameMatch) {
+                        targetSsidName = nameMatch[1];
+                      } else if (lowerFieldName === 'ssidnumber' || lowerFieldName === 'ssid_number') {
+                        // Pattern 2: Generic {ssidNumber} - try to infer from context
+                        // Look at the API call purpose or previous client data
+                        if (apiCall?.purpose) {
+                          const purposeMatch = apiCall.purpose.match(/(?:for|on)\s+(?:SSID|network)\s+['"]?([a-zA-Z0-9_-]+)['"]?/i);
+                          if (purposeMatch) {
+                            targetSsidName = purposeMatch[1];
+                          }
+                        }
+                      }
+                      
+                      if (targetSsidName) {
+                        console.log(`   🎯 Looking for SSID named: "${targetSsidName}"`);
+                        
+                        // Search through previous results for SSID data
+                        for (let j = allResults.length - 1; j >= 0; j--) {
+                          const result = allResults[j];
+                          
+                          // Look for array of SSIDs
+                          let ssids: any[] = [];
+                          if (Array.isArray(result)) {
+                            ssids = result;
+                          } else if (result?.data && Array.isArray(result.data)) {
+                            ssids = result.data;
+                          } else if (result?.ssids && Array.isArray(result.ssids)) {
+                            ssids = result.ssids;
+                          }
+                          
+                          // Find SSID by name match
+                          if (ssids.length > 0) {
+                            for (const ssid of ssids) {
+                              if (ssid.name && typeof ssid.name === 'string') {
+                                const ssidNameNormalized = ssid.name.toLowerCase().replace(/[_\s-]/g, '');
+                                const targetNormalized = targetSsidName.toLowerCase().replace(/[_\s-]/g, '');
+                                if (ssidNameNormalized === targetNormalized || ssid.name.toLowerCase() === targetSsidName.toLowerCase()) {
+                                  if (ssid.hasOwnProperty('number') && typeof ssid.number === 'number') {
+                                    console.log(`   ✅ ${placeholder} → ${ssid.number} (found SSID "${ssid.name}" with number ${ssid.number})`);
+                                    return ssid.number; // Return as integer, not string
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                        
+                        console.log(`   ⚠️ ${placeholder} → NOT FOUND (no SSID with name matching "${targetSsidName}")`);
+                      } else {
+                        console.log(`   ⚠️ ${placeholder} → Could not extract SSID name from placeholder`);
+                      }
+                      
+                      return obj; // Return original if not found
+                    }
                     
                     // Map camelCase to actual field name
                     const fieldMappings: Record<string, string> = {
