@@ -320,6 +320,20 @@ You MUST include ALL of these endpoints (not optional):
 - For health queries with many APs, skip signal quality to avoid excessive API calls
 - Focus on: device status, connection stats, latency stats, and alerts
 
+**CRITICAL: MERAKI APPLICATION USAGE / TOP APPS QUERIES:**
+When users ask about "top apps", "application usage", "bandwidth by app", or "traffic by application" on Meraki:
+1. ALWAYS fetch GET /networks/{networkId}/wireless/ssids FIRST (required to resolve SSID names to numbers)
+2. The applicationUsage endpoint requires an integer ssidNumber parameter (NOT the SSID name)
+3. The system will automatically resolve SSID names to numbers if you fetch the SSID list first
+4. Example flow:
+   - Step 1: GET /organizations
+   - Step 2: GET /organizations/{organizationId}/networks
+   - Step 3: GET /networks/{networkId}/wireless/ssids ← REQUIRED for ssidNumber resolution
+   - Step 4: GET /networks/{networkId}/clients (filter by target SSID name to get MACs)
+   - Step 5: GET /networks/{networkId}/clients/applicationUsage with ssidNumber and client MACs
+5. For placeholders, use format "SSID_NUMBER_FROM_CLIENTS_CALL" - the system will extract the SSID name from clients and match it to the SSID list
+6. NEVER use the SSID name (string) for ssidNumber parameter - it must be an integer (0-14)
+
 **HEALTH QUERY EXAMPLES:**
 
 **CRITICAL: For Meraki health queries, you MUST call /organizations/{organizationId}/networks BEFORE any /networks/{networkId} endpoints! The networkId is required and comes from the networks call.**
@@ -2385,6 +2399,72 @@ export async function processDeviceOnboarding(
                     const placeholder = obj;
                     // Normalize to field name (e.g., VENUE_ID_FROM_STEP_1 → venueId)
                     const fieldNamePart = match[1]; // e.g., "VENUE_ID"
+                    
+                    // SPECIAL CASE: Handle SSID_NUMBER placeholders
+                    if (fieldNamePart === 'SSID_NUMBER') {
+                      console.log(`   🔍 SSID_NUMBER placeholder detected: ${placeholder}`);
+                      
+                      // Strategy: Find clients in previous results, extract their SSID name,
+                      // then look for SSID list in results to map name → number
+                      let clientSsidName: string | null = null;
+                      
+                      // Search for clients in previous results
+                      for (let j = allResults.length - 1; j >= 0; j--) {
+                        const result = allResults[j];
+                        
+                        // Look for clients array
+                        let clients: any[] = [];
+                        if (Array.isArray(result)) {
+                          clients = result;
+                        } else if (result?.data && Array.isArray(result.data)) {
+                          clients = result.data;
+                        }
+                        
+                        // Find a client with ssid field
+                        if (clients.length > 0) {
+                          const clientWithSsid = clients.find((c: any) => c.ssid && typeof c.ssid === 'string');
+                          if (clientWithSsid) {
+                            clientSsidName = clientWithSsid.ssid;
+                            console.log(`   📱 Found client on SSID: "${clientSsidName}"`);
+                            break;
+                          }
+                        }
+                      }
+                      
+                      if (clientSsidName) {
+                        // Look for SSID list in previous results
+                        for (let j = allResults.length - 1; j >= 0; j--) {
+                          const result = allResults[j];
+                          
+                          // Look for SSID array (has "number" and "name" fields)
+                          let ssids: any[] = [];
+                          if (Array.isArray(result)) {
+                            ssids = result;
+                          } else if (result?.data && Array.isArray(result.data)) {
+                            ssids = result.data;
+                          }
+                          
+                          // Check if this is an SSID list
+                          if (ssids.length > 0 && ssids[0].hasOwnProperty('number') && ssids[0].hasOwnProperty('name')) {
+                            // Find matching SSID by name
+                            const matchingSsid = ssids.find((ssid: any) => 
+                              ssid.name && ssid.name.toLowerCase() === clientSsidName.toLowerCase()
+                            );
+                            if (matchingSsid && typeof matchingSsid.number === 'number') {
+                              console.log(`   ✅ ${placeholder} → ${matchingSsid.number} (matched SSID "${matchingSsid.name}")`);
+                              return matchingSsid.number;
+                            }
+                          }
+                        }
+                        
+                        console.log(`   ⚠️ ${placeholder} → SSID list not found in previous results`);
+                        console.log(`   💡 Hint: AI should fetch /networks/{networkId}/wireless/ssids before using ssidNumber`);
+                      } else {
+                        console.log(`   ⚠️ ${placeholder} → No clients with SSID found in previous results`);
+                      }
+                      
+                      return obj; // Return original placeholder
+                    }
                     
                     // Special case mappings
                     const specialCases: Record<string, string> = {
