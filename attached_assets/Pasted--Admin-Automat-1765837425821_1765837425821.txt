@@ -1,0 +1,48 @@
+                         ┌──────────────────────────────┐
+                         │ Admin / Automation / UI      │
+                         └───────────────┬──────────────┘
+                                         │
+                                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Prisma SD-WAN Controller                                        │
+│                                                                 │
+│  ┌───────────────────────────────────────────────────────────┐ │
+│  │ LAN Orchestrator / Workflow Engine                          │ │
+│  │  - Intent ingestion                                         │ │
+│  │  - Saga / Rollback logic                                    │ │
+│  │  - State & topology cache                                   │ │
+│  └───────────────┬───────────────────────────────────────────┘ │
+│                  │                                               │
+│                  ▼                                               │
+│          ┌───────────────────────────┐                          │
+│          │ LLM Agent (Claude / GPT)   │                          │
+│          │  - Reasoning               │                          │
+│          │  - Planning                │                          │
+│          │  - Tool selection          │                          │
+│          └───────────────┬───────────┘                          │
+└──────────────────────────┼───────────────────────────────────────┘
+                           │ MCP protocol (tool calls)
+                           ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ MCP Gateway                                                      │
+│ ────────────────────────────────────────────────────────────── │
+│ ★ MCP HOST ★                                                    │
+│                                                                 │
+│  - Tool registry                                                 │
+│  - AuthN/AuthZ (mTLS, JWT, RBAC)                                 │
+│  - Argument + policy validation                                  │
+│  - Rate limiting / retries / circuit breakers                    │
+│  - Audit logging                                                 │
+│                                                                 │
+└───────────────┬───────────────┬───────────────┬─────────────────┘
+                │               │               │
+                ▼               ▼               ▼
+     ┌────────────────┐ ┌────────────────┐ ┌────────────────┐
+     │ Meraki Adapter  │ │ Aruba Adapter   │ │ Mist Adapter    │
+     │ (Execution svc) │ │ (Execution svc) │ │ (Execution svc) │
+     │ - API mapping   │ │ - API mapping   │ │ - API mapping   │
+     │ - Throttling    │ │ - Throttling    │ │ - Throttling    │
+     └───────┬────────┘ └───────┬────────┘ └───────┬────────┘
+             │                  │                  │
+             ▼                  ▼                  ▼
+     Meraki Cloud API   Aruba Central / CX   Juniper Mist Cloud
