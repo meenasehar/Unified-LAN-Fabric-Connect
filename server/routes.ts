@@ -842,6 +842,191 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Serve MCP Architecture Diagram
+  app.get("/architecture", (req, res) => {
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN Fabric Connect - MCP Architecture</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', system-ui, sans-serif; 
+      background: #0a0a0a; 
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 28px;
+      background: linear-gradient(135deg, #FF6B35, #F7931E);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle { text-align: center; color: #888; margin-bottom: 30px; font-size: 14px; }
+    .download-btn {
+      display: block;
+      width: fit-content;
+      margin: 0 auto 20px;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #FF6B35, #F7931E);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .download-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(255, 107, 53, 0.3);
+    }
+    .diagram-container {
+      background: #111;
+      border-radius: 16px;
+      padding: 40px;
+      border: 1px solid #222;
+    }
+    svg { width: 100%; height: auto; }
+    .legend { display: flex; justify-content: center; gap: 30px; margin-top: 20px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #888; }
+    .legend-color { width: 16px; height: 16px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>LAN Fabric Connect - MCP Architecture</h1>
+    <p class="subtitle">Palo Alto Networks Strata Cloud Manager with Prisma SD-WAN AI Agent</p>
+    <button class="download-btn" onclick="downloadSVG()">Download as SVG</button>
+    <div class="diagram-container">
+      <svg id="architecture-svg" viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#FF6B35"/><stop offset="100%" style="stop-color:#F7931E"/>
+          </linearGradient>
+          <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#3B82F6"/><stop offset="100%" style="stop-color:#1D4ED8"/>
+          </linearGradient>
+          <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#10B981"/><stop offset="100%" style="stop-color:#059669"/>
+          </linearGradient>
+          <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#8B5CF6"/><stop offset="100%" style="stop-color:#6D28D9"/>
+          </linearGradient>
+          <linearGradient id="grayGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#374151"/><stop offset="100%" style="stop-color:#1F2937"/>
+          </linearGradient>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#666"/>
+          </marker>
+        </defs>
+        <rect width="1200" height="900" fill="#0a0a0a"/>
+        <g id="ui-layer">
+          <rect x="400" y="20" width="400" height="60" rx="8" fill="url(#grayGrad)" stroke="#444" stroke-width="1"/>
+          <text x="600" y="55" text-anchor="middle" fill="#fff" font-size="14" font-weight="600">Strata Cloud Manager (UI)</text>
+        </g>
+        <line x1="600" y1="80" x2="600" y2="120" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)"/>
+        <text x="620" y="105" fill="#888" font-size="10">REST API</text>
+        <g id="sdwan-controller">
+          <rect x="100" y="120" width="1000" height="280" rx="12" fill="#111" stroke="url(#orangeGrad)" stroke-width="2"/>
+          <text x="130" y="150" fill="url(#orangeGrad)" font-size="16" font-weight="700">Prisma SD-WAN Controller</text>
+          <rect x="130" y="170" width="940" height="100" rx="8" fill="#1a1a1a" stroke="#333" stroke-width="1"/>
+          <text x="600" y="200" text-anchor="middle" fill="#FF6B35" font-size="13" font-weight="600">LAN Orchestrator / Workflow Engine</text>
+          <text x="200" y="225" fill="#aaa" font-size="11">Intent ingestion</text>
+          <text x="480" y="225" fill="#aaa" font-size="11">Saga coordinator (commit/rollback)</text>
+          <text x="780" y="225" fill="#aaa" font-size="11">State & topology cache</text>
+          <rect x="280" y="290" width="640" height="90" rx="8" fill="#1a1a1a" stroke="url(#purpleGrad)" stroke-width="1"/>
+          <text x="600" y="320" text-anchor="middle" fill="#8B5CF6" font-size="13" font-weight="600">LLM Agent (Claude Sonnet 4.5)</text>
+          <text x="340" y="345" fill="#aaa" font-size="11">Reasoning & Planning</text>
+          <text x="520" y="345" fill="#aaa" font-size="11">Tool Selection</text>
+          <text x="680" y="345" fill="#aaa" font-size="11">Security Gap Detection</text>
+        </g>
+        <line x1="600" y1="400" x2="600" y2="440" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)"/>
+        <text x="620" y="425" fill="#888" font-size="10">MCP Protocol (JSON-RPC 2.0)</text>
+        <g id="mcp-gateway">
+          <rect x="100" y="440" width="1000" height="180" rx="12" fill="#111" stroke="url(#blueGrad)" stroke-width="2"/>
+          <rect x="115" y="450" width="120" height="24" rx="4" fill="url(#blueGrad)"/>
+          <text x="175" y="467" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">MCP HOST</text>
+          <text x="260" y="467" fill="url(#blueGrad)" font-size="16" font-weight="700">MCP Gateway</text>
+          <rect x="130" y="485" width="450" height="60" rx="6" fill="#1a1a1a" stroke="#333" stroke-width="1"/>
+          <text x="355" y="505" text-anchor="middle" fill="#3B82F6" font-size="12" font-weight="600">Control Plane</text>
+          <text x="150" y="525" fill="#aaa" font-size="10">Tool registry</text>
+          <text x="260" y="525" fill="#aaa" font-size="10">AuthN/AuthZ (mTLS, JWT)</text>
+          <text x="430" y="525" fill="#aaa" font-size="10">Resource cache</text>
+          <rect x="620" y="485" width="450" height="60" rx="6" fill="#1a1a1a" stroke="#333" stroke-width="1"/>
+          <text x="845" y="505" text-anchor="middle" fill="#3B82F6" font-size="12" font-weight="600">Execution Plane</text>
+          <text x="640" y="525" fill="#aaa" font-size="10">Rate limiting</text>
+          <text x="760" y="525" fill="#aaa" font-size="10">Circuit breakers</text>
+          <text x="890" y="525" fill="#aaa" font-size="10">Audit logging</text>
+          <text x="130" y="590" fill="#666" font-size="11">Policy validation | RBAC per tenant | Request deduplication | Retry logic</text>
+        </g>
+        <line x1="280" y1="620" x2="280" y2="680" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)"/>
+        <line x1="600" y1="620" x2="600" y2="680" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)"/>
+        <line x1="920" y1="620" x2="920" y2="680" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)"/>
+        <g id="adapters">
+          <rect x="130" y="680" width="260" height="120" rx="8" fill="#111" stroke="url(#greenGrad)" stroke-width="1.5"/>
+          <text x="260" y="710" text-anchor="middle" fill="url(#greenGrad)" font-size="13" font-weight="600">Meraki Adapter</text>
+          <text x="260" y="730" text-anchor="middle" fill="#888" font-size="10">(Execution Service)</text>
+          <text x="150" y="755" fill="#aaa" font-size="10">API mapping</text>
+          <text x="280" y="755" fill="#aaa" font-size="10">Throttling</text>
+          <rect x="470" y="680" width="260" height="120" rx="8" fill="#111" stroke="url(#greenGrad)" stroke-width="1.5"/>
+          <text x="600" y="710" text-anchor="middle" fill="url(#greenGrad)" font-size="13" font-weight="600">Aruba Adapter</text>
+          <text x="600" y="730" text-anchor="middle" fill="#888" font-size="10">(Execution Service)</text>
+          <text x="490" y="755" fill="#aaa" font-size="10">API mapping</text>
+          <text x="620" y="755" fill="#aaa" font-size="10">OAuth refresh</text>
+          <rect x="810" y="680" width="260" height="120" rx="8" fill="#111" stroke="url(#greenGrad)" stroke-width="1.5"/>
+          <text x="940" y="710" text-anchor="middle" fill="url(#greenGrad)" font-size="13" font-weight="600">Mist Adapter</text>
+          <text x="940" y="730" text-anchor="middle" fill="#888" font-size="10">(Execution Service)</text>
+          <text x="830" y="755" fill="#aaa" font-size="10">API mapping</text>
+          <text x="960" y="755" fill="#aaa" font-size="10">Webhook sub</text>
+        </g>
+        <line x1="260" y1="800" x2="260" y2="850" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)"/>
+        <line x1="600" y1="800" x2="600" y2="850" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)"/>
+        <line x1="940" y1="800" x2="940" y2="850" stroke="#666" stroke-width="2" marker-end="url(#arrowhead)"/>
+        <g id="cloud-apis">
+          <rect x="160" y="850" width="200" height="40" rx="6" fill="#1F2937" stroke="#4B5563" stroke-width="1"/>
+          <text x="260" y="875" text-anchor="middle" fill="#9CA3AF" font-size="11">Meraki Dashboard API</text>
+          <rect x="500" y="850" width="200" height="40" rx="6" fill="#1F2937" stroke="#4B5563" stroke-width="1"/>
+          <text x="600" y="875" text-anchor="middle" fill="#9CA3AF" font-size="11">Aruba Central API</text>
+          <rect x="840" y="850" width="200" height="40" rx="6" fill="#1F2937" stroke="#4B5563" stroke-width="1"/>
+          <text x="940" y="875" text-anchor="middle" fill="#9CA3AF" font-size="11">Juniper Mist API</text>
+        </g>
+        <text x="1080" y="880" fill="#444" font-size="9">LAN Fabric Connect v1.0</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-color" style="background: linear-gradient(135deg, #FF6B35, #F7931E);"></div><span>Prisma SD-WAN (AI Agent)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background: linear-gradient(135deg, #3B82F6, #1D4ED8);"></div><span>MCP Gateway (Host)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background: linear-gradient(135deg, #8B5CF6, #6D28D9);"></div><span>LLM Agent (Claude)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background: linear-gradient(135deg, #10B981, #059669);"></div><span>Vendor Adapters</span></div>
+    </div>
+  </div>
+  <script>
+    function downloadSVG() {
+      const svg = document.getElementById('architecture-svg');
+      const serializer = new XMLSerializer();
+      const svgString = serializer.serializeToString(svg);
+      const blob = new Blob([svgString], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'lan-fabric-connect-mcp-architecture.svg';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>`);
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
