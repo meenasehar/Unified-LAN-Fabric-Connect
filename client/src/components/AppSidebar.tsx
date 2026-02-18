@@ -63,7 +63,7 @@ const sidebarSections = [
   {
     label: "POSTURE",
     items: [
-      { title: "Settings", url: "#", disabled: true },
+      { title: "Vendor Integrations", url: "/vendor-integrations" },
       { title: "Config Cleanup", url: "#", disabled: true },
       { title: "Policy Optimizer", url: "#", disabled: true },
       { title: "Policy Analyzer", url: "#", disabled: true },

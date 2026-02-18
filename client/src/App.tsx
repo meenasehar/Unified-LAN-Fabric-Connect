@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppSidebar, IconPanel } from "@/components/AppSidebar";
 import LanFabricConnect from "@/pages/LanFabricConnect";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/" component={LanFabricConnect} />
       <Route path="/lan-fabric" component={LanFabricConnect} />
       <Route path="/lan-fabric-connect" component={LanFabricConnect} />
+      <Route path="/vendor-integrations" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );
