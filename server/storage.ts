@@ -57,6 +57,16 @@ export class MemStorage implements IStorage {
       endpoint: "https://api.arubanetworks.com/v1",
       createdAt: now,
     });
+
+    // Arista integration (Dummy for Switches/APs demo)
+    const aristaId = randomUUID();
+    this.vendorIntegrations.set(aristaId, {
+      id: aristaId,
+      name: "Arista Networks",
+      apiKey: "Demo-Key-7788",
+      endpoint: "https://api.arista.com/v1",
+      createdAt: now,
+    });
   }
 
   async getUser(id: string): Promise<User | undefined> {

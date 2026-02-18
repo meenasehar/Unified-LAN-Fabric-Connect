@@ -1154,6 +1154,47 @@ export async function processDeviceOnboarding(
       `${v.name}: ${v.endpoint}`
     ).join(", ");
 
+    // Arista Networks Dummy Data
+    if (request.prompt.toLowerCase().includes("arista")) {
+      return {
+        steps: [
+          { id: "1", label: "Authenticating with Arista CloudVision", status: "completed" },
+          { id: "2", label: "Querying Network Inventory", status: "completed" },
+          { id: "3", label: "Mapping LAN Topology", status: "completed" }
+        ],
+        logs: [
+          { id: "l1", action: "Arista Auth", status: "success", timestamp: new Date().toISOString() },
+          { id: "l2", action: "Inventory Fetch", status: "success", timestamp: new Date().toISOString(), details: "Found 1 Switch, 2 APs" }
+        ],
+        success: true,
+        message: "Successfully retrieved Arista infrastructure data.",
+        summary: "I've detected an Arista-powered branch segment with both switching and wireless infrastructure.",
+        analysis: "### Arista Infrastructure Analysis\n\nI successfully interfaced with the Arista CloudVision API and identified a hybrid deployment:\n\n*   **Switching**: 1x Arista 7050X3 Series (Core Switch)\n*   **Wireless**: 2x Arista C-250 WiFi 6 Access Points\n\nThis confirms the platform's ability to orchestrate both Layer-2 switching and wireless access layers within the same fabric.",
+        deviceData: {
+          multiVendor: true,
+          vendors: {
+            Arista: {
+              switches: [
+                { id: "asw-01", name: "HQ-Core-SW01", model: "7050X3", status: "online", ip: "10.0.5.1" }
+              ],
+              aps: [
+                { id: "aap-01", name: "Arista-AP-Lobby", model: "C-250", status: "online", ip: "10.0.5.10" },
+                { id: "aap-02", name: "Arista-AP-Conf", model: "C-250", status: "online", ip: "10.0.5.11" }
+              ]
+            }
+          }
+        },
+        remediationSteps: [
+          {
+            id: "arista-sec-1",
+            title: "Enable Arista MSS-Group",
+            description: "Apply Macro-Segmentation Service (MSS) groups to the core switch to harden lateral movement security.",
+            remediable: "manual"
+          }
+        ]
+      };
+    }
+
     const message = await anthropic.messages.create({
       model: "claude-sonnet-4-5-20250929",
       max_tokens: 2048,
